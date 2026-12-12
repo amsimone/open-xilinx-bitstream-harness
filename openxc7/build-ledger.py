@@ -25,21 +25,62 @@ def enabled_features(lines):
                 yield item.feature, item.start or 0
 
 
+def assembler_stepdown_features(database, part, declared):
+    """Account for the bank-wide STEPDOWN propagation in fasm2frames."""
+    used_sites = set()
+    requests = defaultdict(set)
+    for feature, _ in declared:
+        fields = feature.split(".", 2)
+        if len(fields) != 3:
+            continue
+        tile, site, tag = fields
+        if "IOB33" in tile:
+            used_sites.add((tile, site))
+        if "STEPDOWN" in tag:
+            requests[tile].add(tag)
+    if not requests:
+        return set()
+
+    part_root = Path(database.db_root) / part
+    locations = json.loads((part_root / "part.json").read_text())["iobanks"]
+    tile_to_bank = {f"HCLK_IOI3_{location}": bank for bank, location in locations.items()}
+    with (part_root / "package_pins.csv").open() as source:
+        tile_to_bank.update((row["tile"], row["bank"]) for row in csv.DictReader(source))
+    tags_by_bank = defaultdict(set)
+    for tile, tags in requests.items():
+        tags_by_bank[tile_to_bank[tile]].update(tags)
+
+    grid = database.grid()
+    propagated = set()
+    for tile, bank in tile_to_bank.items():
+        if bank not in tags_by_bank:
+            continue
+        if "IOB33" in tile:
+            sites = {f"IOB_Y{int(site[-1]) % 2}" for site in grid.gridinfo_at_tilename(tile).sites}
+            for site in sites:
+                if (tile, site) not in used_sites:
+                    propagated.update((f"{tile}.{site}.{tag}", 0) for tag in tags_by_bank[bank])
+        if "HCLK_IOI3" in tile:
+            propagated.add((f"{tile}.STEPDOWN", 0))
+    return propagated - declared
+
+
 def inventory(run, database, part):
     explicit = set(enabled_features(fasm.parse_fasm_filename(str(run / "design.fasm"))))
     required = set(enabled_features(fasm.parse_fasm_string(
         "\n".join(sorted(database.get_required_fasm_features(part)))
     )))
+    implied = assembler_stepdown_features(database, part, explicit | required)
     grid = database.grid()
     rows = []
     assignments = {}
     conflicts = set()
     counts = Counter()
     by_tile = defaultdict(Counter)
-    for feature, index in sorted(explicit | required):
+    for feature, index in sorted(explicit | required | implied):
         tile, name = feature.split(".", 1)
         origins = ",".join(origin for origin, entries in (
-            ("nextpnr", explicit), ("part-required", required)
+            ("nextpnr", explicit), ("part-required", required), ("assembler-derived", implied)
         ) if (feature, index) in entries)
         tile_type = "unknown"
         coordinates = []
@@ -82,6 +123,8 @@ def inventory(run, database, part):
         "assignment_conflicts": len(conflicts),
         "by_tile_type": dict(sorted(by_tile.items())),
     }
+    if implied:
+        stats["assembler_derived_feature_instances"] = len(implied)
     return stats, assignments
 
 

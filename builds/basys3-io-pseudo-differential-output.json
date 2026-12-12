@@ -89,6 +89,50 @@
     "device_positions_sha256": "8e483876d9f40a903249cdd1b14af82e0cd040a0833df791aad3863a4bc299a0",
     "total_checked": 212
   },
+  "openxc7_assembly": {
+    "bank": 14,
+    "cases": {
+      "held-a": {
+        "feature_ledger_sha256": "8e25a375077a0801a8159d089214d5bc3fcd8debcc94b15a6c99f86236383068",
+        "implicit_stepdown_features": 0,
+        "open_bitstream_sha256": "50ab0b4fbb8ea6eb9a6ba59091408848a270024c2a3f120a609fcdd917fec1db",
+        "rust_payload_sha256": "94fdf604399f9da066bb4ef39f33290fc0d40cf0277729366b148a816a7bac89",
+        "vivado_extra_changes": 0,
+        "vivado_missing_changes": 16,
+        "vivado_wrong_polarities": 0
+      },
+      "held-b": {
+        "feature_ledger_sha256": "f092dd5ec4f66f6c740639a5dde3a5403b2b2d62aa34b09bf5329e88b061d468",
+        "implicit_stepdown_features": 42,
+        "open_bitstream_sha256": "9fb31ee6120dcc630e5125c6435b7660593e5243b483ce296d6adb4588666d00",
+        "rust_payload_sha256": "ef694b29212a7ee62669a6ae4b2a038447b3d354d0c86f3fb5b11550cf2acd73",
+        "vivado_extra_changes": 74,
+        "vivado_missing_changes": 8,
+        "vivado_wrong_polarities": 0
+      },
+      "held-c": {
+        "feature_ledger_sha256": "3e41e700eda8990da602db169ec03b949c328db16ffa89b2eebec4e9cf827a3e",
+        "implicit_stepdown_features": 42,
+        "open_bitstream_sha256": "5d4438e5d0b2b9ed26aff5e2f4063e73157b9a079551a4dd64411bf26b2a0fe5",
+        "rust_payload_sha256": "cba1fc14bf3dcf2ef7666512151493fa590e02b4d08d906ce5406010a5fdce37",
+        "vivado_extra_changes": 74,
+        "vivado_missing_changes": 24,
+        "vivado_wrong_polarities": 0
+      },
+      "hstl-i": {
+        "feature_ledger_sha256": "8e25a375077a0801a8159d089214d5bc3fcd8debcc94b15a6c99f86236383068",
+        "implicit_stepdown_features": 0,
+        "open_bitstream_sha256": "6eacf1c7f4ac777ffd6d6891ffe107aeecb719aa01144c2317b50b811edf11b1",
+        "rust_payload_sha256": "94fdf604399f9da066bb4ef39f33290fc0d40cf0277729366b148a816a7bac89",
+        "vivado_extra_changes": 0,
+        "vivado_missing_changes": 0,
+        "vivado_wrong_polarities": 0
+      }
+    },
+    "scope": "Identical open placement and routes in the baseline and three mixtures",
+    "status": "vivado-frame-delta-differences-remain",
+    "toolchain": "\"nextpnr-xilinx\" -- Next Generation Place and Route (Version bc9b234)"
+  },
   "part": "xc7a35tcpg236-1",
   "rtl_sha256": "fa1d386969e9d768c7303df7fef224b30e9491f84b24561c70a5e612cf161d83",
   "status": "fixed-route-pseudo-differential-output-verified",
