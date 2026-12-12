@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `b2ec9791208ddc5099a977a60647e1314f0d392f`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `54049f2f3d6cf7454530633aa5498eec16d8a61b`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -84,6 +84,10 @@ Source `vivado/io_standard_census.tcl` with the timing-probe replay checkpoint t
 Use `--fixture routing --model <timing-model.json>` for the seed 7 routing probe replay to predict known port transitions and measure the other ports. Use `--fixture bidir` for the checkpoint built by `vivado/hardblock_probe.tcl` with `vivado/io_pci_bidir_probe.v`, `vivado/io_pci_bidir_pins.xdc`, and top `pci_bidir_probe`. All three fixtures check held-out combinations against the complete decoded frame data. `vivado/verify_pci_assembly.py <open-build> <replay-run> <routing-sweep> <xc7-bitstream-binary> <new-output-directory>` applies the measured transitions to the original open-build ledger and compares the resulting frame differences against Vivado.
 
 For the E19 OSERDESE2 sweep, copy `vivado/io_oserdes_probe.v` and `vivado/io_oserdes_pins.xdc` into a fresh run directory as `probe.v` and `pins.xdc`. Source `vivado/io_oserdes_sweep.tcl` there and use `vivado/verify_io_oserdes.py <run> --essential-unmapped <essential-unmapped.tsv>` to check the initial, reset, and tristate mode settings. [AMD OSERDESE2 primitive](https://docs.amd.com/r/2026.1-English/ug953-vivado-7series-libraries/OSERDESE2)
+
+For the V16 and V17 ISERDESE2 sweep, build `vivado/io_iserdes_probe.v` with `vivado/hardblock_probe.tcl`, `vivado/io_iserdes_pins.xdc`, and top `iserdes_probe`. Source `vivado/io_iserdes_sweep.tcl` from that run directory, then use `vivado/verify_io_iserdes.py <run> --essential-unmapped <essential-unmapped.tsv>` to check initial and reset values, clock enables, and dynamic inversion. An independent combination for each input is compared against the full decoded frame data. [AMD ISERDESE2 primitive](https://docs.amd.com/r/2026.1-English/ug953-vivado-7series-libraries/ISERDESE2)
+
+To screen differential outputs, build `vivado/io_differential_output_probe.v` with `vivado/hardblock_probe.tcl`, `vivado/io_differential_output_pins.xdc`, and top `differential_output_probe`. From that directory, source `vivado/io_differential_output_mode.tcl` in a fresh Vivado session for each standard. Use `MINI_LVDS_25` and `TMDS_33` to reproduce the two fixed-placement, fixed-route comparisons against the LVDS_25 reference.
 
 ### RAM and DSP probes
 

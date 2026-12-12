@@ -54,6 +54,58 @@
   },
   "data_positions_marked_essential": 80039,
   "device_position_ledger_sha256": "375dec08a384774f768e0faa3a71d03988753f93a36c68a8c70df1d496b68d97",
+  "differential_output_triage": {
+    "checkpoint_sha256": "9ebf152469697a55e1c4c15c579212e9fe1f8930f130827fb2b89ec6f4db3533",
+    "coverage_snapshot_sha256": "04c983454a5579cc3fcc416ffb36ebd362b114a89d4d92d4576eae73f8f6e162",
+    "modes": {
+      "LVDS_25": {
+        "bitstream_sha256": "458c8e3285e5b32a3e38c9e3137b705c3523e42ae3a8c42606d2b409213a82ce",
+        "changed_from_lvds_25": 0,
+        "changed_positions_without_assignment": [],
+        "pending_essential_positions_observed_set": []
+      },
+      "MINI_LVDS_25": {
+        "bitstream_sha256": "15ec576bee25ecf879d2ef5c4e025dcfde466f8350a877c485211ef436eb719f",
+        "changed_from_lvds_25": 12,
+        "changed_positions_without_assignment": [],
+        "pending_essential_positions_observed_set": []
+      },
+      "TMDS_33": {
+        "bitstream_sha256": "5b9ce6ab1abc2b7ad0aad4fa90f41d2b6a8321740344eb4ccd373a4947d93b57",
+        "changed_from_lvds_25": 44,
+        "changed_positions_without_assignment": [],
+        "pending_essential_positions_observed_set": []
+      }
+    },
+    "pairs_positive_negative": [
+      [
+        "V16",
+        "V17"
+      ],
+      [
+        "U15",
+        "U16"
+      ],
+      [
+        "U19",
+        "V19"
+      ],
+      [
+        "E18",
+        "E19"
+      ]
+    ],
+    "part": "xc7a35tcpg236-1",
+    "scope": "Four fixed differential output pairs in Bank 14, screened against the 218 essential positions pending after PCI controls",
+    "sources_sha256": {
+      "io_differential_output_mode.tcl": "db7512a3625e9d9222f39037fab4360dc84f33eb77c78103d23cb0bae1d3108a",
+      "io_differential_output_pins.xdc": "62f15ba281cd6e6120879afc66b19fb56a724697795c366819c3685645792a56",
+      "io_differential_output_probe.v": "fa1d386969e9d768c7303df7fef224b30e9491f84b24561c70a5e612cf161d83"
+    },
+    "status": "screened-without-new-essential-positions",
+    "vivado": "2026.2",
+    "vivado_build": "6713330"
+  },
   "ebc_frame_groups": 4537,
   "ebc_sha256": "45dd5a3e96fedf26cedbc7ca6d1c9c468a8600fb3b18ee8ba488076435225c0e",
   "ebd_sha256": "9cba57d838c0951cd544019e553317d63c32c055eeba97fff13ba66544f2b234",
