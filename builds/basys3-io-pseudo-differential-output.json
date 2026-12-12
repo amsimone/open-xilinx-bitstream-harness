@@ -1,0 +1,97 @@
+{
+  "banks": {
+    "14": {
+      "clock_pin": "W5",
+      "constraints_sha256": "e47671eb20b2c5d9b75dd8dc47a8c3c5b50a8ad14156800c483d09ff96f8d323",
+      "definition_sha256": "fad09398f647e5987c144eb37ad971ecc6a0af07445b4f68030dbad12e17c6c8",
+      "held_out_matches": 3,
+      "positions_verified": 40,
+      "prospective_cases_sha256": "b965857efbe741623aa6f065685eecdc402338ca38311fec4ef758a9bf457519"
+    },
+    "34": {
+      "clock_pin": "N17",
+      "constraints_sha256": "b0381caeaa0aceef36022e2e475ad2a0628fc0349b59f0254c22c20dcd58632c",
+      "definition_sha256": "16154015ebcb75615a3eb25779f4b2c094c7deb47a4db518c61d36f766df0d13",
+      "held_out_matches": 3,
+      "positions_verified": 34,
+      "prospective_cases_sha256": "70f249f3aa78bf4e7d629a74ce61ad74aaf283f75a4d84533c80bcaf4c8c9917"
+    }
+  },
+  "essential_priorities": {
+    "bitstreams": {
+      "08a6703d3bd29753026c922283bdea18c75c700424e7effe536c90c8490e7abf": {
+        "bank": "bank_14",
+        "case": "hstl-i",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "12a0a451e311724a6ba9effc17be4da23cb939819fd704982a47ddce202752f4": {
+        "bank": "bank_14",
+        "case": "sstl15-r",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "5b723333cbd0e4a23614d116ff049dc4e9d248693a3d9dfab8c2a3769debd17e": {
+        "bank": "bank_34",
+        "case": "reference",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "7f279032a37f9a494c52cf11cdf99a27179302a9263260eb317963146c5ec78f": {
+        "bank": "bank_34",
+        "case": "right-b",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "894d2d98fa0ac7a100c3ed4900d1fa0c38dccb2ea475357b1de691fd0420d33a": {
+        "bank": "bank_14",
+        "case": "held-b",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "a6a3319c356faecb3a82dae440dabfd3384db8462ffcf29e743a500089d5cffd": {
+        "bank": "bank_14",
+        "case": "hstl-ii",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "b72ecf185017451e4eebdd5b5fb7b092aa4267672b92d4b05e73e80dac7f98ef": {
+        "bank": "bank_34",
+        "case": "right-a",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "cdceaf4244ef7b43ae76499b553d7f7b65b23bcece71f6572d86578d314ca97a": {
+        "bank": "bank_14",
+        "case": "held-a",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "eb494940c270782f4388f9aa0b724d32048144e95f8b34470750acb8cbb112bb": {
+        "bank": "bank_14",
+        "case": "held-c",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "ed0281fe25f36dd72da061d3c600e8aaf39a86142f560e19105c9850a10a589f": {
+        "bank": "bank_34",
+        "case": "right-c",
+        "pending_changed": [],
+        "pending_set": []
+      },
+      "faa84eba5472a8090965bd5d25107b8c0a1fff3df95c7a133d92b28059cd6894": {
+        "bank": "bank_14",
+        "case": "sstl15",
+        "pending_changed": [],
+        "pending_set": []
+      }
+    },
+    "device_positions_sha256": "8e483876d9f40a903249cdd1b14af82e0cd040a0833df791aad3863a4bc299a0",
+    "total_checked": 212
+  },
+  "part": "xc7a35tcpg236-1",
+  "rtl_sha256": "fa1d386969e9d768c7303df7fef224b30e9491f84b24561c70a5e612cf161d83",
+  "status": "fixed-route-pseudo-differential-output-verified",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}

@@ -21,11 +21,11 @@ PINS = [("V16", "V17"), ("U15", "U16"), ("U19", "V19"), ("E18", "E19")]
 STANDARDS = ("LVDS_25", "RSDS_25", "PPDS_25", "MINI_LVDS_25")
 
 
-def cases(path):
+def cases(path, standards=STANDARDS):
     with path.open() as source:
         table = {row["case"]: [row[f"mode{index}"] for index in range(4)]
                  for row in csv.DictReader(source, delimiter="\t")}
-    if not table or any(not set(modes) <= set(STANDARDS) or len(set(modes)) > 2 for modes in table.values()):
+    if not table or any(not set(modes) <= set(standards) or len(set(modes)) > 2 for modes in table.values()):
         raise ValueError(f"Unexpected differential standards in {path}")
     return table
 

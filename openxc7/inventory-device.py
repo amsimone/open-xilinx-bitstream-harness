@@ -242,6 +242,9 @@ def controlled_evidence(inventory, paths, database):
     }
     bank_models = {digest(path): record["status"] for path, record in records.items()
                    if record.get("status") in bank_transfers.values()}
+    pseudo_differential_models = {digest(path) for path, record in records.items()
+                                  if record.get("status") == "controlled-io-pseudo-differential-verified"
+                                  and record.get("bank") == 14}
     grid = database.grid()
     for path, data in records.items():
         if data.get("status") == "lut-init-bank-extracted":
@@ -275,6 +278,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-slicem-mc31-mux-verified",
                 "controlled-io-pci-extracted", "controlled-io-pci-transferred",
                 "controlled-io-differential-slots-verified",
+                "controlled-io-pseudo-differential-verified",
                 "controlled-dsp-arithmetic-extracted", "controlled-dsp-arithmetic-transferred",
                 "controlled-routing-verified", "controlled-dsp-pattern-verified",
             }:
@@ -282,6 +286,9 @@ def controlled_evidence(inventory, paths, database):
             required_model = bank_transfers.get(data["status"])
             if required_model and bank_models.get(data["model_sha256"]) != required_model:
                 raise ValueError(f"The extraction model for {path} must be included")
+            if (data["status"] == "controlled-io-pseudo-differential-verified" and data["bank"] == 34
+                    and data["source_model_sha256"] not in pseudo_differential_models):
+                raise ValueError(f"The Bank 14 pseudo-differential model for {path} must be included")
             for pattern in data["controlled_frame_masks"]:
                 for address in pattern["frame_ranges"]:
                     first = int(address["first"], 16)
