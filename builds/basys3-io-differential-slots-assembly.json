@@ -1,0 +1,168 @@
+{
+  "cases": {
+    "mini-c": {
+      "baseline_sha256": "9382d9d6ea427e098205547471ea9ac63d44a7b9a16c2377109556e9e7ca2834",
+      "case": "mini-c",
+      "corrected_feature_ledger_sha256": "ddb175241dc2d0b25480056604372c02846149f57d22e1f7ee39b25f172d87e1",
+      "corrected_sha256": "a23b6eca69ab81ad3be20fa9375490638d2c3ac0af2234a81e079ef3aa92af1b",
+      "decoded_frame_delta_matches": 34,
+      "definition_sha256": "e97b0cd3ce9a9aadb3cb7e9a605e9309d532edd840db12274d4422050e518fe7",
+      "modes": [
+        "PPDS_25",
+        "MINI_LVDS_25",
+        "MINI_LVDS_25",
+        "PPDS_25"
+      ],
+      "overlay_sha256": "f850fcb281f8f5a12698c3c2aaa83afc85ac1fe57189601a5c6b0df94575ac56",
+      "part": "xc7a35tcpg236-1",
+      "project_encoder_payload_sha256": "79d4069d393cc454d02b001514c0f2ac2283948ac8058c286726950a68be38b0",
+      "reference_sha256": "4dbeb8cf6936097adaaadfaeca7e9c07bd1461ea5593fb08894bd3bd5c8f2523",
+      "status": "exact-decoded-frame-delta-match"
+    },
+    "right-a": {
+      "baseline_sha256": "dbd3433bf224af41ed45005f64a824f9ad09c49ca5bf0ea56978e20efc0ed00b",
+      "case": "right-a",
+      "corrected_feature_ledger_sha256": "314696ccc19bd527e3993891c705194b256f90c89cb71b39cbe41091cc3376d6",
+      "corrected_sha256": "1653a0dfd414e8602ed49d654b389e63217683e1d429f7011a6132ad173a10b1",
+      "decoded_frame_delta_matches": 25,
+      "definition_sha256": "c2f241818a16fe436bba6a805220545c7c09429687d2d81b3bfa461ae3467b68",
+      "modes": [
+        "RSDS_25",
+        "LVDS_25",
+        "RSDS_25",
+        "LVDS_25"
+      ],
+      "overlay_sha256": "ca1d53de80720a34a8dc3151b5f02dd4652cd4fdcef881a91be675e326f50672",
+      "part": "xc7a35tcpg236-1",
+      "project_encoder_payload_sha256": "13b84e9addf6f5440afb2849893ed702dd9cf25988cf08040df8c23868c3e2bc",
+      "reference_sha256": "7f575467804768b5c209ba8d720c7c11478a18b6964d82a7f6ebf0db05135174",
+      "status": "exact-decoded-frame-delta-match"
+    },
+    "right-b": {
+      "baseline_sha256": "dbd3433bf224af41ed45005f64a824f9ad09c49ca5bf0ea56978e20efc0ed00b",
+      "case": "right-b",
+      "corrected_feature_ledger_sha256": "d6610c4c0728fc0d416dc19c71ef0df6c1a091fe12bbfed4b9ed7f571f435f1e",
+      "corrected_sha256": "b9cce4ab83a05a1f30254025800a68be24173fc309242470f55bd76339891c2c",
+      "decoded_frame_delta_matches": 22,
+      "definition_sha256": "c2f241818a16fe436bba6a805220545c7c09429687d2d81b3bfa461ae3467b68",
+      "modes": [
+        "LVDS_25",
+        "PPDS_25",
+        "LVDS_25",
+        "PPDS_25"
+      ],
+      "overlay_sha256": "bf8c342d629d07236b8fd77eb09901f89f12eb187636d2359d16b078da6e0918",
+      "part": "xc7a35tcpg236-1",
+      "project_encoder_payload_sha256": "c76cb0913ee57affa34e1adb6d61ce5b0a7af4eb9979e84c1ea7d4d5cf01a7be",
+      "reference_sha256": "8edac7f2facc360159f18fa563c84a0bf82d2ee5b4557a1eb074a8292d5b9aa7",
+      "status": "exact-decoded-frame-delta-match"
+    },
+    "slot-a": {
+      "baseline_sha256": "9382d9d6ea427e098205547471ea9ac63d44a7b9a16c2377109556e9e7ca2834",
+      "case": "slot-a",
+      "corrected_feature_ledger_sha256": "d852f04f4a91cab9f4d136884858ce5027a262f22f3209d6ef31d34af78951a4",
+      "corrected_sha256": "7c35fb0cfd31b52f84987e6a006dc1ecf0704095282a8aeaad5ff9f687689ce5",
+      "decoded_frame_delta_matches": 25,
+      "definition_sha256": "fca2c527bb64ef7acb00f0e91bd529d86dca2e45acc5751b564fcf9c00365984",
+      "modes": [
+        "LVDS_25",
+        "RSDS_25",
+        "LVDS_25",
+        "RSDS_25"
+      ],
+      "overlay_sha256": "c1af92d6f90678ddb4294b2967ffc98ef46182ee6888af01bafc38c9bad7799e",
+      "part": "xc7a35tcpg236-1",
+      "project_encoder_payload_sha256": "57310ae7883ed81c1b1a4bf61b0c6db3793a8886c65696bf0fa6009986b46656",
+      "reference_sha256": "78f8189c822227c1a6c2ebb60a0f8f0afaad9ec4b022a10f2100589678eb92b0",
+      "status": "exact-decoded-frame-delta-match",
+      "upstream": {
+        "bitstream_sha256": "cf88980e1d520f209de762e7f525e366b2959b8c31759a5c3f83d1790fee93c4",
+        "missing_changes": [
+          "00400026_006_24",
+          "00400026_050_18",
+          "00400026_050_19",
+          "00400026_050_20",
+          "00400026_050_31",
+          "00400026_087_24",
+          "00400027_009_07",
+          "00400027_050_31",
+          "00400027_090_07",
+          "00400028_050_15",
+          "00400028_050_16",
+          "00400028_050_17",
+          "00400028_050_18",
+          "00400028_050_21",
+          "00400028_050_22",
+          "00400028_050_23",
+          "00400028_050_24"
+        ],
+        "unexpected_changes": [
+          "00400026_006_18",
+          "00400026_006_22",
+          "00400026_008_00",
+          "00400026_009_04",
+          "00400026_009_06",
+          "00400026_009_10",
+          "00400026_009_14",
+          "00400026_009_22",
+          "00400026_087_18",
+          "00400026_087_22",
+          "00400026_089_00",
+          "00400026_090_04",
+          "00400026_090_06",
+          "00400026_090_10",
+          "00400026_090_14",
+          "00400026_090_22",
+          "00400027_006_17",
+          "00400027_006_21",
+          "00400027_008_01",
+          "00400027_009_01",
+          "00400027_009_09",
+          "00400027_009_13",
+          "00400027_009_17",
+          "00400027_009_23",
+          "00400027_009_29",
+          "00400027_087_17",
+          "00400027_087_21",
+          "00400027_089_01",
+          "00400027_090_01",
+          "00400027_090_09",
+          "00400027_090_13",
+          "00400027_090_17",
+          "00400027_090_23",
+          "00400027_090_29"
+        ],
+        "wrong_polarities": []
+      }
+    },
+    "slot-d": {
+      "baseline_sha256": "9382d9d6ea427e098205547471ea9ac63d44a7b9a16c2377109556e9e7ca2834",
+      "case": "slot-d",
+      "corrected_feature_ledger_sha256": "2231a20f732110634176b0340afae2a917070c5bf599e55a2cec17edb1f9fc2e",
+      "corrected_sha256": "59ea5e6927c2e7d3f255e0cdf8b91fb9773a025da21aad6797fd6ec3494dd4c3",
+      "decoded_frame_delta_matches": 36,
+      "definition_sha256": "fca2c527bb64ef7acb00f0e91bd529d86dca2e45acc5751b564fcf9c00365984",
+      "modes": [
+        "PPDS_25",
+        "RSDS_25",
+        "RSDS_25",
+        "PPDS_25"
+      ],
+      "overlay_sha256": "61f1d4bc676c5130268735457a966365afa78c889d492e206b0c9ae87bee9e41",
+      "part": "xc7a35tcpg236-1",
+      "project_encoder_payload_sha256": "a05d8fc4bfd553ac019347c2f80cccc07315cb1323b6a138598d7338efd0206a",
+      "reference_sha256": "c2f9bb055122e24a05237646bb9924675d786350f61d0efdd9d1554af7257633",
+      "status": "exact-decoded-frame-delta-match"
+    }
+  },
+  "combined_mc31_fixture": {
+    "bitstream_sha256": "d6618a5f3a3d0868f1672b19c7d688a92a4913a429e40bef40c1eb0d79c38c84",
+    "differential_overlay_sha256": "f49715619534deb039d445d25dd27f0b78ae7639596ba53def45531f16faf3a6",
+    "mc31_overlay_sha256": "444c18ce8b38e7fc5ba9cbb95fcc00ff701b8f77048c50037253c46a1bafcb23",
+    "mc31_positions_set": 12,
+    "project_encoder_payload_sha256": "a0ed0f9b5be68420a1a45f950ccd48f86798c0d480e01e18f303a3035c3d05f6",
+    "scope": "Combined measured differential and MC31 FASM assembly",
+    "status": "exact-combined-frame-data-match"
+  },
+  "scope": "Measured Bank 14 and Bank 34 output mixtures through the normal OpenXC7 build and Rust encoder"
+}

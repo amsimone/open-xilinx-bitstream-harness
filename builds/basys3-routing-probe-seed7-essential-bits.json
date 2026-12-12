@@ -148,6 +148,29 @@
     "LIOB33,LIOI3_TBYTESRC": 92,
     "RIOB33,RIOI3": 31
   },
+  "pseudo_differential_output_scan": {
+    "device_position_ledger_sha256": "d0857b8daa5635d350d32d39683ad84d6c22b6f12bc4f84b3eefe8d3c9e937cb",
+    "native_standards": {
+      "BLVDS_25": {
+        "changes_from_lvds": 436,
+        "pending_positions_set": [],
+        "sha256": "7849ad309545790b632af72e463e7e2026778dd459f701d1dd0312b8a687c036"
+      },
+      "DIFF_HSTL_I": {
+        "changes_from_lvds": 514,
+        "pending_positions_set": [],
+        "sha256": "80cf02c57fd0fa2989dc5e76f19e83dfa43a29ae95789d62f8ef7709c408e46d"
+      },
+      "DIFF_SSTL15": {
+        "changes_from_lvds": 530,
+        "pending_positions_set": [],
+        "sha256": "b5eae47c81da7429451a5a8bdd79fb4a6e98b847a6abf2fcfaea214968af1f49"
+      }
+    },
+    "pending_positions_checked": 212,
+    "scope": "Native synthesis, placement and routing at the same Bank 14 output pins",
+    "uniform_lvds_reference_sha256": "458c8e3285e5b32a3e38c9e3137b705c3523e42ae3a8c42606d2b409213a82ce"
+  },
   "ranked_round4_and_mini_lvds_scan": {
     "device_position_ledger_sha256": "40b6b55951d57e62075a4d890e38d5dbcacbf660963bd33563021f76e2f4012c",
     "distinct_streams_decoded": 4,

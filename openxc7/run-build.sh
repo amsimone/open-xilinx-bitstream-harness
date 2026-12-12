@@ -47,10 +47,18 @@ nextpnr-xilinx --chipdb "$chipdb" --xdc constraints.xdc --json synthesized.json 
     --seed "$seed" --write routed.json --report timing.json --fasm design.fasm > nextpnr.log 2>&1
 stage=frame-assembly
 assembly_database=$database
+definitions="${BITSTREAM_DEFINITIONS:-$project_dir/../open-xilinx-bitstream-definitions}/devices/$part"
+if grep -Eq '"IOSTANDARD"[[:space:]]*:[[:space:]]*"(RSDS_25|PPDS_25|MINI_LVDS_25)"' routed.json; then
+    assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/differential_output_corrections.py" \
+        "$run_dir" "$assembly_database" "$definitions")
+    if [[ -f differential-artix7/overlay.json ]]; then
+        hash=$(sha256sum -- differential-artix7/overlay.json)
+        printf 'differential_overlay\t%s\n' "${hash%% *}" >> build.tsv
+    fi
+fi
 if grep -Fq 'SLICEM_X0.DOUTMUX.MC31' design.fasm; then
-    definition="${BITSTREAM_DEFINITIONS:-$project_dir/../open-xilinx-bitstream-definitions}/devices/$part/basys3-slicem-mc31-mux.json"
     assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/prjxray_corrections.py" \
-        "$run_dir" "$database" "$definition")
+        "$run_dir" "$assembly_database" "$definitions/basys3-slicem-mc31-mux.json")
     hash=$(sha256sum -- prjxray-artix7/overlay.json)
     printf 'prjxray_overlay\t%s\n' "${hash%% *}" >> build.tsv
 fi

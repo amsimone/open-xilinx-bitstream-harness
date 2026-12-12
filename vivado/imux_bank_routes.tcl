@@ -50,8 +50,10 @@ set plan {}
 while {[gets $source line] >= 0} {lappend plan [split $line "\t"]}
 close $source
 set results [open selected.tsv w]
+fconfigure $results -buffering line
 puts $results "case\tnet\tmux\tbaseline_pip\tselected_pip"
 set attempts [open attempts.tsv w]
+fconfigure $attempts -buffering line
 puts $attempts "case\tnet\tmux\tresult"
 set used {}
 set first 1
@@ -117,6 +119,9 @@ for {set round $first} {$round < $first + $rounds} {incr round} {
         foreach candidate $candidates {
             lassign [lrange $candidate 1 end] pip other
             if {[dict exists $used $name $pip]} {continue}
+            if {[dict exists $owners $other] && [dict keys [dict get $owners $other]] ne [list $net]} {
+                continue
+            }
             if {$begin eq $other} {
                 set prefix [list $begin]
             } else {

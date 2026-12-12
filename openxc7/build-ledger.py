@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 import fasm
 from prjxray.db import Database
 
+from differential_output_corrections import database_for_run as differential_database_for_run
 from prjxray_corrections import database_for_run
 
 
@@ -160,7 +161,9 @@ def main():
     args = parser.parse_args()
     run = args.run.resolve(strict=True)
     metadata = dict(line.split("\t", 1) for line in (run / "build.tsv").read_text().splitlines())
-    root = database_for_run(run, args.openxc7 / "share/prjxray-db/artix7", metadata.get("prjxray_overlay"))
+    root = differential_database_for_run(run, args.openxc7 / "share/prjxray-db/artix7",
+                                         metadata.get("differential_overlay"))
+    root = database_for_run(run, root, metadata.get("prjxray_overlay"))
     database = Database(str(root), metadata["part"])
     stats, assignments = inventory(run, database, metadata["part"])
     bitstream = run / "design.bit"

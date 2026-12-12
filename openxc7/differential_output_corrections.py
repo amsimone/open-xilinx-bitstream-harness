@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Encode measured differential output standard mixtures in a private build database."""
+
+import argparse
+from collections import defaultdict
+import csv
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from prjxray.db import Database
+from prjxray.grid_types import BlockType
+
+from prjxray_corrections import PART, digest
+
+
+OVERLAY = "differential-artix7"
+MANIFEST = f"{OVERLAY}/overlay.json"
+RECORDS = (
+    "basys3-io-differential-standard-slots.json",
+    "basys3-io-differential-standard-slots-bank34.json",
+    "basys3-io-differential-standard-slots-mini-lvds.json",
+)
+ALTERNATE_STANDARDS = {"RSDS_25", "PPDS_25", "MINI_LVDS_25"}
+DRIVE = "IOB_Y0.LVDS_25.DRIVE.I_FIXED"
+OUTPUT = "IOB_Y0.LVDS_25.OUT"
+SLEW = "LVCMOS12_LVCMOS15_LVCMOS18_LVCMOS25_LVCMOS33_LVTTL_SSTL135_SSTL15.SLEW.SLOW"
+BANK_FEATURES = ("ONLY_DIFF_IN_USE", "LVDS_25_IN_USE")
+
+
+def database_for_run(run, base, expected):
+    manifest = run / MANIFEST
+    if expected is None:
+        if manifest.exists():
+            raise ValueError("Open build metadata is missing its differential output correction")
+        return base
+    if digest(manifest) != expected:
+        raise ValueError("The differential output manifest differs from the open build metadata")
+    record = json.loads(manifest.read_text())
+    root = run / OVERLAY
+    for relative, expected_hash in record["artifacts_sha256"].items():
+        if digest(run / relative) != expected_hash:
+            raise ValueError(f"Differential output assembly input changed at {relative}")
+    for filename, expected_hash in record["tables_sha256"].items():
+        if digest(root / filename) != expected_hash:
+            raise ValueError(f"Differential output assignment table changed at {filename}")
+    return root
+
+
+def matched_cases(routed, base, definitions):
+    module, = json.loads(routed.read_text())["modules"].values()
+    pads = {cell["attributes"]["PACKAGE_PIN"]: cell["attributes"] for cell in module["cells"].values()
+            if cell["type"] == "PAD" and "PACKAGE_PIN" in cell["attributes"]}
+    active = {pin for pin, attr in pads.items() if attr.get("X_IO_DIR") == "OUT"
+              and attr.get("IOSTANDARD") in ALTERNATE_STANDARDS}
+    if not active:
+        return {}
+    with (base / PART / "package_pins.csv").open() as source:
+        bank_of = {row["pin"]: row["bank"] for row in csv.DictReader(source)}
+    by_bank = defaultdict(set)
+    for pin in pads:
+        by_bank[bank_of[pin]].add(pin)
+    models = {}
+    for name in RECORDS:
+        path = definitions / name
+        record = json.loads(path.read_text())
+        if (record["part"] != PART or record["status"] != "controlled-io-differential-slots-verified"
+                or record["part_yaml_sha256"] != digest(base / PART / "part.yaml")):
+            raise ValueError(f"Unexpected differential output evidence in {path}")
+        pins = {pin for pair in record["pins_by_pair"] for pin in pair}
+        bank, = {bank_of[pin] for pin in pins}
+        if pins != by_bank[bank] or not pins & active:
+            continue
+        modes = []
+        for first, second in record["pins_by_pair"]:
+            pos, neg = pads[first], pads[second]
+            if pos["X_IO_DIR"] != "OUT" or neg["X_IO_DIR"] != "OUT" or pos["IOSTANDARD"] != neg["IOSTANDARD"]:
+                raise ValueError(f"Unexpected differential output pair {first}/{second}")
+            modes.append(pos["IOSTANDARD"])
+        for case, measurement in record["cases"].items():
+            if modes == measurement["modes"]:
+                if bank in models:
+                    raise ValueError(f"Duplicate differential output evidence for Bank {bank}")
+                models[bank] = path, record, case, measurement
+    missing = {bank_of[pin] for pin in active} - models.keys()
+    if missing:
+        raise ValueError(f"No verified alternate differential output case for Bank {', '.join(sorted(missing))}")
+    return models
+
+
+def window_coordinate(window, coord):
+    frame, word, bit = coord
+    minor = frame - window.base_address
+    offset = word - window.offset
+    if 0 <= minor < window.frames and 0 <= offset < window.words:
+        return minor, offset * 32 + bit
+    return None
+
+
+def add_assignment(grid, tile, key, source_features, requested, tables):
+    info = grid.gridinfo_at_tilename(tile)
+    window = info.bits[BlockType.CLB_IO_CLK]
+    mapper = grid.get_tile_segbits_at_tilename(tile)
+    assignments = {}
+    for feature in source_features:
+        for _, bit in mapper.feature_to_bits(info.bits, f"{info.tile_type}.{feature}"):
+            coord = bit.word_column, bit.word_bit // 32, bit.word_bit % 32
+            old = assignments.setdefault(coord, bit.isset)
+            if old != bit.isset:
+                raise ValueError(f"Conflicting differential baseline assignments at {tile}.{feature}")
+    changed = {coord: value for coord, value in requested.items() if window_coordinate(window, coord) is not None}
+    assignments.update(changed)
+    name = f"{info.tile_type}.{key}"
+    line = [name]
+    for coord, value in sorted(assignments.items()):
+        minor, bit = window_coordinate(window, coord)
+        line.append(f"{'' if value else '!'}{minor:02d}_{bit:02d}")
+    table = tables[f"segbits_{info.tile_type.lower()}.db"]
+    fields = " ".join(line)
+    if table.setdefault(name, fields) != fields:
+        raise ValueError(f"Differential output assignments disagree for {name}")
+    return set(changed)
+
+
+def corrected_fasm(grid, original, models):
+    features = {line.partition("#")[0].strip() for line in original.splitlines()}
+    remove = set()
+    append = set()
+    tables = defaultdict(dict)
+    for _, record, _, measurement in models.values():
+        expected = {}
+        for name, value in measurement["predicted"].items():
+            frame, word, bit = name.split("_")
+            expected[int(frame, 16), int(word), int(bit)] = bool(value)
+        modes = measurement["modes"]
+        primary = modes[0]
+        accounted = set()
+        window = grid.gridinfo_at_tilename(record["tiles_by_pair"][0]).bits[BlockType.CLB_IO_CLK]
+        for tile, mode in zip(record["tiles_by_pair"], modes):
+            lvds = {f"{tile}.{feature}" for feature in (DRIVE, OUTPUT)}
+            fallback = {f"{tile}.IOB_Y{index}.{SLEW}" for index in (0, 1)}
+            want = lvds if mode == "LVDS_25" else fallback
+            if f"{tile}.OUT_DIFF" not in features or (features & (lvds | fallback)) != want:
+                raise ValueError(f"Unexpected upstream differential output features in {tile}")
+            slot = "PRIMARY" if mode == primary else "SECONDARY"
+            key = f"IOB_Y0.{mode}.{slot}_OUTPUT"
+            accounted.update(add_assignment(grid, tile, key, (DRIVE, OUTPUT), expected, tables))
+            remove.update(want)
+            append.add(f"{tile}.{key}")
+        bank_tiles = []
+        for tile in grid.tiles():
+            if not tile.startswith("HCLK_IOI3_"):
+                continue
+            info = grid.gridinfo_at_tilename(tile)
+            bank_window = info.bits.get(BlockType.CLB_IO_CLK)
+            if bank_window is not None and bank_window.base_address == window.base_address:
+                bank_tiles.append(tile)
+        tile, = bank_tiles
+        secondary, = set(modes) - {primary}
+        key = f"DIFFERENTIAL_OUTPUT.{primary}.{secondary}"
+        accounted.update(add_assignment(grid, tile, key, BANK_FEATURES, expected, tables))
+        if accounted != expected.keys():
+            raise ValueError("The verified differential output model contains positions outside its tile windows")
+        remove.update(f"{tile}.{feature}" for feature in BANK_FEATURES)
+        append.add(f"{tile}.{key}")
+    lines = [line for line in original.splitlines() if line.partition("#")[0].strip() not in remove]
+    lines.extend(sorted(append))
+    return "\n".join(lines) + "\n", tables
+
+
+def prepare(run, base, definitions):
+    routed = run / "routed.json"
+    selected = matched_cases(routed, base, definitions)
+    if not selected:
+        return base
+    manifest_path = run / MANIFEST
+    if manifest_path.is_file():
+        overlay = database_for_run(run, base, digest(manifest_path))
+        for path, _, _, _ in selected.values():
+            if digest(overlay / path.name) != digest(path):
+                raise ValueError(f"The run already uses different differential output evidence for {path.name}")
+        return overlay
+    fasm = run / "design.fasm"
+    original = fasm.read_bytes()
+    grid = Database(str(base), PART).grid()
+    updated, tables = corrected_fasm(grid, original.decode(), selected)
+    unmodified = run / "nextpnr.fasm"
+    root = run / OVERLAY
+    with TemporaryDirectory(prefix=".differential-", dir=run) as folder:
+        staging = Path(folder) / OVERLAY
+        staging.mkdir()
+        for path in base.iterdir():
+            if path.name in tables:
+                contents = path.read_text()
+                names = {fields[0] for line in contents.splitlines() if (fields := line.split())}
+                if names & tables[path.name].keys():
+                    raise ValueError(f"The installed database already assigns corrected features in {path.name}")
+                (staging / path.name).write_text(contents + "\n" + "\n".join(sorted(tables[path.name].values())) + "\n")
+            else:
+                (staging / path.name).symlink_to(path)
+        with unmodified.open("xb") as stream:
+            stream.write(original)
+        final = Path(folder) / "design.fasm"
+        final.write_text(updated)
+        artifacts = {fasm.name: digest(final), unmodified.name: digest(unmodified), routed.name: digest(routed)}
+        used = {}
+        for bank, (path, _, case, _) in selected.items():
+            model = staging / path.name
+            model.write_bytes(path.read_bytes())
+            artifacts[f"{OVERLAY}/{path.name}"] = digest(model)
+            used[bank] = {"case": case, "definition": path.name}
+        manifest = {"part": PART, "banks": used, "artifacts_sha256": artifacts,
+                    "tables_sha256": {filename: digest(staging / filename) for filename in tables}}
+        (staging / "overlay.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        staging.rename(root)
+        final.replace(fasm)
+    return root
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run", type=Path)
+    parser.add_argument("database", type=Path)
+    parser.add_argument("definitions", type=Path)
+    args = parser.parse_args()
+    print(prepare(args.run.resolve(strict=True), args.database.resolve(strict=True), args.definitions))
+
+
+if __name__ == "__main__":
+    main()
