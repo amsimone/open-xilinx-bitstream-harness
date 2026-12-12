@@ -1,0 +1,68 @@
+{
+  "artifacts_sha256": {
+    "build.tsv": "15df1b66b995890791ca6882635d1a80f2301f3165742de863f3181395f0144d",
+    "design.bit": "002de502c283497949f8c5998b79039bb1d0062f773a4cb46139f6e935917123",
+    "design.fasm": "be3eb245e54da09f1b97aebb2ebd477f44e34b6d23202ab4b5c67242e2b1636b",
+    "design.frames": "341e68280c0ed652f1e908d47e6c00d931e2bce674a6620239be089c4a7e9a44"
+  },
+  "build": {
+    "part": "xc7a35tcpg236-1",
+    "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+    "prjxray_overlay": "2331aecd83f6e3134eba5fc62dd6cef2b6449b6ad48d5a9d5404514d3dacc04b",
+    "seed": "0",
+    "top": "mc31_fasm_probe"
+  },
+  "features": {
+    "assignment_conflicts": 0,
+    "bit_mapping": 8,
+    "by_tile_type": {
+      "CLBLM_L": {
+        "bit_mapping": 4
+      },
+      "CLBLM_R": {
+        "bit_mapping": 4
+      }
+    },
+    "missing_mapping": 0,
+    "nextpnr_enabled_feature_instances": 8,
+    "no_direct_bits": 0,
+    "part_required_feature_instances": 0,
+    "unique_feature_instances": 8
+  },
+  "frame_audit": {
+    "assembled_frame_count": 4974,
+    "assigned_bits_in_missing_frames": 0,
+    "expected_set_bits_missing": 0,
+    "observed_set_bits": 12,
+    "scope": "Frame data before bitstream headers and integrity fields",
+    "set_bits_without_direct_attribution": 0
+  },
+  "inputs_sha256": {
+    "basys3-slicem-mc31-mux.json": "d8d2961f82bb407b455dcab47c8cac7631eb763af98fefa72a81f0080160f256",
+    "design.fasm": "be3eb245e54da09f1b97aebb2ebd477f44e34b6d23202ab4b5c67242e2b1636b"
+  },
+  "mc31_assembly_comparison": {
+    "bitstream_sha256": {
+      "design": "002de502c283497949f8c5998b79039bb1d0062f773a4cb46139f6e935917123",
+      "upstream": "ef552f4c70787f8e219bb177581596d5af99402f703340dfea1e9cd657313a05"
+    },
+    "checked_positions": 40,
+    "corrected_mismatches": [],
+    "correction_definition_sha256": "d8d2961f82bb407b455dcab47c8cac7631eb763af98fefa72a81f0080160f256",
+    "overlay_manifest_sha256": "2331aecd83f6e3134eba5fc62dd6cef2b6449b6ad48d5a9d5404514d3dacc04b",
+    "scope": "FASM assembly of the isolated MC31 and A5FF input settings measured by Vivado",
+    "upstream_incorrect_positions": [
+      "0002051e_053_10",
+      "0002059e_053_10"
+    ]
+  },
+  "nextpnr_fmax_mhz": {},
+  "project_encoder_payload_sha256": "c0dc7239cd993048fa31b57ccfdbdf460400df820e75b0919a045192c8134548",
+  "routed_luts": [],
+  "status": {
+    "hardware": "pending",
+    "openxc7_assembly": "bitstream-generated",
+    "project_codec": "byte-exact-round-trip",
+    "project_encoder": "byte-exact-openxc7-payload"
+  }
+}

@@ -46,7 +46,15 @@ stage=place-and-route
 nextpnr-xilinx --chipdb "$chipdb" --xdc constraints.xdc --json synthesized.json \
     --seed "$seed" --write routed.json --report timing.json --fasm design.fasm > nextpnr.log 2>&1
 stage=frame-assembly
-fasm2frames --part "$part" --db-root "$database" design.fasm > design.frames 2> fasm2frames.log
+assembly_database=$database
+if grep -Fq 'SLICEM_X0.DOUTMUX.MC31' design.fasm; then
+    definition="${BITSTREAM_DEFINITIONS:-$project_dir/../open-xilinx-bitstream-definitions}/devices/$part/basys3-slicem-mc31-mux.json"
+    assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/prjxray_corrections.py" \
+        "$run_dir" "$database" "$definition")
+    hash=$(sha256sum -- prjxray-artix7/overlay.json)
+    printf 'prjxray_overlay\t%s\n' "${hash%% *}" >> build.tsv
+fi
+fasm2frames --part "$part" --db-root "$assembly_database" design.fasm > design.frames 2> fasm2frames.log
 stage=bitstream-generation
 xc7frames2bit --part_file "$part_file" --part_name "$part" --frm_file design.frames \
     --output_file design.bit > xc7frames2bit.log 2>&1

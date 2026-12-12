@@ -123,6 +123,14 @@
     "scope": "DSP D-port settings, registered dual-port RAMB36 output fields and the held-out encoder fixture",
     "stream_manifest_sha256": "1e1948bf05f2177bc9e647eef1e8da756cf0eec107836a8925b881f6ce738434"
   },
+  "imux_mc31_scan": {
+    "device_position_ledger_sha256": "582d1b16ccfc13065fe10a084ba03158b069e1bb147825acf027dcc92b4b0245",
+    "distinct_streams_decoded": 17,
+    "positions": [],
+    "positions_seen_set": 0,
+    "priority_positions": 218,
+    "stream_manifest_sha256": "353bec782aea026eb919e94fc8e557868744575e1a5c32e91c97b20b85b506c8"
+  },
   "matched_clb_io_clk_frames": 4384,
   "part": "xc7a35tcpg236-1",
   "pending_roles_by_covering_tile_types": {

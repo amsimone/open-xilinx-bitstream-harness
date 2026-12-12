@@ -16,6 +16,7 @@ from prjxray.db import Database
 from prjxray.grid_types import BlockType
 
 from part_layout import BLOCK_TYPES, ECC_MASK, ECC_WORD, FRAME_WORDS, data_mask, read_part_layout
+from prjxray_corrections import MANIFEST as PRJXRAY_OVERLAY_MANIFEST
 
 
 PART = "xc7a35tcpg236-1"
@@ -128,6 +129,10 @@ def build_evidence(inventory, build, replay, database_commit):
             or report["artifacts_sha256"]["design.bit"] != sources["bitstream_sha256"]):
         raise ValueError(f"Build metadata does not match the committed part database or artifacts in {build}")
     sources.update(top=report["build"]["top"], seed=int(report["build"]["seed"]))
+    if overlay := report["build"].get("prjxray_overlay"):
+        if digest(build / PRJXRAY_OVERLAY_MANIFEST) != overlay:
+            raise ValueError(f"Project X-Ray correction evidence changed in {build}")
+        sources["prjxray_overlay_sha256"] = overlay
     if replay:
         evidence = replay / "replay-feature-evidence.tsv"
         verification = json.loads((replay / "replay-verification.json").read_text())
@@ -262,6 +267,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-slicem-cascade-extracted", "controlled-slicem-cascade-transferred",
                 "controlled-slicem-wide-ram-extracted", "controlled-slicem-wide-ram-transferred",
                 "controlled-slicem-write-enable-verified",
+                "controlled-slicem-mc31-mux-verified",
                 "controlled-io-pci-extracted", "controlled-io-pci-transferred",
                 "controlled-routing-verified", "controlled-dsp-pattern-verified",
             }:

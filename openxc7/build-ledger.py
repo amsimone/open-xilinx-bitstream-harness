@@ -13,6 +13,8 @@ from tempfile import TemporaryDirectory
 import fasm
 from prjxray.db import Database
 
+from prjxray_corrections import database_for_run
+
 
 def enabled_features(lines):
     for line in lines:
@@ -158,7 +160,8 @@ def main():
     args = parser.parse_args()
     run = args.run.resolve(strict=True)
     metadata = dict(line.split("\t", 1) for line in (run / "build.tsv").read_text().splitlines())
-    database = Database(str(args.openxc7 / "share/prjxray-db/artix7"), metadata["part"])
+    root = database_for_run(run, args.openxc7 / "share/prjxray-db/artix7", metadata.get("prjxray_overlay"))
+    database = Database(str(root), metadata["part"])
     stats, assignments = inventory(run, database, metadata["part"])
     bitstream = run / "design.bit"
     frames = run / "design.frames"
