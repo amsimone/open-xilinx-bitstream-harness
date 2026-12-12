@@ -60,7 +60,7 @@ def selected_sites(all_sites, batch):
     return {site: layout for site, layout in all_sites.items() if site in representatives.values()}
 
 
-def source_text(sites, *, shared_narrow_inputs=False, widths=None):
+def source_text(sites, *, shared_narrow_inputs=False, widths=None, inactive_ports=None):
     units = [f"""module ram36_output_bank(input wire clk, input wire switch0, input wire switch1, output wire led);
     reg [9:0] address = 0;
     always @(posedge clk) address <= address + 1'b1;
@@ -70,26 +70,31 @@ def source_text(sites, *, shared_narrow_inputs=False, widths=None):
     data_template = "{30'b0, {2{switch%d}}}" if shared_narrow_inputs else "{31'b0, switch%d}"
     for index, site in enumerate(sites):
         read_a, write_a, read_b, write_b = widths[site] if widths is not None else (36, 36, 36, 36)
+        inactive = inactive_ports.get(site) if inactive_ports else None
+        enable_a = "4'b0000" if inactive == "A" else "{4{switch0}}"
+        enable_b = "8'b00000000" if inactive == "B" else "{4'b0, {4{switch1}}}"
+        outputs = {"A": ("b", "bp"), "B": ("a", "ap"), None: ("a", "b", "ap", "bp")}[inactive]
+        observed = ", ".join(f"{port}_{index}" for port in outputs)
         units.append(f"""
     wire [31:0] a_{index}, b_{index};
     wire [3:0] ap_{index}, bp_{index};
     (* DONT_TOUCH = "TRUE", LOC = "{site}" *)
     RAMB36E1 #(
         .RAM_MODE("TDP"), .READ_WIDTH_A({read_a}), .WRITE_WIDTH_A({write_a}),
-        .READ_WIDTH_B({read_b}), .WRITE_WIDTH_B({write_b}), .DOA_REG(1), .DOB_REG(1),
+        .READ_WIDTH_B({read_b}), .WRITE_WIDTH_B({write_b}), .DOA_REG({int(inactive != 'A')}), .DOB_REG({int(inactive != 'B')}),
         .WRITE_MODE_A("WRITE_FIRST"), .WRITE_MODE_B("WRITE_FIRST"),
         .RSTREG_PRIORITY_A("RSTREG"), .RSTREG_PRIORITY_B("RSTREG")
     ) ram_{index} (
         .CLKARDCLK(clk), .CLKBWRCLK(clk), .ENARDEN(1'b1), .ENBWREN(1'b1),
         .ADDRARDADDR({{1'b1, address, 5'b0}}), .ADDRBWRADDR({{1'b1, ~address[9], address[8:0], 5'b0}}),
         .DIADI({data_template % 0}), .DIBDI({data_template % 1}), .DIPADIP(4'b0), .DIPBDIP(4'b0),
-        .WEA({{4{{switch0}}}}), .WEBWE({{4'b0, {{4{{switch1}}}}}}),
+        .WEA({enable_a}), .WEBWE({enable_b}),
         .RSTRAMARSTRAM(switch0), .RSTRAMB(switch1),
         .RSTREGARSTREG(switch1), .RSTREGB(switch0), .REGCEAREGCE(switch0), .REGCEB(switch1),
         .CASCADEINA(1'b0), .CASCADEINB(1'b0), .INJECTDBITERR(1'b0), .INJECTSBITERR(1'b0),
         .DOADO(a_{index}), .DOBDO(b_{index}), .DOPADOP(ap_{index}), .DOPBDOP(bp_{index})
     );
-    assign outputs[{index}] = ^{{a_{index}, b_{index}, ap_{index}, bp_{index}}};
+    assign outputs[{index}] = ^{{{observed}}};
 """)
     return "".join([*units, "endmodule\n"])
 

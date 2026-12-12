@@ -273,6 +273,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-dsp-dport-extracted", "controlled-dsp-dport-transferred",
                 "controlled-ram36-output-extracted", "controlled-ram36-output-transferred",
                 "controlled-ram36-width-extracted", "controlled-ram36-width-transferred",
+                "controlled-ram36-disabled-ports-verified",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",
                 "controlled-slicem-cascade-extracted", "controlled-slicem-cascade-transferred",
                 "controlled-slicem-wide-ram-extracted", "controlled-slicem-wide-ram-transferred",

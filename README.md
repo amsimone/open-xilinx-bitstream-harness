@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `bb72b1f68bfde9feaafbbd04af0603a5b95d2ec8`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `bdd874b378c4262574bfecb0d42dc923d8e65b6d`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -138,6 +138,8 @@ Use `vivado/ram36_output_bank.py prepare <vivado-sites.tsv> <new-run>` to genera
 Use `vivado/ram36_width_bank.py prepare <vivado-sites.tsv> <new-run>` to generate the true-dual-port width checks for settings 1, 2, 4, 9, 18, and 36. Build `bank.v` as above, then run the hard-block sweep with `widths.tsv`. Run the width script in `predict` mode before generating the mixtures from `heldouts.tsv` in a `heldout` subdirectory. Move the resulting mixture bitstreams to the run directory and run the width script in `verify` mode. The transfer uses `--model <ram-width-pilot-record.json> --batch <1-or-2>` throughout. [AMD 7 Series Memory Resources User Guide](https://docs.amd.com/api/khub/documents/9gZGbqBxtlKXxBfkBt~lAg/content#page=36)
 
 Use the width script in `prepare-open` mode with `--case width_mix_1` for the matching OpenXC7 fixture. Build its `bank.v` with `pins.xdc`, top `ram36_output_bank`, and seed `1`. The XDC fixes both RAM BELs. Generate the build ledger and Rust payload, then use `openxc7/verify-ram36-width-assembly.py <open-build> <pilot-model> <pilot-run> width_mix_1` to check the scoped fields against Vivado. [RAM width assembly record](builds/basys3-ram36-width-assembly.json)
+
+Use `vivado/verify_ram36_disabled_ports.py prepare <vivado-sites.tsv> <new-run>` for the width-zero checks. This fixture leaves port A inactive at the first site and port B inactive at the second site. Use the same hard-block sweep workflow with `widths.tsv` and predict before generating the combined case from `heldouts.tsv`.
 
 Build `ram36_output_probe` from `openxc7/basys3-ram36-output.v` with `vivado/basys3.xdc` and nextpnr seed 23. After generating its build ledger, run `vivado/verify_ram36_output_assembly.py overlay <open-build> <vivado-sites.tsv> <ram-output-pilot-record.json> <xc7-bitstream-binary> <new-run>` to generate `corrected-ledger.tsv` and `corrected.bin`. To reproduce the independent Vivado check, use `prepare` in place of `overlay`. In that run directory, generate the routed checkpoint with `vivado/hardblock_probe.tcl`, the open build's source and XDC, the same top, and `RAMB36E1 RAMB36_X0Y3`. Source the attribute sweep with `reference.dcp RAMB36E1 cases.tsv` and run the Python command in `verify` mode.
 
