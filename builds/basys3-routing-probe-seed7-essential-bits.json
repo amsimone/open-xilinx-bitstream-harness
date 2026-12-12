@@ -148,6 +148,29 @@
     "LIOB33,LIOI3_TBYTESRC": 92,
     "RIOB33,RIOI3": 31
   },
+  "ranked_round4_and_mini_lvds_scan": {
+    "device_position_ledger_sha256": "40b6b55951d57e62075a4d890e38d5dbcacbf660963bd33563021f76e2f4012c",
+    "distinct_streams_decoded": 4,
+    "priority_positions": 212,
+    "streams": {
+      "mini-a.bit": {
+        "priority_positions_set": [],
+        "sha256": "71a8b720b0d5b12a797539e7fe1f3ae9df4b11a0e4ecd5272b980a17e1a88eb0"
+      },
+      "mini-b.bit": {
+        "priority_positions_set": [],
+        "sha256": "4e483c610b35e60038873b5881c724458692d0ee52fb64f61469f7518727e1bd"
+      },
+      "mini-c.bit": {
+        "priority_positions_set": [],
+        "sha256": "4dbeb8cf6936097adaaadfaeca7e9c07bd1461ea5593fb08894bd3bd5c8f2523"
+      },
+      "round-04.bit": {
+        "priority_positions_set": [],
+        "sha256": "3dbc81670dc29eb29eaffbcef968f319f475cfdc27c693d8435cb55c67150024"
+      }
+    }
+  },
   "resolved_differential_output_slots": {
     "definitions_sha256": {
       "basys3-io-differential-standard-slots-bank34.json": "c2f241818a16fe436bba6a805220545c7c09429687d2d81b3bfa461ae3467b68",

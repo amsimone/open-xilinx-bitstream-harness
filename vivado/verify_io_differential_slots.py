@@ -18,7 +18,7 @@ from verify_ram_reference import compact_masks
 
 TILES = [f"LIOB33_X0Y{y}" for y in (11, 3, 19, 43)]
 PINS = [("V16", "V17"), ("U15", "U16"), ("U19", "V19"), ("E18", "E19")]
-STANDARDS = ("LVDS_25", "RSDS_25", "PPDS_25")
+STANDARDS = ("LVDS_25", "RSDS_25", "PPDS_25", "MINI_LVDS_25")
 
 
 def cases(path):
@@ -79,9 +79,11 @@ def extract(uniform, mixed, windows):
         raise ValueError("The second LVDS standard did not change its local selector")
     secondary_bank = {"LVDS_25": shared_fields(mixed["mixed-a"], windows),
                       "PPDS_25": shared_fields(mixed["mixed-c"], windows)}
-    if primary_bank["RSDS_25"] != primary_bank["LVDS_25"]:
-        raise ValueError("The uniform RSDS and LVDS bank settings differ")
-    secondary_bank["RSDS_25"] = secondary_bank["LVDS_25"]
+    for mode in ("RSDS_25", "MINI_LVDS_25"):
+        if mode in primary_bank:
+            if primary_bank[mode] != primary_bank["LVDS_25"]:
+                raise ValueError(f"The uniform {mode} and LVDS_25 bank settings differ")
+            secondary_bank[mode] = secondary_bank["LVDS_25"]
     return per_standard, primary_bank, secondary_bank, slot
 
 
@@ -123,7 +125,9 @@ def main():
     if digest(checkpoint) != digest(args.held_out / "reference.dcp"):
         raise ValueError("The held-out cases use a different routed checkpoint")
     baseline = read_stream(args.openxc7, part, args.baseline)
-    uniform = {mode: args.extraction / f"native-{mode}.bit" for mode in STANDARDS if mode != "LVDS_25"}
+    used_standards = set().union(*calibration.values(), *trials.values())
+    uniform = {mode: args.extraction / f"native-{mode}.bit" for mode in STANDARDS
+               if mode != "LVDS_25" and mode in used_standards}
     calibration_paths = {case: args.extraction / f"{case}.bit" for case in calibration}
     source_deltas = {case: changes(baseline, read_stream(args.openxc7, part, path))
                      for case, path in (uniform | calibration_paths).items()}
