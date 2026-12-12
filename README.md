@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `5b8ffbcdd2de01e0e667286198c8c042845bc464`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `bdc3eb2d45db0128936ba886afad5c57478630cc`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -33,7 +33,9 @@ When an alternate route changes a bidirectional PIP, run `vivado/normalize_routi
 
 The frame predictor also handles routed paths through unused LUTs. It derives the pass-through INIT from the traversed LUT input and includes the `O6` selection when the path uses the slice output mux.
 
-Use `openxc7/generate-routing-probe.py <output.v>` to generate the larger routed fixture. The default generates six independent 128-lane groups for `routing_probe`. The [seed 21 build](builds/basys3-clustered-routing-probe-seed21.json) records the seeds, the generated RTL digest, the fixed-route Vivado comparison, and the controls used for its clock fields.
+Use `openxc7/generate-routing-probe.py <output.v>` to generate the larger routed fixture. The default generates six independent 128-lane groups for `routing_probe`. Both dense replay records include the seeds, the generated RTL digest, the fixed-route Vivado comparison, and the controls used for the clock fields. [Seed 21 build](builds/basys3-clustered-routing-probe-seed21.json) · [Seed 29 transfer](builds/basys3-clustered-routing-probe-seed29.json)
+
+Run `openxc7/rank-build-coverage.py <device-positions.tsv.gz> <open-build> ...` to prioritize compiled builds for replay. It ranks named frame positions against the current ledger and accounts for overlap between candidates. The fixed-route comparisons supply the matching Vivado evidence.
 
 For a single-ended I/O check, run `vivado/io_standard_sweep.tcl` with the same timing probe checkpoint. Use `vivado/verify_io_standards.py <run> <checkpoint>` in the OpenXC7 environment to check the two combined standard and slew settings against the measured single changes. Supply `--essential-unmapped <essential-unmapped.tsv>` to check whether any changed positions overlap a pending essential role.
 
