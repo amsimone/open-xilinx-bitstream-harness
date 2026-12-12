@@ -169,6 +169,58 @@
       "constraint": 100.0
     }
   },
+  "pci_assembly": {
+    "build_sha256": "81c8fadf3f659b64063057dbd2dad041e8ed7623f7c1fb69c6aa7543cb4d4185",
+    "codec_sha256": "036be8da1117df0c6312017afb2f3892d47eb5d103fb731ca47d43b5c682168e",
+    "held_out": {
+      "input_v17_input_v16_output_u16_output_v19": {
+        "bitstream_sha256": "79d47bc7e832665453b48f235e040fce8c485ee48b23aebb0e7d6e566a0f614a",
+        "ports": [
+          "led[0]",
+          "led[3]",
+          "switch0",
+          "switch1"
+        ],
+        "positions": 18,
+        "resolved_ledger_sha256": "f1017001ccce0c6a3fd3700671bdc96c1beb485815e926f109c151d27253e284",
+        "vivado_sha256": "e420f1143fb49cb727a4d0a91bdf51731f8f63ddfd4dc896be7ba7f7b0ed165f"
+      },
+      "input_w5_input_v17_input_v16_output_u16_output_e19_output_u19_output_v19": {
+        "bitstream_sha256": "adec9d4ecc59a33910604ee2a39760521176c775239050499515d9a75264d81f",
+        "ports": [
+          "clk",
+          "led[0]",
+          "led[1]",
+          "led[2]",
+          "led[3]",
+          "switch0",
+          "switch1"
+        ],
+        "positions": 35,
+        "resolved_ledger_sha256": "a21f0409b73062bde6051aad9004a42ab232406b40823616c16f8932b0c2bcf5",
+        "vivado_sha256": "7a73d882bf35cee83e47c9ed3fb9d87a361eef501cadbbfdbbce02d53724ead0"
+      },
+      "input_w5_output_e19_output_u19": {
+        "bitstream_sha256": "22f2f8d53b25258116ec3a7f70e9076b35a97eab28cdb3e5acb07c937610b48a",
+        "ports": [
+          "clk",
+          "led[1]",
+          "led[2]"
+        ],
+        "positions": 17,
+        "resolved_ledger_sha256": "8dc858a37fe77b64fd71eb3db6ed98b7ecd6a112c1989d8ac33e5a1f47a98f60",
+        "vivado_sha256": "e1576f3057598ed20da37ac746314c324e6a11209775977f2225e07cc97cb9ae"
+      }
+    },
+    "original_resolved_ledger_sha256": "13df62f95b839a5fe6dbe083b40a6cac502561456fe3df3598e71f8cfd469767",
+    "part": "xc7a35tcpg236-1",
+    "part_layout_sha256": "7e953b7bd75321afca03966923b47941f5a96ebf62406b0ebe473d51f18a484e",
+    "pci_verification_sha256": "5ae1de3dafd9b8cb0139e28397825c684898c402619d7a9ce147d98de7da9191",
+    "replay_verification_sha256": "4f3ee3e8a2f25fc5625ddfc8af8c8dd0522d1f3363c14d4244c164a934f53248",
+    "result": "all-held-out-frame-deltas-match-vivado",
+    "scope": "PCI33_3 frame changes in a fixed-route Basys 3 OpenXC7 build",
+    "unmodified_payload_byte_exact": true
+  },
   "project_assembly": {
     "bytes": 2192012,
     "feature_ledger_sha256": "13df62f95b839a5fe6dbe083b40a6cac502561456fe3df3598e71f8cfd469767",

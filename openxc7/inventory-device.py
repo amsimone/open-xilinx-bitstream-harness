@@ -218,12 +218,14 @@ def controlled_evidence(inventory, paths, database):
     records = {path: json.loads(path.read_text()) for path in paths}
     lut_models = {digest(path): record for path, record in records.items()
                   if record.get("status") == "lut-init-bank-extracted"}
-    ff_models = {digest(path): record["status"] for path, record in records.items()
-                 if record.get("status") in {"controlled-ff-init-extracted", "controlled-ff-reset-extracted"}}
-    ff_transfers = {
+    bank_transfers = {
         "controlled-ff-init-transferred": "controlled-ff-init-extracted",
         "controlled-ff-reset-transferred": "controlled-ff-reset-extracted",
+        "controlled-dsp-bank-transferred": "controlled-dsp-bank-extracted",
+        "controlled-io-pci-transferred": "controlled-io-pci-extracted",
     }
+    bank_models = {digest(path): record["status"] for path, record in records.items()
+                   if record.get("status") in bank_transfers.values()}
     grid = database.grid()
     for path, data in records.items():
         if data.get("status") == "lut-init-bank-extracted":
@@ -246,11 +248,13 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-ram-init-verified", "controlled-io-verified",
                 "controlled-ff-init-extracted", "controlled-ff-init-transferred",
                 "controlled-ff-reset-extracted", "controlled-ff-reset-transferred",
+                "controlled-dsp-bank-extracted", "controlled-dsp-bank-transferred",
+                "controlled-io-pci-extracted", "controlled-io-pci-transferred",
                 "controlled-routing-verified", "controlled-dsp-pattern-verified",
             }:
                 raise ValueError(f"Unsupported controlled frame masks {path}")
-            required_model = ff_transfers.get(data["status"])
-            if required_model and ff_models.get(data["model_sha256"]) != required_model:
+            required_model = bank_transfers.get(data["status"])
+            if required_model and bank_models.get(data["model_sha256"]) != required_model:
                 raise ValueError(f"The extraction model for {path} must be included")
             for pattern in data["controlled_frame_masks"]:
                 for address in pattern["frame_ranges"]:

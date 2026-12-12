@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `6ef7ba925489eef4d8acc56caea3da8755f96331`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `b2ec9791208ddc5099a977a60647e1314f0d392f`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -75,6 +75,14 @@ Source `vivado/io_differential_sweep.tcl` from a fresh run directory with the po
 
 For single-ended SSTL15 split termination, copy `vivado/io_sstl_probe.v` to a fresh run directory as `probe.v` and source `vivado/io_sstl_termination.tcl` there. Use `vivado/verify_io_sstl_termination.py <run> --essential-unmapped <essential-unmapped.tsv>` to verify the per-pin and shared bank effects against the combined frame image. [AMD IN_TERM property](https://docs.amd.com/r/en-US/ug912-vivado-properties/IN_TERM)
 
+### PCI33_3 and output serialization
+
+Source `vivado/io_standard_census.tcl` with the timing-probe replay checkpoint to reproduce the Bank 14 survey that identified PCI33_3 changes. `vivado/verify_io_pci.py prepare <run> <checkpoint> --fixture timing --essential-unmapped <essential-unmapped.tsv>` records the individual port changes and the combined cases. Add `--census <census-run>` to both the `prepare` and `verify` commands to cross-check the images from the survey. In the run directory, source `vivado/io_pci_sweep.tcl` with the checkpoint and `plan.tsv`, then use the verifier's `verify` mode with the same arguments.
+
+Use `--fixture routing --model <timing-model.json>` for the seed 7 routing probe replay to predict known port transitions and measure the other ports. Use `--fixture bidir` for the checkpoint built by `vivado/hardblock_probe.tcl` with `vivado/io_pci_bidir_probe.v`, `vivado/io_pci_bidir_pins.xdc`, and top `pci_bidir_probe`. All three fixtures check held-out combinations against the complete decoded frame data. `vivado/verify_pci_assembly.py <open-build> <replay-run> <routing-sweep> <xc7-bitstream-binary> <new-output-directory>` applies the measured transitions to the original open-build ledger and compares the resulting frame differences against Vivado.
+
+For the E19 OSERDESE2 sweep, copy `vivado/io_oserdes_probe.v` and `vivado/io_oserdes_pins.xdc` into a fresh run directory as `probe.v` and `pins.xdc`. Source `vivado/io_oserdes_sweep.tcl` there and use `vivado/verify_io_oserdes.py <run> --essential-unmapped <essential-unmapped.tsv>` to check the initial, reset, and tristate mode settings. [AMD OSERDESE2 primitive](https://docs.amd.com/r/2026.1-English/ug953-vivado-7series-libraries/OSERDESE2)
+
 ### RAM and DSP probes
 
 Build `ram_probe` and `dsp_probe` from `openxc7/basys3-hardblocks.v` and `openxc7/basys3-hardblocks.xdc` with nextpnr seed 1. Run `vivado/hardblock_probe.tcl` with the same source, constraints, top, primitive and site. The accepted sites are `RAMB36_X0Y5` and `DSP48_X0Y8`.
@@ -82,6 +90,8 @@ Build `ram_probe` and `dsp_probe` from `openxc7/basys3-hardblocks.v` and `openxc
 Use `vivado/verify_dsp_pattern_reference.py <open-build> <vivado-reference>` to compare the 48-bit MASK and PATTERN properties of the two routed DSP cells against both decoded frame images.
 
 Use `vivado/verify_dsp_pattern_sweep.py prepare <run> <reference.dcp>` to record the coded DSP pattern and mask settings. From the run directory, source `vivado/dsp_pattern_sweep.tcl` with the routed checkpoint. The verifier's `verify` mode extracts the 96 positions and checks a held-out value with pattern detection enabled and disabled.
+
+Use `vivado/dsp_pattern_bank.py <vivado-sites.tsv> <new-run>` to prepare a pilot covering both DSP tile orientations and both DSP halves. From the run directory, source `vivado/dsp_pattern_bank_sweep.tcl` with the path to `vivado/basys3.xdc`, then run `vivado/verify_dsp_pattern_bank.py <vivado-sites.tsv> <run>` in the OpenXC7 Python environment. For each transfer, pass `--model <pilot-record.json> --batch <1-or-2>` to the generator and `--model <pilot-record.json>` to the verifier. Prepare the transfers before writing the bitstreams to record predictions for both 60-site batches. Each batch checks all-ones and independent held-out MASK and PATTERN values across the full decoded frame data.
 
 For RAM initialization, `vivado/ram_init_matrix.py prepare <new-run> <reference.dcp> --site <site>` records a zero pattern, 16 coded patterns, and an independent held-out pattern. In that run directory, pass the checkpoint, `sites.txt`, and `matrix.tsv` to the prepared `ram_init_sweep.tcl` in Vivado. Run `ram_init_matrix.py verify <run> <reference.dcp>` to recover the positions and check the held-out frame image. Run `verify_ram_reference.py <open-run> <vivado-reference-run> <sweep-run>` in the OpenXC7 Python environment to compare both builds' physical INIT assignments.
 

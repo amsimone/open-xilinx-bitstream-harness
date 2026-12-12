@@ -1,6 +1,50 @@
 {
+  "additional_corpus_scan": {
+    "essential_unmapped_sha256": "1cdadfa43b2d06988da80ff1b7fed0a36857fb562ee27c842d7a01ae5661202f",
+    "new_distinct_streams_decoded": 115,
+    "positions_seen_set": 0,
+    "prior_sample_manifest_sha256": "1a7832f9cd14ba50441a1eb706bf62031302f3f62c0ae7b90bbc7c2ef9f04b72",
+    "priority_positions": 233,
+    "stream_manifest_sha256": "66d66aa16527a181463bdcf0d892104fd1ffa4a2b28e4b0bb4078c780d5d3f61"
+  },
   "bitstream_sha256": "e839788e26853eecd168eedd10fd9fd92b2e0e0fbb79f11a55d587143068a075",
   "cleared_essential_data_without_named_or_controlled_role": 233,
+  "clock_mux_source_triage": {
+    "checkpoint_sha256": "da153a554fc4a75fb3b1e1f9e382c77350db9f07117c5bf6c3b7c2f9f33e81c9",
+    "destination": "HCLK_CMT_L_X106Y26/HCLK_CMT_CK_IN0",
+    "driver_sha256": "271c8026a91d59c981a13d8177a35cb764ecf06b39fd6e8de0a5255b966c8e4d",
+    "library_sha256": "6ca32ec8436ee01dbeeac7f6312c5deb129c9c31da89c4a8712bf7a9077fd7ba",
+    "logical_primitives_without_tmuxout": [
+      "MMCME2_ADV",
+      "PLLE2_ADV"
+    ],
+    "pending_position": "0040151b_049_24",
+    "sources_without_a_device_node": [
+      "HCLK_CMT_MUX_CLK_4",
+      "HCLK_CMT_MUX_CLK_5",
+      "HCLK_CMT_MUX_CLK_6",
+      "HCLK_CMT_MUX_CLK_7",
+      "HCLK_CMT_MUX_CLK_8",
+      "HCLK_CMT_MUX_CLK_9",
+      "HCLK_CMT_MUX_CLK_10",
+      "HCLK_CMT_MUX_CLK_11",
+      "HCLK_CMT_MUX_CLK_12",
+      "HCLK_CMT_MUX_CLK_13"
+    ],
+    "status": "physical-reachability-investigated-bit-role-open",
+    "test_mux_paths": {
+      "HCLK_CMT_MUX_CLK_MMCM13": "CMT_TOP_L_LOWER_B_X106Y9/CMT_TOP_L_LOWER_B.CMT_LR_LOWER_B_MMCM_TMUXOUT->>CMT_L_LOWER_B_CLK_MMCM13",
+      "HCLK_CMT_MUX_CLK_PLL7": "CMT_TOP_L_UPPER_T_X106Y44/CMT_TOP_L_UPPER_T.CMT_TOP_R_UPPER_T_PLLE2_TMUXOUT->>CMT_TOP_L_UPPER_T_CLKPLL7"
+    },
+    "upstream_sha256": "84acb33be133d9895acb4af9b163797a9e32f1fcd4b194809e5fa0077bfaba66",
+    "verified_ordinary_source_examples": [
+      "HCLK_CMT_CCIO0",
+      "HCLK_CMT_MUX_CLK_MMCM0",
+      "HCLK_CMT_MUX_CLK_PLL0"
+    ],
+    "vivado": "2026.2",
+    "vivado_build": "6713330"
+  },
   "corpus_scan": {
     "configuration_streams_decoded": 261,
     "frame_decoder": "Project X-Ray bitread",
@@ -26,6 +70,129 @@
     "LIOB33,LIOI3": 99,
     "LIOB33,LIOI3_TBYTESRC": 92,
     "RIOB33,RIOI3": 31
+  },
+  "resolved_pci_positions": {
+    "definitions_records": [
+      "basys3-io-pci-routing-transfer.json",
+      "basys3-io-pci-bidir.json"
+    ],
+    "positions": {
+      "00400026_007_14": [
+        {
+          "direction": "bidir",
+          "pin": "U16"
+        }
+      ],
+      "00400026_023_14": [
+        {
+          "direction": "input",
+          "pin": "V17"
+        },
+        {
+          "direction": "bidir",
+          "pin": "V17"
+        }
+      ],
+      "00400026_025_20": [
+        {
+          "direction": "bidir",
+          "pin": "V16"
+        }
+      ],
+      "00400026_039_14": [
+        {
+          "direction": "bidir",
+          "pin": "V19"
+        }
+      ],
+      "00400026_041_20": [
+        {
+          "direction": "output",
+          "pin": "U19"
+        },
+        {
+          "direction": "bidir",
+          "pin": "U19"
+        }
+      ],
+      "00400026_088_14": [
+        {
+          "direction": "bidir",
+          "pin": "E19"
+        }
+      ],
+      "00400026_090_20": [
+        {
+          "direction": "bidir",
+          "pin": "E18"
+        }
+      ],
+      "00400027_006_11": [
+        {
+          "direction": "output",
+          "pin": "U16"
+        },
+        {
+          "direction": "bidir",
+          "pin": "U16"
+        }
+      ],
+      "00400027_022_11": [
+        {
+          "direction": "bidir",
+          "pin": "V17"
+        }
+      ],
+      "00400027_024_17": [
+        {
+          "direction": "input",
+          "pin": "V16"
+        },
+        {
+          "direction": "bidir",
+          "pin": "V16"
+        }
+      ],
+      "00400027_038_11": [
+        {
+          "direction": "output",
+          "pin": "V19"
+        },
+        {
+          "direction": "bidir",
+          "pin": "V19"
+        }
+      ],
+      "00400027_040_17": [
+        {
+          "direction": "bidir",
+          "pin": "U19"
+        }
+      ],
+      "00400027_087_11": [
+        {
+          "direction": "output",
+          "pin": "E19"
+        },
+        {
+          "direction": "bidir",
+          "pin": "E19"
+        }
+      ],
+      "00400027_089_17": [
+        {
+          "direction": "bidir",
+          "pin": "E18"
+        }
+      ],
+      "004015a7_053_17": [
+        {
+          "direction": "input",
+          "pin": "W5"
+        }
+      ]
+    },
+    "scope": "Positions from this essential audit verified by fixed-route PCI33_3 versus LVCMOS33 sweeps"
   },
   "scope": "Vivado essential-bit mask for this design, checked against the EBC and raw frame data",
   "unmapped_masks_sha256": "1cdadfa43b2d06988da80ff1b7fed0a36857fb562ee27c842d7a01ae5661202f"
