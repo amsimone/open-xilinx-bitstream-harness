@@ -226,6 +226,7 @@ def controlled_evidence(inventory, paths, database):
         "controlled-dsp-dport-transferred": "controlled-dsp-dport-extracted",
         "controlled-ram36-output-transferred": "controlled-ram36-output-extracted",
         "controlled-slicem-storage-transferred": "controlled-slicem-storage-extracted",
+        "controlled-slicem-cascade-transferred": "controlled-slicem-cascade-extracted",
         "controlled-slicem-wide-ram-transferred": "controlled-slicem-wide-ram-extracted",
         "controlled-io-pci-transferred": "controlled-io-pci-extracted",
     }
@@ -258,6 +259,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-dsp-dport-extracted", "controlled-dsp-dport-transferred",
                 "controlled-ram36-output-extracted", "controlled-ram36-output-transferred",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",
+                "controlled-slicem-cascade-extracted", "controlled-slicem-cascade-transferred",
                 "controlled-slicem-wide-ram-extracted", "controlled-slicem-wide-ram-transferred",
                 "controlled-slicem-write-enable-verified",
                 "controlled-io-pci-extracted", "controlled-io-pci-transferred",

@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `f0b4212073c154588152fcb80bd3aaeddf06dd83`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `bd9807afae5e54abc31857cfe794b2eec4fe75d3`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -134,6 +134,12 @@ Build `openxc7/basys3-slicem-wide-ram.v` with the patched compiler, `vivado/basy
 For `WEMUX.CE`, source `vivado/slicem_write_enable_sites.tcl` with the storage pilot's `reference.dcp` and `actual.tsv`. Run `vivado/verify_slicem_write_enable.py <vivado-sites.tsv> <part-definitions-dir> <LUT6-bank-root> <RAM32-bank-root> <SRL32-bank-root> <storage-pilot-run> <wemux-site-pips.tsv> <output-record.json>`. The verifier checks the pilot site routing and the bit in the accepted held-out LUT6, RAM32, and SRL32 streams.
 
 The dedicated `WE` control uses `vivado/slicem_write_enable_probe.v` as `probe.v` and `vivado/slicem_write_enable_probe.tcl` as `run.tcl` in a fresh directory. Put the four distinct source LOCs in `sites.txt` in source order. Source `run.tcl` with the absolute paths to `vivado/hardblock_probe.tcl` and `vivado/basys3.xdc`. Supply the run directory as `--alternate` to the write-enable verifier to check the four shared- and separate-enable cases.
+
+For SRL cascades, run `vivado/slicem_cascade.py prepare-pilot <vivado-sites.tsv> <LUT6-INIT-model.json> <storage-model.json> <new-run>`. From that directory, source `vivado/slicem_cascade_pilot.tcl` with the absolute paths to `vivado/hardblock_probe.tcl` and `vivado/basys3.xdc`. Use the Python command's `calibrate` phase with the pilot directory and `--output <cascade-model.json>` to verify the two input choices and their site routing.
+
+Use `prepare` with `--model <cascade-model.json>` and `--batch <1-to-3>` for each cascade transfer. Source `vivado/slicem_cascade.tcl` with the XDC in the run directory. Use `verify` with the same arguments and `--direct-run <accepted-SRL32-run> --direct-record <accepted-SRL32-batch.json>` to check both mux states and the complete all-ones and held-out INIT frame images. The `prepare-mixed` and `verify-mixed` phases exercise all eight combinations of the three input muxes in each tile orientation and configuration row.
+
+Use `summarize` with the directory containing `batch1`, `batch2`, `batch3`, and `batchmixed`, the model, and `--output <cascade-coverage.json>` to check the complete set of transfer records. To reproduce the open comparison, build `openxc7/basys3-slicem-cascade.v` with the patched compiler, top `slicem_srl_cascade`, `vivado/basys3.xdc`, and seed 41. Run `vivado/verify_slicem_cascade_open.py prepare <open-run> <LUT6-INIT-model.json> <storage-model.json> <new-run>`, source `vivado/slicem_cascade.tcl` there with the same XDC, and run the Python command in `verify` mode.
 
 For a RAM transfer, generate parallel fixtures with `vivado/generate_ram_bank_probe.py <vivado-sites.tsv> <new-output-directory>`. Use each generated source with `vivado/hardblock_probe.tcl`, top `ram_bank_probe`, and `vivado/basys3.xdc`. Prepare each matrix with `--sites <sites.txt>` and its bank checkpoint. Run `verify_ram_bank_transfer.py predict <extraction-run> <transfer-run> <reference.dcp>` before invoking Vivado on the prepared matrix, then use its `verify` mode afterward. Both commands use the OpenXC7 Python environment.
 
