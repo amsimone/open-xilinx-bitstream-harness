@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `96d6b1530e35ebedcebd72f7de1a4c54bb63fdaa`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `6ef7ba925489eef4d8acc56caea3da8755f96331`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -63,9 +63,25 @@ Use `vivado/verify_ff_init_bank.py extract <pilot-batch>` to recover the local s
 
 Use `vivado/verify_routed_ff_init.py predict <open-build> <ff-init-bank-model.json> <new-output-directory>` to derive INIT and clock polarity from the packed FDRE cells and their placed BELs. Run `verify` with the same arguments and `--vivado <replay.bit>` to compare both programming files. The timing probe and the routing probes with seeds 7 and 19 each have a model verification result in their build record.
 
+### Synchronous flip-flop reset values
+
+Reuse the routed INIT banks as references. Run `vivado/verify_ff_reset_bank.py prepare <init-bank> <reset-run>` in the OpenXC7 environment. From the reset run directory, source `vivado/ff_reset_bank_sweep.tcl` in Vivado with the INIT bank directory and the generated `reset-plan.tsv`. The sweep swaps FDRE and FDSE on the same BELs, keeps INIT at zero and checks that each net uses its original physical PIPs. [Vivado netlist editing commands](https://docs.amd.com/r/en-US/ug904-vivado-implementation/Netlist-Modifying-Commands)
+
+Run `verify_ff_reset_bank.py extract <init-bank> <reset-run>` to derive the role by BEL from the coded pilot. For each full bank, use the same `prepare` and `verify` arguments with `--model <ff-reset-bank-model.json>`. The transfer checks both the all-set case and a per-cell held-out mix against the complete decoded frame image. The same reset model works with `verify_routed_ff_init.py` for the routed FDRE and FDSE instances in the `ff_reset_pair` OpenXC7 fixture.
+
+### Differential input controls
+
+Source `vivado/io_differential_sweep.tcl` from a fresh run directory with the positive, negative and output package pins. The Basys 3 pilot uses V16, V17 and V3. Verify the fixed-route termination and input-power controls with `vivado/verify_io_differential.py <run>`. Pass `--model` to compare the relative control positions with another verified site on the same IOB tile type. Pass `--essential-unmapped` to check the changed positions against pending essential roles.
+
+For single-ended SSTL15 split termination, copy `vivado/io_sstl_probe.v` to a fresh run directory as `probe.v` and source `vivado/io_sstl_termination.tcl` there. Use `vivado/verify_io_sstl_termination.py <run> --essential-unmapped <essential-unmapped.tsv>` to verify the per-pin and shared bank effects against the combined frame image. [AMD IN_TERM property](https://docs.amd.com/r/en-US/ug912-vivado-properties/IN_TERM)
+
 ### RAM and DSP probes
 
 Build `ram_probe` and `dsp_probe` from `openxc7/basys3-hardblocks.v` and `openxc7/basys3-hardblocks.xdc` with nextpnr seed 1. Run `vivado/hardblock_probe.tcl` with the same source, constraints, top, primitive and site. The accepted sites are `RAMB36_X0Y5` and `DSP48_X0Y8`.
+
+Use `vivado/verify_dsp_pattern_reference.py <open-build> <vivado-reference>` to compare the 48-bit MASK and PATTERN properties of the two routed DSP cells against both decoded frame images.
+
+Use `vivado/verify_dsp_pattern_sweep.py prepare <run> <reference.dcp>` to record the coded DSP pattern and mask settings. From the run directory, source `vivado/dsp_pattern_sweep.tcl` with the routed checkpoint. The verifier's `verify` mode extracts the 96 positions and checks a held-out value with pattern detection enabled and disabled.
 
 For RAM initialization, `vivado/ram_init_matrix.py prepare <new-run> <reference.dcp> --site <site>` records a zero pattern, 16 coded patterns, and an independent held-out pattern. In that run directory, pass the checkpoint, `sites.txt`, and `matrix.tsv` to the prepared `ram_init_sweep.tcl` in Vivado. Run `ram_init_matrix.py verify <run> <reference.dcp>` to recover the positions and check the held-out frame image. Run `verify_ram_reference.py <open-run> <vivado-reference-run> <sweep-run>` in the OpenXC7 Python environment to compare both builds' physical INIT assignments.
 

@@ -109,6 +109,27 @@
     "routed_design_sha256": "623c79ba805fdc51c1c7cf1b709a355e2aa90431691c6ec44a6dea3dc62d93db",
     "scope": "All placed FDRE and FDRE_1 INIT and shared clock polarity roles in the routed build"
   },
+  "ff_reset_model_verification": {
+    "bitstreams_sha256": {
+      "open": "b7c571b7abce785eb3d9e364dc371d71ff866e24a570c3118f6364c063329468",
+      "vivado": "6406d7e670659f4b1b7e708c35471926978b9e9811779c037611e25fbad46809"
+    },
+    "build_ledger_sha256": "c5263cc08e9efc0d41848d419c09f1231b2543d549748c5d2852a78cc41e7959",
+    "build_seed": "19",
+    "build_top": "routing_probe",
+    "expected_open_bitstream_sha256": "b7c571b7abce785eb3d9e364dc371d71ff866e24a570c3118f6364c063329468",
+    "frame_decoder_part_yaml_sha256": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+    "model_sha256": "5212f3c4175226a306599ea680778ef8afc834562cc29ac940604dd65377f2f4",
+    "part": "xc7a35tcpg236-1",
+    "positions": 256,
+    "positions_by_logical_value": {
+      "reset_value_0": 256
+    },
+    "prediction_sha256": "c76fe32b833d5b3c5286ab7c3f49e3330a97390e96d4708b629424cc0790c78c",
+    "result": "all-predicted-set-and-clear-positions-matched",
+    "routed_design_sha256": "623c79ba805fdc51c1c7cf1b709a355e2aa90431691c6ec44a6dea3dc62d93db",
+    "scope": "Reset value of placed FDRE and FDSE cells in the routed build"
+  },
   "frame_audit": {
     "assembled_frame_count": 4974,
     "assigned_bits_in_missing_frames": 0,

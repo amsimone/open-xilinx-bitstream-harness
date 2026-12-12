@@ -125,6 +125,12 @@
       "constraint": 100.0
     }
   },
+  "pattern_field_comparison": {
+    "positions": 96,
+    "record_sha256": "b91f349372347d61a73ab02db0a84c527e9ba73516c5e5470e2eef73e57acbac",
+    "result": "vivado-field-matched",
+    "site": "DSP48_X0Y8"
+  },
   "project_assembly": {
     "bytes": 2192012,
     "feature_ledger_sha256": "c23ae7a8f20e8ebabd3633a8b1ae199acfbf1351fa207c6d746b5ee288904145",

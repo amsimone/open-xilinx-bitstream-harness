@@ -218,8 +218,12 @@ def controlled_evidence(inventory, paths, database):
     records = {path: json.loads(path.read_text()) for path in paths}
     lut_models = {digest(path): record for path, record in records.items()
                   if record.get("status") == "lut-init-bank-extracted"}
-    ff_models = {digest(path) for path, record in records.items()
-                 if record.get("status") == "controlled-ff-init-extracted"}
+    ff_models = {digest(path): record["status"] for path, record in records.items()
+                 if record.get("status") in {"controlled-ff-init-extracted", "controlled-ff-reset-extracted"}}
+    ff_transfers = {
+        "controlled-ff-init-transferred": "controlled-ff-init-extracted",
+        "controlled-ff-reset-transferred": "controlled-ff-reset-extracted",
+    }
     grid = database.grid()
     for path, data in records.items():
         if data.get("status") == "lut-init-bank-extracted":
@@ -241,10 +245,12 @@ def controlled_evidence(inventory, paths, database):
             if data["part"] != PART or data["status"] not in {
                 "controlled-ram-init-verified", "controlled-io-verified",
                 "controlled-ff-init-extracted", "controlled-ff-init-transferred",
-                "controlled-routing-verified",
+                "controlled-ff-reset-extracted", "controlled-ff-reset-transferred",
+                "controlled-routing-verified", "controlled-dsp-pattern-verified",
             }:
                 raise ValueError(f"Unsupported controlled frame masks {path}")
-            if data["status"] == "controlled-ff-init-transferred" and data["model_sha256"] not in ff_models:
+            required_model = ff_transfers.get(data["status"])
+            if required_model and ff_models.get(data["model_sha256"]) != required_model:
                 raise ValueError(f"The extraction model for {path} must be included")
             for pattern in data["controlled_frame_masks"]:
                 for address in pattern["frame_ranges"]:

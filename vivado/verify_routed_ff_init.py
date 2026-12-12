@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply measured FDRE controls to the placed flip-flops in an open build."""
+"""Apply measured INIT, clock, or reset-value roles to an open build."""
 
 import argparse
 from collections import Counter
@@ -30,10 +30,20 @@ def binary_param(cell, name):
     return numeric
 
 
+def controls(cell, primitive, index, reset):
+    if reset:
+        yield "reset_value", str(index), int(primitive.startswith("FDSE"))
+    else:
+        yield "init", f"init_{index:02d}", binary_param(cell, "INIT")
+        clock_inverted = int(primitive == "FDRE_1" or binary_param(cell, "IS_CLK_INVERTED"))
+        yield "clock_inverted", f"clock_inverted_{index // len(BELS):02d}", clock_inverted
+
+
 def predict(build, part, model_path):
     model = json.loads(model_path.read_text())
-    if model["part"] != PART or model["status"] != "controlled-ff-init-extracted":
-        raise ValueError("Expected an accepted Basys 3 FDRE control model")
+    reset = model["status"] == "controlled-ff-reset-extracted"
+    if model["part"] != PART or not (reset or model["status"] == "controlled-ff-init-extracted"):
+        raise ValueError("Expected an accepted Basys 3 FF control model")
     report_path = build / "build-ledger.json"
     ledger = json.loads(report_path.read_text())
     routed = build / "routed.json"
@@ -45,22 +55,19 @@ def predict(build, part, model_path):
              if site.startswith("SLICE_")}
     assignments = {}
     values_by_role = Counter()
+    primitives = {"FDRE", "FDRE_1", "FDSE", "FDSE_1"} if reset else {"FDRE", "FDRE_1"}
     modules = json.loads(routed.read_text())["modules"]
     for module in modules.values():
         for cell_name, cell in module["cells"].items():
             attributes = cell["attributes"]
             primitive = attributes.get("X_ORIG_TYPE")
-            if cell["type"] != "SLICE_FFX" or primitive not in {"FDRE", "FDRE_1"}:
+            if cell["type"] != "SLICE_FFX" or primitive not in primitives:
                 continue
             site, bel = attributes["NEXTPNR_BEL"].split("/")
             info = grid.gridinfo_at_tilename(tiles[site])
             geometry = info.bits[BlockType.CLB_IO_CLK]
             index = slot(site, bel)
-            clock_inverted = int(primitive == "FDRE_1" or binary_param(cell, "IS_CLK_INVERTED"))
-            for name, template, value in (
-                ("init", f"init_{index:02d}", binary_param(cell, "INIT")),
-                ("clock_inverted", f"clock_inverted_{index // len(BELS):02d}", clock_inverted),
-            ):
+            for name, template, value in controls(cell, primitive, index, reset):
                 minor, word, bit, positive = relative_coordinate(model["templates"][info.tile_type][template])
                 coord = position((f"{geometry.base_address + minor:08x}", geometry.offset + word, bit))
                 if coord in assignments:
@@ -74,10 +81,12 @@ def predict(build, part, model_path):
                 }
                 values_by_role[f"{name}_{value}"] += 1
     if not assignments:
-        raise ValueError("Expected placed FDRE cells in the open build")
+        raise ValueError("Expected placed FF cells covered by the model in the open build")
+    scope = ("Reset value of placed FDRE and FDSE cells in the routed build" if reset else
+             "All placed FDRE and FDRE_1 INIT and shared clock polarity roles in the routed build")
     return {
         "part": PART, "build_top": ledger["build"]["top"], "build_seed": ledger["build"]["seed"],
-        "scope": "All placed FDRE and FDRE_1 INIT and shared clock polarity roles in the routed build",
+        "scope": scope,
         "positions": len(assignments), "positions_by_logical_value": values_by_role,
         "model_sha256": digest(model_path), "build_ledger_sha256": digest(report_path),
         "routed_design_sha256": digest(routed),
@@ -101,10 +110,10 @@ def main():
     if args.phase == "predict":
         args.output.mkdir()
         write_json(prediction, report)
-        print(f"Predicted {report['positions']} FDRE control positions")
+        print(f"Predicted {report['positions']} FF control positions")
         return
     if report != json.loads(prediction.read_text()):
-        raise ValueError("FDRE prediction inputs or assignments changed")
+        raise ValueError("FF prediction inputs or assignments changed")
     targets = {"open": args.build / "design.bit"}
     if args.vivado:
         targets["vivado"] = args.vivado
@@ -117,12 +126,12 @@ def main():
         errors = [coord for coord, assign in report["assignments"].items()
                   if (coordinate(coord) in data) != bool(assign["value"])]
         if errors:
-            raise ValueError(f"{name} differs at {len(errors)} FDRE positions, including {', '.join(errors[:6])}")
+            raise ValueError(f"{name} differs at {len(errors)} FF positions, including {', '.join(errors[:6])}")
     del report["assignments"]
     report.update(result="all-predicted-set-and-clear-positions-matched",
                   prediction_sha256=digest(prediction), bitstreams_sha256=hashes)
     write_json(args.output / "verification.json", report)
-    print(f"Verified {report['positions']} FDRE positions in {len(targets)} bitstreams")
+    print(f"Verified {report['positions']} FF positions in {len(targets)} bitstreams")
 
 
 if __name__ == "__main__":
