@@ -35,7 +35,7 @@ The frame predictor also handles routed paths through unused LUTs. It derives th
 
 Use `openxc7/generate-routing-probe.py <output.v>` to generate the larger routed fixture. The default generates six independent 128-lane groups for `routing_probe`. The dense replay records include the seeds, the generated RTL digest, the fixed-route Vivado comparison, and the controls used for the clock fields. [Seed 21 build](builds/basys3-clustered-routing-probe-seed21.json) · [Seed 29 transfer](builds/basys3-clustered-routing-probe-seed29.json) · [Seed 31 1,024-lane build](builds/basys3-clustered-routing-probe-seed31.json)
 
-Run `openxc7/rank-build-coverage.py <device-positions.tsv.gz> <open-build> ...` to prioritize compiled builds for replay. It ranks named frame positions against the current ledger and accounts for overlap between candidates. The fixed-route comparisons supply the matching Vivado evidence.
+Run `openxc7/rank-build-coverage.py <device-positions.tsv.gz> <open-build> ...` to prioritize compiled builds for replay. It ranks named frame positions against the current ledger and accounts for overlap between candidates. The fixed-route comparisons supply the matching Vivado evidence. The [seed 37 build](builds/basys3-clustered-routing-probe-seed37.json) records the first selection made with this ranking.
 
 For a single-ended I/O check, run `vivado/io_standard_sweep.tcl` with the same timing probe checkpoint. Use `vivado/verify_io_standards.py <run> <checkpoint>` in the OpenXC7 environment to check the two combined standard and slew settings against the measured single changes. Supply `--essential-unmapped <essential-unmapped.tsv>` to check whether any changed positions overlap a pending essential role.
 
