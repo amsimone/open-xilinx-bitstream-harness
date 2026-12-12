@@ -116,11 +116,12 @@ def verify_xray(database, sites, cases, image):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("prepare", "predict", "verify"))
+    parser.add_argument("phase", choices=("prepare", "prepare-open", "predict", "verify"))
     parser.add_argument("inventory", type=Path)
     parser.add_argument("run", type=Path)
     parser.add_argument("--batch", type=int, choices=(1, 2))
     parser.add_argument("--model", type=Path)
+    parser.add_argument("--case", help="A held-out width mixture for prepare-open")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     if bool(args.model) != bool(args.batch):
@@ -131,6 +132,16 @@ def main():
     sites = selected_sites(site_inventory(args.inventory, database), args.batch)
     uniform, mixes = matrices(sites, args.batch)
     run = args.run
+    if args.phase == "prepare-open":
+        if args.case not in mixes:
+            parser.error("prepare-open requires a held-out width mixture selected with --case")
+        run.mkdir()
+        (run / "bank.v").write_text(source_text(sites, shared_narrow_inputs=True, widths=mixes[args.case]))
+        pins = Path(__file__).with_name("basys3.xdc").read_text()
+        placement = "".join(f"set_property BEL {site}/RAMB36E1 [get_cells ram_{index}]\n"
+                            for index, site in enumerate(sites))
+        (run / "pins.xdc").write_text(pins + placement)
+        return
     if args.phase == "prepare":
         run.mkdir()
         (run / "bank.v").write_text(source_text(sites, shared_narrow_inputs=True))

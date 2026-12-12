@@ -60,7 +60,7 @@ def selected_sites(all_sites, batch):
     return {site: layout for site, layout in all_sites.items() if site in representatives.values()}
 
 
-def source_text(sites, *, shared_narrow_inputs=False):
+def source_text(sites, *, shared_narrow_inputs=False, widths=None):
     units = [f"""module ram36_output_bank(input wire clk, input wire switch0, input wire switch1, output wire led);
     reg [9:0] address = 0;
     always @(posedge clk) address <= address + 1'b1;
@@ -69,13 +69,14 @@ def source_text(sites, *, shared_narrow_inputs=False):
 """]
     data_template = "{30'b0, {2{switch%d}}}" if shared_narrow_inputs else "{31'b0, switch%d}"
     for index, site in enumerate(sites):
+        read_a, write_a, read_b, write_b = widths[site] if widths is not None else (36, 36, 36, 36)
         units.append(f"""
     wire [31:0] a_{index}, b_{index};
     wire [3:0] ap_{index}, bp_{index};
     (* DONT_TOUCH = "TRUE", LOC = "{site}" *)
     RAMB36E1 #(
-        .RAM_MODE("TDP"), .READ_WIDTH_A(36), .WRITE_WIDTH_A(36),
-        .READ_WIDTH_B(36), .WRITE_WIDTH_B(36), .DOA_REG(1), .DOB_REG(1),
+        .RAM_MODE("TDP"), .READ_WIDTH_A({read_a}), .WRITE_WIDTH_A({write_a}),
+        .READ_WIDTH_B({read_b}), .WRITE_WIDTH_B({write_b}), .DOA_REG(1), .DOB_REG(1),
         .WRITE_MODE_A("WRITE_FIRST"), .WRITE_MODE_B("WRITE_FIRST"),
         .RSTREG_PRIORITY_A("RSTREG"), .RSTREG_PRIORITY_B("RSTREG")
     ) ram_{index} (

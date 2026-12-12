@@ -1,0 +1,18 @@
+{
+  "case": "width_mix_1",
+  "constraints_sha256": "04e88e02978bf445f3d133fad31a4e67ccb0b7625b1b42e8973429e86dc29e09",
+  "feature_ledger_sha256": "b01175f3b4cbe451f169f66509ca59914da7031bf584fd255cef211db298e6f0",
+  "model_sha256": "7558300a04b30a674db7937b519dbf0f380b8b9a9f183f7e0070c2f5b9b881c7",
+  "open_bitstream_sha256": "12377ec058ab87ebd94913cf7985cd167fe6fb7106ba71a392234f69bfa33fa7",
+  "part": "xc7a35tcpg236-1",
+  "positions_checked": 56,
+  "project_encoder_payload_sha256": "4142ad1d121acb05d537fa03063d0128d237a775fad6be7b5625cae360b2e8c7",
+  "routed_sha256": "b3e7cc1210587bc6c4cd6b590ffbdb7b2ab2ca293307d19233cb34bfc850c8ad",
+  "sites": [
+    "RAMB36_X0Y0",
+    "RAMB36_X2Y0"
+  ],
+  "source_sha256": "5a6c3e47bf2adea1fc154d7660fc6320e771f4ad5ccd4f5db77f8660a8e81898",
+  "status": "absolute-ram-width-fields-match",
+  "vivado_bitstream_sha256": "3e67c0ac0b3a13a5e3bb04a7a94398eab40c1147647464f108a846ca63ca67f8"
+}
