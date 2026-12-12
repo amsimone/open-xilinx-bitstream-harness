@@ -22,9 +22,13 @@ RECORDS = (
     "basys3-io-differential-standard-slots-mini-lvds.json",
 )
 ALTERNATE_STANDARDS = {"RSDS_25", "PPDS_25", "MINI_LVDS_25"}
+PSEUDO_STANDARDS = {"DIFF_HSTL_I", "DIFF_HSTL_II", "DIFF_SSTL15", "DIFF_SSTL15_R"}
+PSEUDO_RECORD = "basys3-io-pseudo-differential-output-encoding.json"
 DRIVE = "IOB_Y0.LVDS_25.DRIVE.I_FIXED"
 OUTPUT = "IOB_Y0.LVDS_25.OUT"
 SLEW = "LVCMOS12_LVCMOS15_LVCMOS18_LVCMOS25_LVCMOS33_LVTTL_SSTL135_SSTL15.SLEW.SLOW"
+SSTL_DRIVE = "LVCMOS15_SSTL15.DRIVE.I16_I_FIXED"
+STEPDOWN = "LVCMOS12_LVCMOS15_LVCMOS18_SSTL135_SSTL15.STEPDOWN"
 BANK_FEATURES = ("ONLY_DIFF_IN_USE", "LVDS_25_IN_USE")
 
 
@@ -55,7 +59,7 @@ def matched_cases(routed, base, definitions):
     pads = {cell["attributes"]["PACKAGE_PIN"]: cell["attributes"] for cell in module["cells"].values()
             if cell["type"] == "PAD" and "PACKAGE_PIN" in cell["attributes"]}
     active = {pin for pin, attr in pads.items() if attr.get("X_IO_DIR") == "OUT"
-              and attr.get("IOSTANDARD") in ALTERNATE_STANDARDS}
+              and attr.get("IOSTANDARD") in ALTERNATE_STANDARDS | PSEUDO_STANDARDS}
     if not active:
         return {}
     with (base / PART / "package_pins.csv").open() as source:
@@ -63,13 +67,27 @@ def matched_cases(routed, base, definitions):
     by_bank = defaultdict(set)
     for pin in pads:
         by_bank[bank_of[pin]].add(pin)
-    models = {}
-    for name in RECORDS:
-        path = definitions / name
+    part_hash = digest(base / PART / "part.yaml")
+    records = []
+    if any(pads[pin]["IOSTANDARD"] in ALTERNATE_STANDARDS for pin in active):
+        for name in RECORDS:
+            path = definitions / name
+            record = json.loads(path.read_text())
+            if (record["part"] != PART or record["status"] != "controlled-io-differential-slots-verified"
+                    or record["part_yaml_sha256"] != part_hash):
+                raise ValueError(f"Unexpected differential output evidence in {path}")
+            records.append((path, record))
+    if any(pads[pin]["IOSTANDARD"] in PSEUDO_STANDARDS for pin in active):
+        path = definitions / PSEUDO_RECORD
         record = json.loads(path.read_text())
-        if (record["part"] != PART or record["status"] != "controlled-io-differential-slots-verified"
-                or record["part_yaml_sha256"] != digest(base / PART / "part.yaml")):
-            raise ValueError(f"Unexpected differential output evidence in {path}")
+        if (record["part"] != PART or record["status"] != "controlled-io-pseudo-differential-output-encoding-verified"
+                or record["part_yaml_sha256"] != part_hash or record["relative_frames"] != [38, 39]):
+            raise ValueError(f"Unexpected pseudo-differential output evidence in {path}")
+        for bank in record["banks"].values():
+            records.append((path, {**bank, "absolute_output_fields": record["relative_set_fields"],
+                                   "relative_frames": record["relative_frames"]}))
+    models = {}
+    for path, record in records:
         pins = {pin for pair in record["pins_by_pair"] for pin in pair}
         bank, = {bank_of[pin] for pin in pins}
         if pins != by_bank[bank] or not pins & active:
@@ -125,20 +143,54 @@ def add_assignment(grid, tile, key, source_features, requested, tables):
     return set(changed)
 
 
+def bank_io_tile(grid, tile):
+    window = grid.gridinfo_at_tilename(tile).bits[BlockType.CLB_IO_CLK]
+    matches = []
+    for name in grid.tiles():
+        if name.startswith("HCLK_IOI3_"):
+            bank_window = grid.gridinfo_at_tilename(name).bits.get(BlockType.CLB_IO_CLK)
+            if bank_window is not None and bank_window.base_address == window.base_address:
+                matches.append(name)
+    owner, = matches
+    return owner
+
+
+def correct_pseudo_output(grid, features, record, modes, remove, append, tables):
+    for tile, mode in zip(record["tiles_by_pair"], modes):
+        window = grid.gridinfo_at_tilename(tile).bits[BlockType.CLB_IO_CLK]
+        expected = {f"{tile}.IOB_Y{index}.{SLEW}" for index in (0, 1)}
+        if mode == "DIFF_SSTL15":
+            expected.update(f"{tile}.IOB_Y{index}.{field}" for index in (0, 1) for field in (SSTL_DRIVE, STEPDOWN))
+        if f"{tile}.OUT_DIFF" not in features or not expected <= features:
+            raise ValueError(f"Unexpected upstream pseudo-differential output features in {tile}")
+        set_fields = set(record["absolute_output_fields"][mode])
+        assignments = {(window.base_address + minor, window.offset + offset // 32, offset % 32):
+                       f"{minor:02d}_{offset:02d}" in set_fields
+                       for minor in record["relative_frames"] for offset in range(window.words * 32)}
+        key = f"IOB_Y0.{mode}.MEASURED_OUTPUT"
+        if add_assignment(grid, tile, key, (), assignments, tables) != assignments.keys():
+            raise ValueError(f"Pseudo-differential output fields are outside {tile}")
+        remove.update(expected)
+        append.add(f"{tile}.{key}")
+    remove.add(f"{bank_io_tile(grid, record['tiles_by_pair'][0])}.STEPDOWN")
+
+
 def corrected_fasm(grid, original, models):
     features = {line.partition("#")[0].strip() for line in original.splitlines()}
     remove = set()
     append = set()
     tables = defaultdict(dict)
     for _, record, _, measurement in models.values():
+        modes = measurement["modes"]
+        if "absolute_output_fields" in record:
+            correct_pseudo_output(grid, features, record, modes, remove, append, tables)
+            continue
         expected = {}
         for name, value in measurement["predicted"].items():
             frame, word, bit = name.split("_")
             expected[int(frame, 16), int(word), int(bit)] = bool(value)
-        modes = measurement["modes"]
         primary = modes[0]
         accounted = set()
-        window = grid.gridinfo_at_tilename(record["tiles_by_pair"][0]).bits[BlockType.CLB_IO_CLK]
         for tile, mode in zip(record["tiles_by_pair"], modes):
             lvds = {f"{tile}.{feature}" for feature in (DRIVE, OUTPUT)}
             fallback = {f"{tile}.IOB_Y{index}.{SLEW}" for index in (0, 1)}
@@ -150,15 +202,7 @@ def corrected_fasm(grid, original, models):
             accounted.update(add_assignment(grid, tile, key, (DRIVE, OUTPUT), expected, tables))
             remove.update(want)
             append.add(f"{tile}.{key}")
-        bank_tiles = []
-        for tile in grid.tiles():
-            if not tile.startswith("HCLK_IOI3_"):
-                continue
-            info = grid.gridinfo_at_tilename(tile)
-            bank_window = info.bits.get(BlockType.CLB_IO_CLK)
-            if bank_window is not None and bank_window.base_address == window.base_address:
-                bank_tiles.append(tile)
-        tile, = bank_tiles
+        tile = bank_io_tile(grid, record["tiles_by_pair"][0])
         secondary, = set(modes) - {primary}
         key = f"DIFFERENTIAL_OUTPUT.{primary}.{secondary}"
         accounted.update(add_assignment(grid, tile, key, BANK_FEATURES, expected, tables))
@@ -199,7 +243,7 @@ def prepare(run, base, definitions):
             if names & assignments.keys():
                 raise ValueError(f"The installed database already assigns corrected features in {filename}")
             updated_tables[filename] = contents + "\n" + "\n".join(sorted(assignments.values())) + "\n"
-        populate_overlay(base, staging, updated_tables, {"overlay.json", *RECORDS})
+        populate_overlay(base, staging, updated_tables, {"overlay.json", PSEUDO_RECORD, *RECORDS})
         with unmodified.open("xb") as stream:
             stream.write(original)
         final = Path(folder) / "design.fasm"

@@ -6,12 +6,16 @@ import json
 from pathlib import Path
 import sys
 
+from prjxray.db import Database
+from prjxray.grid_types import BlockType
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vivado"))
 
 from compare_fasm_replay import coordinate, position
 from lut_bank import PART, digest
 from slicem_wide_ram import read_stream
-from verify_io_differential_slots import changes
+from verify_io_differential_slots import to_relative, changes
+from verify_pseudo_differential_encoding import BASELINE as PSEUDO_BASELINE, output_fields
 
 
 def routed_without_standards(run, pins, modes):
@@ -42,21 +46,25 @@ def main():
     parser.add_argument("definition", type=Path)
     parser.add_argument("case")
     parser.add_argument("--upstream", type=Path)
+    parser.add_argument("--encoding", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     model = json.loads(args.definition.read_text())
     part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
-    if (model["part"] != PART or model["status"] != "controlled-io-differential-slots-verified"
+    status = "controlled-io-pseudo-differential-verified" if args.encoding else "controlled-io-differential-slots-verified"
+    if (model["part"] != PART or model["status"] != status
             or model["part_yaml_sha256"] != digest(part)):
         raise ValueError("Expected a verified Basys 3 differential output definition")
     case = model["cases"][args.case]
     pins = model["pins_by_pair"]
     modes = case["modes"]
-    placement = routed_without_standards(args.baseline, pins, ["LVDS_25"] * len(pins))
+    baseline_modes = [PSEUDO_BASELINE if args.encoding else "LVDS_25"] * len(pins)
+    placement = routed_without_standards(args.baseline, pins, baseline_modes)
     if routed_without_standards(args.corrected, pins, modes) != placement:
         raise ValueError("The open differential output fixture changed placement or routing")
     base = read_stream(args.openxc7, part, args.baseline / "design.bit")
-    actual = changes(base, read_stream(args.openxc7, part, args.corrected / "design.bit"))
+    corrected = read_stream(args.openxc7, part, args.corrected / "design.bit")
+    actual = changes(base, corrected)
     expected = {coordinate(name): value for name, value in case["predicted"].items()}
     if actual != expected:
         raise ValueError("The complete open frame delta differs from the verified differential output case")
@@ -70,6 +78,22 @@ def main():
         "project_encoder_payload_sha256": encoded_payload(args.corrected),
         "decoded_frame_delta_matches": len(expected), "status": "exact-decoded-frame-delta-match",
     }
+    if args.encoding:
+        profile = json.loads(args.encoding.read_text())
+        if (profile["status"] != "controlled-io-pseudo-differential-output-encoding-verified"
+                or profile["source_models_sha256"].get(args.definition.name) != digest(args.definition)):
+            raise ValueError("The absolute IOB output encoding uses different source evidence")
+        grid = Database(str(part.parent.parent), PART).grid()
+        for image, standards in ((base, baseline_modes), (corrected, modes)):
+            for tile, mode in zip(model["tiles_by_pair"], standards):
+                window = grid.gridinfo_at_tilename(tile).bits[BlockType.CLB_IO_CLK]
+                actual_fields = to_relative(dict.fromkeys(output_fields(image, window), 1))
+                if actual_fields.keys() != set(profile["relative_set_fields"][mode]):
+                    raise ValueError(f"The absolute open IOB output fields differ at {tile}")
+        report["absolute_encoding_sha256"] = digest(args.encoding)
+        report["absolute_iob_tiles_checked_per_build"] = len(pins)
+        if args.upstream:
+            raise ValueError("The previous pseudo-differential build needs its own baseline")
     if args.upstream:
         if routed_without_standards(args.upstream, pins, modes) != placement:
             raise ValueError("The upstream comparison changed placement or routing")

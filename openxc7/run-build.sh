@@ -48,7 +48,7 @@ nextpnr-xilinx --chipdb "$chipdb" --xdc constraints.xdc --json synthesized.json 
 stage=frame-assembly
 assembly_database=$database
 definitions="${BITSTREAM_DEFINITIONS:-$project_dir/../open-xilinx-bitstream-definitions}/devices/$part"
-if grep -Eq '"IOSTANDARD"[[:space:]]*:[[:space:]]*"(RSDS_25|PPDS_25|MINI_LVDS_25)"' routed.json; then
+if grep -Eq '"IOSTANDARD"[[:space:]]*:[[:space:]]*"(RSDS_25|PPDS_25|MINI_LVDS_25|DIFF_HSTL_I|DIFF_HSTL_II|DIFF_SSTL15|DIFF_SSTL15_R)"' routed.json; then
     assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/differential_output_corrections.py" \
         "$run_dir" "$assembly_database" "$definitions")
     if [[ -f differential-artix7/overlay.json ]]; then
