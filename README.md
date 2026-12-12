@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `c69198547a17b2952abd305d2092b4a385bc3f29`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `2311395405159db75aee6948a08ad9f580e3221f`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -34,6 +34,8 @@ When an alternate route changes a bidirectional PIP, run `vivado/normalize_routi
 The frame predictor also handles routed paths through unused LUTs. It derives the pass-through INIT from the traversed LUT input and includes the `O6` selection when the path uses the slice output mux.
 
 For a single-ended I/O check, run `vivado/io_standard_sweep.tcl` with the same timing probe checkpoint. Use `vivado/verify_io_standards.py <run> <checkpoint>` in the OpenXC7 environment to check the two combined standard and slew settings against the measured single changes. Supply `--essential-unmapped <essential-unmapped.tsv>` to check whether any changed positions overlap a pending essential role.
+
+For the differential output slot check, use a routed `vivado/io_differential_output_probe.v` fixture and a tab-separated case table with the columns `case`, `mode0`, `mode1`, `mode2`, and `mode3`. Run `vivado/io_differential_output_slots.tcl` with the checkpoint and table. Use `vivado/verify_io_differential_slots.py predict <baseline-bitstream> <extraction-directory> <held-out-directory>` before generating the held-out mixtures, then run `verify` with the same arguments. Use `vivado/transfer_io_differential_slots.py predict <verified-bank-14-record> <bank-34-directory>` and its `verify` phase for the independent Bank 34 fixture.
 
 For an input delay and DDR capture check, build `vivado/idelay_iddr_probe.v` with `vivado/hardblock_probe.tcl`, `vivado/basys3.xdc`, top `idelay_iddr_probe`, and primitive and site `IDELAYE2 IDELAY_X0Y11`. From the same run directory, pass `reference.dcp` to `vivado/idelay_iddr_sweep.tcl`. Use `vivado/verify_idelay_iddr.py <run> --essential-unmapped <essential-unmapped.tsv>` to check the five delay tap pairs and the held-out tap, performance, and capture settings.
 

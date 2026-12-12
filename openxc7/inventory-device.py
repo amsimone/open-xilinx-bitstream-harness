@@ -269,6 +269,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-slicem-write-enable-verified",
                 "controlled-slicem-mc31-mux-verified",
                 "controlled-io-pci-extracted", "controlled-io-pci-transferred",
+                "controlled-io-differential-slots-verified",
                 "controlled-routing-verified", "controlled-dsp-pattern-verified",
             }:
                 raise ValueError(f"Unsupported controlled frame masks {path}")

@@ -148,6 +148,65 @@
     "LIOB33,LIOI3_TBYTESRC": 92,
     "RIOB33,RIOI3": 31
   },
+  "resolved_differential_output_slots": {
+    "definitions_sha256": {
+      "basys3-io-differential-standard-slots-bank34.json": "c2f241818a16fe436bba6a805220545c7c09429687d2d81b3bfa461ae3467b68",
+      "basys3-io-differential-standard-slots.json": "fca2c527bb64ef7acb00f0e91bd529d86dca2e45acc5751b564fcf9c00365984"
+    },
+    "device_position_ledger_sha256": "faba32dead03b03d4fa674cfb0f8945051d2a569682f291fa008b715461ab5fe",
+    "essential_positions_checked": 218,
+    "remaining_positions": 212,
+    "resolved_positions": {
+      "00400026_006_24": {
+        "pins": [
+          "U15",
+          "U16"
+        ],
+        "role": "Bank 14 second differential output standard selector",
+        "tile": "LIOB33_X0Y3"
+      },
+      "00400026_038_24": {
+        "pins": [
+          "U19",
+          "V19"
+        ],
+        "role": "Bank 14 second differential output standard selector",
+        "tile": "LIOB33_X0Y19"
+      },
+      "00400026_087_24": {
+        "pins": [
+          "E18",
+          "E19"
+        ],
+        "role": "Bank 14 second differential output standard selector",
+        "tile": "LIOB33_X0Y43"
+      },
+      "00400027_041_07": {
+        "pins": [
+          "U19",
+          "V19"
+        ],
+        "role": "Bank 14 second differential output standard selector",
+        "tile": "LIOB33_X0Y19"
+      },
+      "00400027_090_07": {
+        "pins": [
+          "E18",
+          "E19"
+        ],
+        "role": "Bank 14 second differential output standard selector",
+        "tile": "LIOB33_X0Y43"
+      },
+      "004015a7_054_07": {
+        "pins": [
+          "W5",
+          "W4"
+        ],
+        "role": "Bank 34 second differential output standard selector",
+        "tile": "RIOB33_X43Y25"
+      }
+    }
+  },
   "resolved_pci_positions": {
     "definitions_records": [
       "basys3-io-pci-routing-transfer.json",
