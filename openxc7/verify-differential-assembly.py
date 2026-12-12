@@ -14,8 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vivado"))
 from compare_fasm_replay import coordinate, position
 from lut_bank import PART, digest
 from slicem_wide_ram import read_stream
-from verify_io_differential_slots import to_relative, changes
-from verify_pseudo_differential_encoding import BASELINE as PSEUDO_BASELINE, output_fields
+from verify_io_differential_slots import relative_fields, to_relative, changes
+from verify_pseudo_differential_encoding import BASELINE as PSEUDO_BASELINE, OUTPUT_FRAMES, output_fields
 
 
 def routed_without_standards(run, pins, modes):
@@ -46,7 +46,9 @@ def main():
     parser.add_argument("definition", type=Path)
     parser.add_argument("case")
     parser.add_argument("--upstream", type=Path)
-    parser.add_argument("--encoding", type=Path)
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument("--encoding", type=Path)
+    profiles.add_argument("--true-baseline", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     model = json.loads(args.definition.read_text())
@@ -94,6 +96,23 @@ def main():
         report["absolute_iob_tiles_checked_per_build"] = len(pins)
         if args.upstream:
             raise ValueError("The previous pseudo-differential build needs its own baseline")
+    if args.true_baseline:
+        profile = json.loads(args.true_baseline.read_text())
+        if (profile["status"] != "controlled-io-true-differential-baseline-verified"
+                or profile["source_models_sha256"].get(args.definition.name) != digest(args.definition)):
+            raise ValueError("The absolute true differential baseline uses different source evidence")
+        grid = Database(str(part.parent.parent), PART).grid()
+        initial = set(profile["baseline_set_fields"])
+        for tile in model["tiles_by_pair"]:
+            window = grid.gridinfo_at_tilename(tile).bits[BlockType.CLB_IO_CLK]
+            base_fields = to_relative(dict.fromkeys(output_fields(base, window), 1))
+            corrected_fields = to_relative(dict.fromkeys(output_fields(corrected, window), 1))
+            changed = {coord: value for coord, value in relative_fields(expected, window).items()
+                       if coord[0] in OUTPUT_FRAMES}
+            if base_fields.keys() != initial or corrected_fields.keys() != initial ^ to_relative(changed).keys():
+                raise ValueError(f"The absolute true differential output fields differ at {tile}")
+        report["absolute_baseline_sha256"] = digest(args.true_baseline)
+        report["absolute_iob_tiles_checked_per_build"] = len(pins)
     if args.upstream:
         if routed_without_standards(args.upstream, pins, modes) != placement:
             raise ValueError("The upstream comparison changed placement or routing")

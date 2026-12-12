@@ -24,8 +24,10 @@ RECORDS = (
 ALTERNATE_STANDARDS = {"RSDS_25", "PPDS_25", "MINI_LVDS_25"}
 PSEUDO_STANDARDS = {"DIFF_HSTL_I", "DIFF_HSTL_II", "DIFF_SSTL15", "DIFF_SSTL15_R"}
 PSEUDO_RECORD = "basys3-io-pseudo-differential-output-encoding.json"
+TRUE_BASELINE_RECORD = "basys3-io-true-differential-baseline.json"
 DRIVE = "IOB_Y0.LVDS_25.DRIVE.I_FIXED"
 OUTPUT = "IOB_Y0.LVDS_25.OUT"
+TRUE_INPUT_ONLY = "IOB_Y1.LVCMOS12_LVCMOS15_LVCMOS18_LVCMOS25_LVCMOS33_LVDS_25_LVTTL_SSTL135_SSTL15_TMDS_33.IN_ONLY"
 SLEW = "LVCMOS12_LVCMOS15_LVCMOS18_LVCMOS25_LVCMOS33_LVTTL_SSTL135_SSTL15.SLEW.SLOW"
 SSTL_DRIVE = "LVCMOS15_SSTL15.DRIVE.I16_I_FIXED"
 STEPDOWN = "LVCMOS12_LVCMOS15_LVCMOS18_SSTL135_SSTL15.STEPDOWN"
@@ -60,7 +62,9 @@ def matched_cases(routed, base, definitions):
             if cell["type"] == "PAD" and "PACKAGE_PIN" in cell["attributes"]}
     active = {pin for pin, attr in pads.items() if attr.get("X_IO_DIR") == "OUT"
               and attr.get("IOSTANDARD") in ALTERNATE_STANDARDS | PSEUDO_STANDARDS}
-    if not active:
+    lvds = {pin for pin, attr in pads.items() if attr.get("X_IO_DIR") == "OUT" and attr.get("IOSTANDARD") == "LVDS_25"}
+    baseline_path = definitions / TRUE_BASELINE_RECORD
+    if not active and (not lvds or not baseline_path.is_file()):
         return {}
     with (base / PART / "package_pins.csv").open() as source:
         bank_of = {row["pin"]: row["bank"] for row in csv.DictReader(source)}
@@ -69,13 +73,28 @@ def matched_cases(routed, base, definitions):
         by_bank[bank_of[pin]].add(pin)
     part_hash = digest(base / PART / "part.yaml")
     records = []
-    if any(pads[pin]["IOSTANDARD"] in ALTERNATE_STANDARDS for pin in active):
+    has_alternate = any(pads[pin]["IOSTANDARD"] in ALTERNATE_STANDARDS for pin in active)
+    baseline = None
+    if (lvds or has_alternate) and baseline_path.is_file():
+        baseline = json.loads(baseline_path.read_text())
+        if (baseline["part"] != PART or baseline["part_yaml_sha256"] != part_hash
+                or baseline["status"] != "controlled-io-true-differential-baseline-verified"):
+            raise ValueError(f"Unexpected true differential baseline evidence in {baseline_path}")
+        for bank in baseline["banks"].values():
+            modes = ["LVDS_25"] * len(bank["pins_by_pair"])
+            records.append((baseline_path, {**bank, "true_baseline": baseline_path,
+                                           "cases": {"lvds25": {"modes": modes, "predicted": {}}}}))
+    if has_alternate:
         for name in RECORDS:
             path = definitions / name
             record = json.loads(path.read_text())
             if (record["part"] != PART or record["status"] != "controlled-io-differential-slots-verified"
                     or record["part_yaml_sha256"] != part_hash):
                 raise ValueError(f"Unexpected differential output evidence in {path}")
+            if baseline:
+                if baseline["source_models_sha256"].get(name) != digest(path):
+                    raise ValueError(f"The true differential baseline uses a different {name}")
+                record["true_baseline"] = baseline_path
             records.append((path, record))
     if any(pads[pin]["IOSTANDARD"] in PSEUDO_STANDARDS for pin in active):
         path = definitions / PSEUDO_RECORD
@@ -90,14 +109,15 @@ def matched_cases(routed, base, definitions):
     for path, record in records:
         pins = {pin for pair in record["pins_by_pair"] for pin in pair}
         bank, = {bank_of[pin] for pin in pins}
-        if pins != by_bank[bank] or not pins & active:
+        if pins != by_bank[bank] or not pins & (active | lvds):
             continue
-        modes = []
-        for first, second in record["pins_by_pair"]:
-            pos, neg = pads[first], pads[second]
-            if pos["X_IO_DIR"] != "OUT" or neg["X_IO_DIR"] != "OUT" or pos["IOSTANDARD"] != neg["IOSTANDARD"]:
-                raise ValueError(f"Unexpected differential output pair {first}/{second}")
-            modes.append(pos["IOSTANDARD"])
+        pairs = [(pads[first], pads[second]) for first, second in record["pins_by_pair"]]
+        if any(pos.get("X_IO_DIR") != "OUT" or neg.get("X_IO_DIR") != "OUT"
+               or pos.get("IOSTANDARD") != neg.get("IOSTANDARD") for pos, neg in pairs):
+            if pins & active:
+                raise ValueError(f"Unexpected differential output pairs in Bank {bank}")
+            continue
+        modes = [pos.get("IOSTANDARD") for pos, _ in pairs]
         for case, measurement in record["cases"].items():
             if modes == measurement["modes"]:
                 if bank in models:
@@ -202,9 +222,12 @@ def corrected_fasm(grid, original, models):
             accounted.update(add_assignment(grid, tile, key, (DRIVE, OUTPUT), expected, tables))
             remove.update(want)
             append.add(f"{tile}.{key}")
+            if "true_baseline" in record:
+                remove.add(f"{tile}.OUT_DIFF")
+                append.add(f"{tile}.{TRUE_INPUT_ONLY}")
         tile = bank_io_tile(grid, record["tiles_by_pair"][0])
-        secondary, = set(modes) - {primary}
-        key = f"DIFFERENTIAL_OUTPUT.{primary}.{secondary}"
+        standards = [primary, *sorted(set(modes) - {primary})]
+        key = ".".join(("DIFFERENTIAL_OUTPUT", *standards))
         accounted.update(add_assignment(grid, tile, key, BANK_FEATURES, expected, tables))
         if accounted != expected.keys():
             raise ValueError("The verified differential output model contains positions outside its tile windows")
@@ -221,9 +244,11 @@ def prepare(run, base, definitions):
     if not selected:
         return base
     manifest_path = run / MANIFEST
+    proofs = {path for path, _, _, _ in selected.values()}
+    proofs.update(record["true_baseline"] for _, record, _, _ in selected.values() if "true_baseline" in record)
     if manifest_path.is_file():
         overlay = database_for_run(run, base, digest(manifest_path))
-        for path, _, _, _ in selected.values():
+        for path in proofs:
             if digest(overlay / path.name) != digest(path):
                 raise ValueError(f"The run already uses different differential output evidence for {path.name}")
         return overlay
@@ -243,7 +268,7 @@ def prepare(run, base, definitions):
             if names & assignments.keys():
                 raise ValueError(f"The installed database already assigns corrected features in {filename}")
             updated_tables[filename] = contents + "\n" + "\n".join(sorted(assignments.values())) + "\n"
-        populate_overlay(base, staging, updated_tables, {"overlay.json", PSEUDO_RECORD, *RECORDS})
+        populate_overlay(base, staging, updated_tables, {"overlay.json", PSEUDO_RECORD, TRUE_BASELINE_RECORD, *RECORDS})
         with unmodified.open("xb") as stream:
             stream.write(original)
         final = Path(folder) / "design.fasm"
@@ -252,12 +277,11 @@ def prepare(run, base, definitions):
         with intermediate.open("x") as stream:
             stream.write(updated)
         artifacts = {intermediate.name: digest(intermediate), unmodified.name: digest(unmodified), routed.name: digest(routed)}
-        used = {}
-        for bank, (path, _, case, _) in selected.items():
+        for path in proofs:
             model = staging / path.name
             model.write_bytes(path.read_bytes())
             artifacts[f"{OVERLAY}/{path.name}"] = digest(model)
-            used[bank] = {"case": case, "definition": path.name}
+        used = {bank: {"case": case, "definition": path.name} for bank, (path, _, case, _) in selected.items()}
         manifest = {"part": PART, "banks": used, "artifacts_sha256": artifacts,
                     "tables_sha256": {filename: digest(staging / filename) for filename in tables}}
         (staging / "overlay.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")

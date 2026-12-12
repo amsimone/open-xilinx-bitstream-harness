@@ -1,0 +1,126 @@
+{
+  "absolute_baseline_sha256": "bb2313774797a1a993739ab4f0d27a0d8024e76562344f06c1768d1b22f0c379",
+  "banks": {
+    "14": {
+      "baseline_bitstream_sha256": "68837996c882fdea6e2ea3a746e5f4daa03f082841ea69db3e0a69583e6b1a2e",
+      "baseline_rust_payload_sha256": "2591f54ba8665908927749ecb9ed4f2d241698fc5245760c2555b155468fd110",
+      "held_out": {
+        "mini-c": {
+          "absolute_baseline_sha256": "bb2313774797a1a993739ab4f0d27a0d8024e76562344f06c1768d1b22f0c379",
+          "absolute_iob_tiles_checked_per_build": 4,
+          "baseline_sha256": "68837996c882fdea6e2ea3a746e5f4daa03f082841ea69db3e0a69583e6b1a2e",
+          "case": "mini-c",
+          "corrected_feature_ledger_sha256": "9c7f2c4c44442ffcdddd7be42f6cd3131641c9b2d2c246058e946571dd3aa88a",
+          "corrected_sha256": "bdffe82d2d6fa842713374f0c54ca2bae98054755f80c8adcd35b665c6819990",
+          "decoded_frame_delta_matches": 34,
+          "definition_sha256": "e97b0cd3ce9a9aadb3cb7e9a605e9309d532edd840db12274d4422050e518fe7",
+          "modes": [
+            "PPDS_25",
+            "MINI_LVDS_25",
+            "MINI_LVDS_25",
+            "PPDS_25"
+          ],
+          "overlay_sha256": "ca06cb09bb1acc2634799c05a8be1e16ccce8a66d0eb14ac08fff8ba4146223f",
+          "part": "xc7a35tcpg236-1",
+          "project_encoder_payload_sha256": "5c9b0afc1ed7542a758aa75febd6196f18c2a0832b0f33c783b680cee15bec17",
+          "reference_sha256": "4dbeb8cf6936097adaaadfaeca7e9c07bd1461ea5593fb08894bd3bd5c8f2523",
+          "status": "exact-decoded-frame-delta-match"
+        },
+        "slot-a": {
+          "absolute_baseline_sha256": "bb2313774797a1a993739ab4f0d27a0d8024e76562344f06c1768d1b22f0c379",
+          "absolute_iob_tiles_checked_per_build": 4,
+          "baseline_sha256": "68837996c882fdea6e2ea3a746e5f4daa03f082841ea69db3e0a69583e6b1a2e",
+          "case": "slot-a",
+          "corrected_feature_ledger_sha256": "175721656b440eadf6fde382fc7faa7a524989df70ff98ce093f13db9477a3e8",
+          "corrected_sha256": "db5eaa8195bfaf01aed0a42f0647be8840519ff5f91e326da69c1f6487c608ca",
+          "decoded_frame_delta_matches": 25,
+          "definition_sha256": "fca2c527bb64ef7acb00f0e91bd529d86dca2e45acc5751b564fcf9c00365984",
+          "modes": [
+            "LVDS_25",
+            "RSDS_25",
+            "LVDS_25",
+            "RSDS_25"
+          ],
+          "overlay_sha256": "4732bd708093323913a0d98de380262ec6842e880ca01adac662c23e5a5d437b",
+          "part": "xc7a35tcpg236-1",
+          "project_encoder_payload_sha256": "e538d92e3f828ecb3736ad351af630d4ee4a2a1f278ad2e4ce0d402cb51afe9d",
+          "reference_sha256": "78f8189c822227c1a6c2ebb60a0f8f0afaad9ec4b022a10f2100589678eb92b0",
+          "status": "exact-decoded-frame-delta-match"
+        },
+        "slot-d": {
+          "absolute_baseline_sha256": "bb2313774797a1a993739ab4f0d27a0d8024e76562344f06c1768d1b22f0c379",
+          "absolute_iob_tiles_checked_per_build": 4,
+          "baseline_sha256": "68837996c882fdea6e2ea3a746e5f4daa03f082841ea69db3e0a69583e6b1a2e",
+          "case": "slot-d",
+          "corrected_feature_ledger_sha256": "cdf5eff2da9d18adb88ea4215fad5c06d66254c1299b522b775288137d477aac",
+          "corrected_sha256": "fc65b64948879154e212bdadb37450b24b122fcc12e4f1d8a8c9dea954eca871",
+          "decoded_frame_delta_matches": 36,
+          "definition_sha256": "fca2c527bb64ef7acb00f0e91bd529d86dca2e45acc5751b564fcf9c00365984",
+          "modes": [
+            "PPDS_25",
+            "RSDS_25",
+            "RSDS_25",
+            "PPDS_25"
+          ],
+          "overlay_sha256": "d0e7b6c8a129eefd9faf443e596ceee27ee27cc9ab52d7178d7fdbaac66351a9",
+          "part": "xc7a35tcpg236-1",
+          "project_encoder_payload_sha256": "4ac8c0d8779874746c6447e163a3d876443ad7f47fbb7015535ae7e1bc6b75bb",
+          "reference_sha256": "c2f9bb055122e24a05237646bb9924675d786350f61d0efdd9d1554af7257633",
+          "status": "exact-decoded-frame-delta-match"
+        }
+      }
+    },
+    "34": {
+      "baseline_bitstream_sha256": "d52e082e33ff62d4671304a9765488d7fe7fcdf335c293612387c2906398d6ba",
+      "baseline_rust_payload_sha256": "1c450ff1efa45bff4bd59e7f0bc80b78ee3de393e557aa79d65d5220668171c3",
+      "held_out": {
+        "right-a": {
+          "absolute_baseline_sha256": "bb2313774797a1a993739ab4f0d27a0d8024e76562344f06c1768d1b22f0c379",
+          "absolute_iob_tiles_checked_per_build": 4,
+          "baseline_sha256": "d52e082e33ff62d4671304a9765488d7fe7fcdf335c293612387c2906398d6ba",
+          "case": "right-a",
+          "corrected_feature_ledger_sha256": "87cab8ef0457c8d262dc007123f620b90fde7405628fb2df2bd78f40033c44c9",
+          "corrected_sha256": "1c7a430f3fb2c7d0e2200010af8e93d2a5c118d6f0797e199551516146463fe0",
+          "decoded_frame_delta_matches": 25,
+          "definition_sha256": "c2f241818a16fe436bba6a805220545c7c09429687d2d81b3bfa461ae3467b68",
+          "modes": [
+            "RSDS_25",
+            "LVDS_25",
+            "RSDS_25",
+            "LVDS_25"
+          ],
+          "overlay_sha256": "8317070e80065f68e02567c315661544db10267201c40b51b22cb4e551a8f0b7",
+          "part": "xc7a35tcpg236-1",
+          "project_encoder_payload_sha256": "b80c1b599fe3f7e43607e7f91067a8e1ef1be1c3ca8d25b13d85e9679935b290",
+          "reference_sha256": "7f575467804768b5c209ba8d720c7c11478a18b6964d82a7f6ebf0db05135174",
+          "status": "exact-decoded-frame-delta-match"
+        },
+        "right-b": {
+          "absolute_baseline_sha256": "bb2313774797a1a993739ab4f0d27a0d8024e76562344f06c1768d1b22f0c379",
+          "absolute_iob_tiles_checked_per_build": 4,
+          "baseline_sha256": "d52e082e33ff62d4671304a9765488d7fe7fcdf335c293612387c2906398d6ba",
+          "case": "right-b",
+          "corrected_feature_ledger_sha256": "83ee0473b9f1af5bdb04b521f954786aaa59894eca8f0f66835bc1ba6a78f6eb",
+          "corrected_sha256": "3cacac681d076869cbcc1ed2df70d8f55b99118629a12a6afdbf27e20c2c90cd",
+          "decoded_frame_delta_matches": 22,
+          "definition_sha256": "c2f241818a16fe436bba6a805220545c7c09429687d2d81b3bfa461ae3467b68",
+          "modes": [
+            "LVDS_25",
+            "PPDS_25",
+            "LVDS_25",
+            "PPDS_25"
+          ],
+          "overlay_sha256": "903d3a0dfe9d91a7d71006ad4c1f6394cd8df4eb75ea74c7ffad54246e6e274e",
+          "part": "xc7a35tcpg236-1",
+          "project_encoder_payload_sha256": "13a96edd13414a3a3f0fe6b619cb564466cd144eded133d5418283af5a38cd80",
+          "reference_sha256": "8edac7f2facc360159f18fa563c84a0bf82d2ee5b4557a1eb074a8292d5b9aa7",
+          "status": "exact-decoded-frame-delta-match"
+        }
+      }
+    }
+  },
+  "part": "xc7a35tcpg236-1",
+  "rtl_sha256": "fa1d386969e9d768c7303df7fef224b30e9491f84b24561c70a5e612cf161d83",
+  "scope": "Normal OpenXC7 builds in Banks 14 and 34 with their fixed package pins",
+  "status": "true-differential-assembly-frame-fields-and-deltas-verified"
+}
