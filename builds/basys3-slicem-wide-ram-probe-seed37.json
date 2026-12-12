@@ -1,0 +1,302 @@
+{
+  "artifacts_sha256": {
+    "build.tsv": "0aa8e27d7b4843f1542dfdef24d4ee9f31c09aa960b1db83f2242337cc52e8b6",
+    "design.bit": "dc9e595e03d50a8075c1ffec5114ccfe1e7a28d946504e76e1e108b8c37ff36a",
+    "design.fasm": "d4b4230d65c61a103b65b0d28face6fd4af5ba09779098fe03c0275ea077a6d8",
+    "design.frames": "ae0b41f463f240f968f1770e7334a59b44b37ea744f8e733db9e45b2d3de6e85",
+    "routed.json": "d4edf6b8ec87825f29de88bab30c72efb27bba52fc9651a3c5b3ccefae736789",
+    "synthesized.json": "6e42062e7359e0ce5611fb58e38735d3b1ca4a343d3c4b6f093ee455f1d4e800",
+    "timing.json": "ecc025812ff93e0ad106988b2e5803360861c36bcc0e3414f3c80f5af2d305a3"
+  },
+  "build": {
+    "nextpnr": "\"nextpnr-xilinx\" -- Next Generation Place and Route (Version bc9b234)",
+    "part": "xc7a35tcpg236-1",
+    "prjxray": "c9f02d8576042325425824647ab5555b1bc77833",
+    "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+    "seed": "37",
+    "top": "slicem_wide_ram",
+    "vivado_on_path": "false",
+    "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+  },
+  "features": {
+    "assignment_conflicts": 0,
+    "bit_mapping": 974,
+    "by_tile_type": {
+      "CLBLL_L": {
+        "bit_mapping": 61,
+        "no_direct_bits": 19
+      },
+      "CLBLM_R": {
+        "bit_mapping": 542,
+        "no_direct_bits": 135
+      },
+      "CLK_BUFG_BOT_R": {
+        "bit_mapping": 36,
+        "no_direct_bits": 6
+      },
+      "CLK_BUFG_REBUF": {
+        "bit_mapping": 13
+      },
+      "CLK_HROW_BOT_R": {
+        "bit_mapping": 6,
+        "no_direct_bits": 3
+      },
+      "HCLK_CMT": {
+        "bit_mapping": 1
+      },
+      "HCLK_CMT_L": {
+        "bit_mapping": 4
+      },
+      "HCLK_R": {
+        "bit_mapping": 4
+      },
+      "INT_L": {
+        "bit_mapping": 82,
+        "no_direct_bits": 5
+      },
+      "INT_R": {
+        "bit_mapping": 195,
+        "no_direct_bits": 57
+      },
+      "IO_INT_INTERFACE_L": {
+        "no_direct_bits": 2
+      },
+      "LIOB33": {
+        "bit_mapping": 9
+      },
+      "LIOI3": {
+        "bit_mapping": 13,
+        "no_direct_bits": 8
+      },
+      "RIOB33": {
+        "bit_mapping": 3
+      },
+      "RIOI3": {
+        "bit_mapping": 5,
+        "no_direct_bits": 3
+      }
+    },
+    "missing_mapping": 0,
+    "nextpnr_enabled_feature_instances": 1212,
+    "no_direct_bits": 238,
+    "part_required_feature_instances": 0,
+    "unique_feature_instances": 1212
+  },
+  "frame_audit": {
+    "assembled_frame_count": 4974,
+    "assigned_bits_in_missing_frames": 0,
+    "expected_set_bits_missing": 0,
+    "observed_set_bits": 1403,
+    "scope": "Frame data before bitstream headers and integrity fields",
+    "set_bits_without_direct_attribution": 0
+  },
+  "inputs_sha256": {
+    "constraints.xdc": "4fa97994d1d07f27cfd7c6848a766c70be5157a7e34012d6d59bf030dfed24a2",
+    "part.yaml": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+    "source.v": "f878d1a87712cd52bb9235c8bac0654f264c3f66b1b5c3e05eafbfa799b7dbd5",
+    "xc7a35tcpg236-1.bin": "ca3a95cd1061bc49c9c789417362191d6c9a4bbb660634e3672f7c82ab45e937"
+  },
+  "nextpnr_fmax_mhz": {
+    "(internal) clk": {
+      "achieved": 1019.37,
+      "constraint": 100.0
+    }
+  },
+  "previous_grouped_reference": {
+    "harness_outcome": "Matched placement check exposed different LUT letters for the second RAM64",
+    "open_bel": "C6LUT",
+    "open_bitstream_sha256": "b700947b3d7e6c0b7747cf127a366fae87374c1173801d60c99cccfb070827c5",
+    "positions_differing_at_expected_bel": 33,
+    "scope": "Two RAM64 macros with the same write enable in one slice",
+    "site": "SLICE_X2Y11",
+    "vivado_bel": "A6LUT",
+    "vivado_bitstream_sha256": "08d2a337b906bd187ff24a4ae4baca1501c11c95a9284bb9a10f6bf06de7d6c1"
+  },
+  "project_encoder_payload_sha256": "f2b51ed7836ab18060514d584538ccfc2f4366852c271bc7918af8b11975f4fe",
+  "routed_luts": [
+    {
+      "bel": "SLICE_X0Y19/A6LUT",
+      "cell": "$abc$2023$lut$0\\address[7:0]",
+      "init": "10010110",
+      "physical_input_pins": {
+        "I0": "A5",
+        "I1": "A4",
+        "I2": "A1"
+      },
+      "primitive": "LUT3"
+    },
+    {
+      "bel": "SLICE_X3Y21/B6LUT",
+      "cell": "$abc$2023$lut$iopadmap$led",
+      "init": "0110100110010110100101100110100110010110011010010110100110010110",
+      "physical_input_pins": {
+        "I0": "A1",
+        "I1": "A4",
+        "I2": "A5",
+        "I3": "A2",
+        "I4": "A3",
+        "I5": "A6"
+      },
+      "primitive": "LUT6"
+    },
+    {
+      "bel": "SLICE_X2Y21/D6LUT",
+      "cell": "bank_0/SP",
+      "init": "1000000000000010101101010100111100100111000010100111111001010010",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y22/D6LUT",
+      "cell": "bank_1/ADDR0",
+      "init": "1011101001011111111111011000011101011001110101010010010100000000",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y22/C6LUT",
+      "cell": "bank_1/ADDR1",
+      "init": "0110100101101111000100011111011110010001001111011000001000010111",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y20/D6LUT",
+      "cell": "bank_2/ADDR0",
+      "init": "0000111010001011101110110011100101100100010110001000110000101000",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y20/C6LUT",
+      "cell": "bank_2/ADDR1",
+      "init": "1100111001010101110010101110011001100101111110101111110000101100",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y20/B6LUT",
+      "cell": "bank_2/ADDR2",
+      "init": "0001110010001010010001101101000110000011100010010011111011101001",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y20/A6LUT",
+      "cell": "bank_2/ADDR3",
+      "init": "0111001101001011000011101010111010111011001000111101001010010001",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y23/D6LUT",
+      "cell": "bank_3/SP",
+      "init": "0011010010111101010011000011111000010011110100101001101110100010",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y24/D6LUT",
+      "cell": "bank_4/ADDR0",
+      "init": "1101111110110110000011000111101100101110000010101100110100101111",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y24/C6LUT",
+      "cell": "bank_4/ADDR1",
+      "init": "0100011010000010110110010101111110010111011001010111110001101111",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y19/D6LUT",
+      "cell": "bank_5/ADDR0",
+      "init": "1011110110011000000100011001001011111001000000100000101101100001",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y19/C6LUT",
+      "cell": "bank_5/ADDR1",
+      "init": "0000110101101110110011101111010111100010000111101011010000101101",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y19/B6LUT",
+      "cell": "bank_5/ADDR2",
+      "init": "0010110101100001001100101111001110010010111101100000111001000111",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    },
+    {
+      "bel": "SLICE_X2Y19/A6LUT",
+      "cell": "bank_5/ADDR3",
+      "init": "1011011101111110111110001111011010000110000010001110110001110111",
+      "physical_input_pins": {
+        "I": "DI1"
+      },
+      "primitive": "RAMD64E"
+    }
+  ],
+  "status": {
+    "hardware": "pending",
+    "openxc7_assembly": "bitstream-generated",
+    "project_codec": "byte-exact-round-trip",
+    "project_encoder": "byte-exact-openxc7-payload"
+  },
+  "toolchain_patch": {
+    "patch_sha256": "b782ca2c80efcb4d11cee225f35d9825c1fa7d62b385c58ab9c814912dc9e8d2",
+    "patched_binary_sha256": "e9d854c1370675bda6a537e82d5898e640de20504acfb022646fdcb06fe3cbd2",
+    "upstream_nextpnr_commit": "bc9b234634cf80756b04ad4ea5f8e7a83293c425"
+  },
+  "wide_ram_reference": {
+    "bitstreams_sha256": {
+      "open": "dc9e595e03d50a8075c1ffec5114ccfe1e7a28d946504e76e1e108b8c37ff36a",
+      "vivado": "78ad0d553fb04f14bc30858e4b6850cd0bbdd3ac026153117dccc3dac882e8b9"
+    },
+    "open_routed_sha256": "d4edf6b8ec87825f29de88bab30c72efb27bba52fc9651a3c5b3ccefae736789",
+    "part": "xc7a35tcpg236-1",
+    "positions": 950,
+    "prediction_sha256": "e927e03777c1886f16d5a2c2f4a4adaa3f291a882e1ff4c5afb3642d8af42f63",
+    "reference_checkpoint_sha256": "c151931c0cc63f145d6e3dd4a56fd490addad45dce59d8cb1b67390b069a3193",
+    "route_counts": {
+      "fully routed nets": 19,
+      "nets with routing errors": 0,
+      "routable nets": 19
+    },
+    "scope": "Write-address controls, RAM modes, and INIT fields for RAM64X1S, RAM128X1S, and RAM256X1S",
+    "scope_sha256": "9b95e64c2fd256e1d9a1a959011f14ac40dc257b9f8b8e1e579a4ff1ed603af6",
+    "source_sha256": "51843940c2a9674a753f87ab40fc9b21adea14213e0235cea65fab01388ad179",
+    "status": "vivado-field-matched",
+    "vivado": "2026.2",
+    "vivado_build": "6713330"
+  }
+}

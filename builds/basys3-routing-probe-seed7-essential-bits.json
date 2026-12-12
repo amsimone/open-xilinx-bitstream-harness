@@ -264,5 +264,13 @@
     "priority_positions": 218,
     "stream_manifest_sha256": "37f9ad1701de8dc6a526f25152214a7880e15e9156c9efb217e19ad773ebada5"
   },
+  "slicem_wide_ram_scan": {
+    "device_position_ledger_sha256": "0b5e2241184bdc40288d5038ae8af2ffcfe9883da8fac09f552c9daf2c7a3a6a",
+    "distinct_streams_decoded": 23,
+    "positions": [],
+    "positions_seen_set": 0,
+    "priority_positions": 218,
+    "stream_manifest_sha256": "1701f1fd22f1ead41e14b30ef9f5c6ca2427b5607cd8d050f1033c32d48c2495"
+  },
   "unmapped_masks_sha256": "1cdadfa43b2d06988da80ff1b7fed0a36857fb562ee27c842d7a01ae5661202f"
 }
