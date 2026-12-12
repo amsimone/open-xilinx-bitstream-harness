@@ -114,6 +114,15 @@
   "essential_data_without_named_xray_assignment": 233,
   "essential_positions_outside_verified_frame_order": 0,
   "frame_decoder_part_yaml_sha256": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+  "hardblock_operating_mode_scan": {
+    "configuration_streams_decoded": 54,
+    "coverage_snapshot_sha256": "15c5cb34def3c3b302774009abe21971834f3fe4b68310454bd23fe49660af96",
+    "matches": {},
+    "pending_positions_checked": 218,
+    "pending_positions_observed_set": 0,
+    "scope": "DSP D-port settings, registered dual-port RAMB36 output fields and the held-out encoder fixture",
+    "stream_manifest_sha256": "1e1948bf05f2177bc9e647eef1e8da756cf0eec107836a8925b881f6ce738434"
+  },
   "matched_clb_io_clk_frames": 4384,
   "part": "xc7a35tcpg236-1",
   "pending_roles_by_covering_tile_types": {

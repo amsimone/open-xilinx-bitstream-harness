@@ -71,7 +71,10 @@ def cases(sites, transfer):
     return vectors
 
 
-def source_text(sites):
+def source_text(sites, *, use_dport=False):
+    dport_parameter = '        .USE_DPORT("TRUE"),\n' if use_dport else ""
+    d_input = "{24'b0, switch0 ^ switch1}" if use_dport else "25'b0"
+    inmode = "5'b00100" if use_dport else "5'b0"
     lines = [
         "module dsp_pattern_bank(input wire clk, input wire switch0, input wire switch1, output wire led);",
         f"    wire [{len(sites) - 1}:0] outputs;",
@@ -84,13 +87,13 @@ def source_text(sites):
     (* DONT_TOUCH = "TRUE", LOC = "{site}" *)
     DSP48E1 #(
         .USE_PATTERN_DETECT("PATDET"), .MASK(48'b0), .PATTERN(48'b0),
-        .ADREG(0), .DREG(0), .CREG(0), .ALUMODEREG(0), .OPMODEREG(0),
+{dport_parameter}        .ADREG(0), .DREG(0), .CREG(0), .ALUMODEREG(0), .OPMODEREG(0),
         .INMODEREG(0), .CARRYINREG(0), .CARRYINSELREG(0)
     ) dsp_{index} (
         .CLK(clk),
-        .A({{29'b0, switch0}}), .B({{17'b0, switch1}}), .C(48'b0), .D(25'b0),
+        .A({{29'b0, switch0}}), .B({{17'b0, switch1}}), .C(48'b0), .D({d_input}),
         .ACIN(30'b0), .BCIN(18'b0), .PCIN(48'b0),
-        .OPMODE(7'b0000101), .ALUMODE(4'b0), .INMODE(5'b0),
+        .OPMODE(7'b0000101), .ALUMODE(4'b0), .INMODE({inmode}),
         .CARRYCASCIN(1'b0), .CARRYIN(1'b0), .CARRYINSEL(3'b0), .MULTSIGNIN(1'b0),
         .CEA1(1'b1), .CEA2(1'b1), .CEB1(1'b1), .CEB2(1'b1),
         .CEC(1'b1), .CED(1'b1), .CEAD(1'b1), .CEALUMODE(1'b1), .CECTRL(1'b1),
