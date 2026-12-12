@@ -1,5 +1,43 @@
 {
   "cases": {
+    "dual": {
+      "baseline_sha256": "b990a3d3a91783c5358c1a69c24121d165e1e0574477475fc581d2e7cdc6e8a9",
+      "corrected_sha256": "c586fbd591b8abc05641e5453db3446e7a6df7718e5062c7efa257ec90e595d5",
+      "model_sha256": "a33e3d21de11be2e016b3fd6a51a621bf820026e2716967ed4d1e48aeef7ee39",
+      "overlay_sha256": "82677193a0e9b9949dfd6ad920f353cfdb18dd99ed04eba5fc346702e57eba7e",
+      "part": "xc7a35tcpg236-1",
+      "project_encoder_payload_sha256": "74d31e9c58c6391a7d2064caabfe8e9f8d2f7b7d89c9a31972e9b230f2201577",
+      "scope": "Fixed-placement DSP arithmetic modes in the normal OpenXC7 build",
+      "signed_frame_changes": {
+        "0040049a_002_20": 1,
+        "0040049a_002_21": 1,
+        "0040049a_022_20": 1,
+        "0040049a_022_21": 1,
+        "0040049a_032_20": 1,
+        "0040049a_032_21": 1,
+        "0040049a_053_20": 1,
+        "0040049a_053_21": 1
+      },
+      "sites": {
+        "DSP48_X0Y0": [
+          "NONE",
+          "TWO24"
+        ],
+        "DSP48_X0Y10": [
+          "NONE",
+          "TWO24"
+        ],
+        "DSP48_X0Y4": [
+          "NONE",
+          "TWO24"
+        ],
+        "DSP48_X0Y6": [
+          "NONE",
+          "TWO24"
+        ]
+      },
+      "status": "exact-decoded-frame-delta-match"
+    },
     "quad": {
       "baseline_sha256": "b990a3d3a91783c5358c1a69c24121d165e1e0574477475fc581d2e7cdc6e8a9",
       "corrected_sha256": "87bc0c5b0dea0c6178f8aa01ccffc9d84cb55185fa10af139e254411cabb85c5",
