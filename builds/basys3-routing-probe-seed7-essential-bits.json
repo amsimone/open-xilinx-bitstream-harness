@@ -131,6 +131,14 @@
     "priority_positions": 218,
     "stream_manifest_sha256": "353bec782aea026eb919e94fc8e557868744575e1a5c32e91c97b20b85b506c8"
   },
+  "imux_route_expansion_scan": {
+    "device_position_ledger_sha256": "582d1b16ccfc13065fe10a084ba03158b069e1bb147825acf027dcc92b4b0245",
+    "distinct_streams_decoded": 8,
+    "positions": [],
+    "positions_seen_set": 0,
+    "priority_positions": 218,
+    "stream_manifest_sha256": "83349e6e4248243432a4c3a7e9cbf237104c70db8f067cfd922f1227fc1e09c4"
+  },
   "matched_clb_io_clk_frames": 4384,
   "part": "xc7a35tcpg236-1",
   "pending_roles_by_covering_tile_types": {

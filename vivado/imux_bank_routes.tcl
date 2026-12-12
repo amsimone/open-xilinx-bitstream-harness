@@ -1,8 +1,8 @@
-if {$argc ni {3 4} || [version -short] ne "2026.2" ||
+if {$argc ni {3 4 5} || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, a baseline checkpoint, target table, and round count"
 }
-lassign $argv checkpoint targets rounds previous
+lassign $argv checkpoint targets rounds previous priorities
 if {![string is integer -strict $rounds] || $rounds < 1} {error "Invalid IMUX round count"}
 file copy -force [info script] driver.tcl
 
@@ -24,18 +24,22 @@ proc bind_route {net path} {
 }
 
 proc route_nodes {route} {
+    regsub -all {<[0-9]+>} $route {} route
     return [lsort -unique [regexp -all -inline {[^{}\s]+/[^{}\s]+} $route]]
 }
 
-proc selected_options {tile mux sink current} {
+proc selected_options {tile mux sink current preference} {
     set options {}
     foreach pip [lsort [get_pips -of_objects [get_tiles $tile]]] {
         if {$pip eq $current || ![regexp {/[^.]+\.([^<]+)->>?([^>]+)$} $pip -> input output] ||
                 $output ne [file tail $mux]} {continue}
         set from [get_nodes -quiet -of_objects [get_wires -quiet "$tile/$input"]]
-        if {[llength $from] == 1 && $from ni [list $mux $sink]} {lappend options [list $pip $from]}
+        if {[llength $from] == 1 && $from ni [list $mux $sink]} {
+            set rank [expr {[dict exists $preference $input] ? [dict get $preference $input] : [dict size $preference]}]
+            lappend options [list $rank $pip $from]
+        }
     }
-    return $options
+    return [lsort -integer -index 0 $options]
 }
 
 set source [open $targets r]
@@ -51,7 +55,7 @@ set attempts [open attempts.tsv w]
 puts $attempts "case\tnet\tmux\tresult"
 set used {}
 set first 1
-if {$previous ne {}} {
+if {$previous ni {{} -}} {
     set input [open $previous r]
     if {[gets $input] ne "case\tnet\tmux\tbaseline_pip\tselected_pip"} {error "Unexpected previous selections"}
     while {[gets $input line] >= 0} {
@@ -60,6 +64,22 @@ if {$previous ne {}} {
         scan $index %d number
         set first [expr {max($first, $number + 1)}]
         dict set used $net $selected 1
+    }
+    close $input
+}
+set order {}
+if {$priorities ne {}} {
+    file copy -force $priorities priorities.tsv
+    set input [open priorities.tsv r]
+    if {![regexp {^device_positions_sha256\t[0-9a-f]{64}$} [gets $input]] ||
+            [gets $input] ne "net\tinput_wire\tessential_positions\tunchecked_positions"} {
+        error "Unexpected input mux priority table"
+    }
+    while {[gets $input line] >= 0} {
+        lassign [split $line "\t"] net wire essential unchecked
+        if {[dict exists $order $net $wire]} {error "Duplicate input mux priority at $net/$wire"}
+        set preference [expr {[dict exists $order $net] ? [dict get $order $net] : {}}]
+        dict set order $net $wire [dict size $preference]
     }
     close $input
 }
@@ -90,11 +110,12 @@ for {set round $first} {$round < $first + $rounds} {incr round} {
                 [get_nodes [lindex $old end-1]] ne $mux || $baseline ni [get_pips -of_objects $net]} {
             error "The baseline path does not match the recorded target $name"
         }
-        set candidates [selected_options [file dirname $wire] $wire $end $baseline]
+        set preference [expr {[dict exists $order $name] ? [dict get $order $name] : {}}]
+        set candidates [selected_options [file dirname $wire] $wire $end $baseline $preference]
         set took {}
         reset_net $net
         foreach candidate $candidates {
-            lassign $candidate pip other
+            lassign [lrange $candidate 1 end] pip other
             if {[dict exists $used $name $pip]} {continue}
             if {$begin eq $other} {
                 set prefix [list $begin]

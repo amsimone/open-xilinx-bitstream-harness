@@ -6,6 +6,7 @@ from collections import defaultdict
 import csv
 import json
 from pathlib import Path
+import re
 import subprocess
 
 from prjxray.db import Database
@@ -13,13 +14,81 @@ from prjxray.db import Database
 from compare_fasm_replay import coordinate, position, route_counts
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
-from verify_directed_routes import desired_bits, pip_assignment
+from verify_directed_routes import PIP, desired_bits, pip_assignment
 from verify_ram_reference import compact_masks
+
+
+LUT_ROUTE = re.compile(r"(CLB(?:LL|LM)_(LL|L|M)_([ABCD]))([1-6])")
+SLICE_TYPES = {"LL": "SLICEL_X0", "L": "SLICEL_X1", "M": "SLICEM_X0"}
 
 
 def table(path):
     with path.open() as stream:
         return list(csv.DictReader(stream, delimiter="\t"))
+
+
+def priority_evidence(priorities, selected):
+    with priorities.open() as stream:
+        field, ledger = stream.readline().rstrip("\n").split("\t")
+        if field != "device_positions_sha256":
+            raise ValueError("The priority table is missing its device ledger hash")
+        choices = {(row["net"], row["input_wire"]) for row in csv.DictReader(stream, delimiter="\t")}
+    tested = {(row["net"], PIP.fullmatch(row["selected_pip"]).group(3)) for row in selected}
+    return {
+        "table_sha256": digest(priorities), "device_positions_sha256": ledger,
+        "mapped_candidate_choices": len(choices), "selected_mapped_choices": len(choices & tested),
+    }
+
+
+def snapshot(path, directed):
+    actual = set(path.read_text().splitlines())
+    if not directed:
+        return actual, {}
+    normalized = path.with_suffix(".directed.txt")
+    resolved = set(normalized.read_text().splitlines())
+    for old in actual - resolved:
+        if "<<->>" not in old:
+            raise ValueError(f"A directional PIP disappeared from {normalized}")
+        left, right = old.split("<<->>")
+        prefix, source = left.rsplit(".", 1)
+        directions = {f"{left}->>{right}", f"{prefix}.{right}->>{source}"} & (resolved - actual)
+        if len(directions) != 1:
+            raise ValueError(f"No unique directed replacement for {old} in {normalized}")
+        actual = (actual - {old}) | directions
+    if resolved != actual:
+        raise ValueError(f"The routed PIP inventory differs in {normalized}")
+    return resolved, {"directed_pips_sha256": digest(normalized)}
+
+
+def lut_routes(grid, pips):
+    routes = {}
+    assignments = {}
+    for pip in sorted(pips):
+        if not pip.startswith(("CLBLL_", "CLBLM_")):
+            continue
+        tile, kind, source, output = PIP.fullmatch(pip).groups()
+        match = LUT_ROUTE.fullmatch(source)
+        if match is None or output != match[1]:
+            continue
+        stem, slice_wire, lut, input_pin = match.groups()
+        site = SLICE_TYPES[slice_wire]
+        key = (f"{tile}.{site}.{lut}LUT", 0)
+        if key in routes:
+            raise ValueError(f"Multiple routed inputs through {key[0]}")
+        uses_mux = f"{tile}/{kind}.{stem}->>{stem}MUX" in pips
+        pin_mask = 1 << (int(input_pin) - 1)
+        fields = [(f"{lut}LUT.INIT[{index:02d}]", bool(index & pin_mask)) for index in range(64)]
+        if uses_mux:
+            fields.append((f"{lut}OUTMUX.O6", True))
+        info = grid.gridinfo_at_tilename(tile)
+        mapper = grid.get_tile_segbits_at_tilename(tile)
+        assignments[key] = {
+            (f"{bit.word_column:08x}", bit.word_bit // 32, bit.word_bit % 32): set_bit and bit.isset
+            for feature, set_bit in fields
+            for _, bit in mapper.feature_to_bits(info.bits, f"{kind}.{site}.{feature}")
+        }
+        routes[key] = {"lut": key[0], "input_pin": int(input_pin), "uses_output_mux": uses_mux}
+    return routes, assignments
 
 
 def changed_fields(grid, baseline, old_pips, new_pips):
@@ -41,11 +110,25 @@ def changed_fields(grid, baseline, old_pips, new_pips):
             prior[key] = values
         if pip in new_pips:
             after[key] = values
+    old_routes, old_assignments = lut_routes(grid, old_pips)
+    new_routes, new_assignments = lut_routes(grid, new_pips)
+    changed_routes = sorted(key for key in old_routes.keys() | new_routes.keys()
+                            if old_routes.get(key) != new_routes.get(key))
+    for key in changed_routes:
+        edited.update(old_assignments.get(key, {}))
+        edited.update(new_assignments.get(key, {}))
+    prior.update(old_assignments)
+    after.update(new_assignments)
     before = desired_bits(prior, edited)
     if any((coord in baseline) != value for coord, value in before.items()):
         raise ValueError("The baseline frame state disagrees with the active Project X-Ray PIPs")
     updated = desired_bits(after, edited)
-    return {coord: value for coord, value in updated.items() if value != before[coord]}
+    delta = {coord: value for coord, value in updated.items() if value != before[coord]}
+    routes = {
+        "before": [old_routes[key] for key in changed_routes if key in old_routes],
+        "after": [new_routes[key] for key in changed_routes if key in new_routes],
+    }
+    return delta, routes if changed_routes else {}
 
 
 def predictions(grid, baseline, source, run):
@@ -56,7 +139,8 @@ def predictions(grid, baseline, source, run):
     scopes = defaultdict(int)
     for row in targets:
         scopes[row["orientation"], int(row["row"])] += 1
-    old_pips = set((run / "baseline-pips.txt").read_text().splitlines())
+    normalizer = run / "normalize-driver.tcl"
+    old_pips, normalized_baseline = snapshot(run / "baseline-pips.txt", normalizer.is_file())
     if set(baseline_muxes.values()) - old_pips:
         raise ValueError("The recorded baseline mux choices are absent")
     by_case = defaultdict(list)
@@ -83,8 +167,8 @@ def predictions(grid, baseline, source, run):
                                                 if status == "selected"}:
             raise ValueError(f"Route selections disagree with the attempt report in {case}")
         pips_file = run / f"{case}-pips.txt"
-        all_pips = set(pips_file.read_text().splitlines())
-        changes = changed_fields(grid, baseline, old_pips, all_pips)
+        all_pips, normalized_case = snapshot(pips_file, normalizer.is_file())
+        changes, route_throughs = changed_fields(grid, baseline, old_pips, all_pips)
         changed_muxes = set()
         for row in selection:
             old, new = row["baseline_pip"], row["selected_pip"]
@@ -101,10 +185,13 @@ def predictions(grid, baseline, source, run):
             "selections": len(selection), "attempts": len(attempts_by_case[case]),
             "checkpoint_sha256": digest(run / f"{case}.dcp"),
             "pips_sha256": digest(pips_file),
+            **normalized_case,
         }
+        if route_throughs:
+            cases[case]["lut_route_throughs"] = route_throughs
     if not cases:
         raise ValueError("No implemented route variants")
-    return {
+    result = {
         **TOOL, "scope": "Point-to-point fabric routes to fixed IMUX endpoints",
         "targets": len(targets), "targets_by_orientation_and_row": {f"{side}{row}": count
                                                                     for (side, row), count in sorted(scopes.items())},
@@ -114,6 +201,9 @@ def predictions(grid, baseline, source, run):
                                                                       "attempts.tsv")},
         "cases": cases,
     }
+    if normalized_baseline:
+        result["routing_normalization"] = {"driver_sha256": digest(normalizer), **normalized_baseline}
+    return result
 
 
 def main():
@@ -133,6 +223,9 @@ def main():
     repair = args.run / "repair-driver.tcl"
     if repair.is_file():
         plan["repair_driver_sha256"] = digest(repair)
+    priorities = args.run / "priorities.tsv"
+    if priorities.is_file():
+        plan["priorities"] = priority_evidence(priorities, table(args.run / "selected.tsv"))
     prior = args.run / "prior-selected.tsv"
     if prior.is_file():
         old = table(prior)
