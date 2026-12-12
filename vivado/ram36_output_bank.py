@@ -60,13 +60,14 @@ def selected_sites(all_sites, batch):
     return {site: layout for site, layout in all_sites.items() if site in representatives.values()}
 
 
-def source_text(sites):
+def source_text(sites, *, shared_narrow_inputs=False):
     units = [f"""module ram36_output_bank(input wire clk, input wire switch0, input wire switch1, output wire led);
     reg [9:0] address = 0;
     always @(posedge clk) address <= address + 1'b1;
     wire [{len(sites) - 1}:0] outputs;
     assign led = ^outputs;
 """]
+    data_template = "{30'b0, {2{switch%d}}}" if shared_narrow_inputs else "{31'b0, switch%d}"
     for index, site in enumerate(sites):
         units.append(f"""
     wire [31:0] a_{index}, b_{index};
@@ -80,7 +81,7 @@ def source_text(sites):
     ) ram_{index} (
         .CLKARDCLK(clk), .CLKBWRCLK(clk), .ENARDEN(1'b1), .ENBWREN(1'b1),
         .ADDRARDADDR({{1'b1, address, 5'b0}}), .ADDRBWRADDR({{1'b1, ~address[9], address[8:0], 5'b0}}),
-        .DIADI({{31'b0, switch0}}), .DIBDI({{31'b0, switch1}}), .DIPADIP(4'b0), .DIPBDIP(4'b0),
+        .DIADI({data_template % 0}), .DIBDI({data_template % 1}), .DIPADIP(4'b0), .DIPBDIP(4'b0),
         .WEA({{4{{switch0}}}}), .WEBWE({{4'b0, {{4{{switch1}}}}}}),
         .RSTRAMARSTRAM(switch0), .RSTRAMB(switch1),
         .RSTREGARSTREG(switch1), .RSTREGB(switch0), .REGCEAREGCE(switch0), .REGCEB(switch1),
