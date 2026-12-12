@@ -1,0 +1,139 @@
+{
+  "cases": {
+    "quad": {
+      "baseline_sha256": "b990a3d3a91783c5358c1a69c24121d165e1e0574477475fc581d2e7cdc6e8a9",
+      "corrected_sha256": "87bc0c5b0dea0c6178f8aa01ccffc9d84cb55185fa10af139e254411cabb85c5",
+      "model_sha256": "a33e3d21de11be2e016b3fd6a51a621bf820026e2716967ed4d1e48aeef7ee39",
+      "overlay_sha256": "4aae764e78651f6a9c25617cb46da0814c3c856e2f54088ec8d21fce99aac52d",
+      "part": "xc7a35tcpg236-1",
+      "project_encoder_payload_sha256": "a485f65f407ebd69be5c79a86cfec96f5e43bf1b75c806ed1ec770e92b562276",
+      "scope": "Fixed-placement DSP arithmetic modes in the normal OpenXC7 build",
+      "signed_frame_changes": {
+        "0040049a_002_20": 1,
+        "0040049a_002_21": 1,
+        "0040049a_004_15": 1,
+        "0040049a_022_20": 1,
+        "0040049a_022_21": 1,
+        "0040049a_024_15": 1,
+        "0040049a_032_20": 1,
+        "0040049a_032_21": 1,
+        "0040049a_034_15": 1,
+        "0040049a_053_20": 1,
+        "0040049a_053_21": 1,
+        "0040049a_055_15": 1,
+        "0040049b_001_20": 1,
+        "0040049b_021_20": 1,
+        "0040049b_031_20": 1,
+        "0040049b_052_20": 1
+      },
+      "sites": {
+        "DSP48_X0Y0": [
+          "NONE",
+          "FOUR12"
+        ],
+        "DSP48_X0Y10": [
+          "NONE",
+          "FOUR12"
+        ],
+        "DSP48_X0Y4": [
+          "NONE",
+          "FOUR12"
+        ],
+        "DSP48_X0Y6": [
+          "NONE",
+          "FOUR12"
+        ]
+      },
+      "status": "exact-decoded-frame-delta-match",
+      "upstream": {
+        "missing_positions": [
+          "0040049a_002_20",
+          "0040049a_002_21",
+          "0040049a_022_20",
+          "0040049a_022_21",
+          "0040049a_032_20",
+          "0040049a_032_21",
+          "0040049a_053_20",
+          "0040049a_053_21"
+        ],
+        "sha256": "77bbf006e89c33f09fa35e04b5e68a17197f4bdb2fccc88f9dd3212a82916e38",
+        "unexplained_positions": []
+      }
+    },
+    "single": {
+      "baseline_sha256": "b990a3d3a91783c5358c1a69c24121d165e1e0574477475fc581d2e7cdc6e8a9",
+      "corrected_sha256": "657fea38c400d28a183c574b7266e6286ff895cb40ea44af251cd0dfaba9f3aa",
+      "model_sha256": "a33e3d21de11be2e016b3fd6a51a621bf820026e2716967ed4d1e48aeef7ee39",
+      "overlay_sha256": "78ae73563304f991a0859d06914e92ede33a092b5a946037e4575b49edac22e6",
+      "part": "xc7a35tcpg236-1",
+      "project_encoder_payload_sha256": "4ea2cfdf0ae6d52037a11e7e0f9d5a8b9c9e0ae56131367e3b6a374624b7371d",
+      "scope": "Fixed-placement DSP arithmetic modes in the normal OpenXC7 build",
+      "signed_frame_changes": {
+        "0040049a_002_21": 1,
+        "0040049a_022_21": 1,
+        "0040049a_032_21": 1,
+        "0040049a_053_21": 1
+      },
+      "sites": {
+        "DSP48_X0Y0": [
+          "NONE",
+          "ONE48"
+        ],
+        "DSP48_X0Y10": [
+          "NONE",
+          "ONE48"
+        ],
+        "DSP48_X0Y4": [
+          "NONE",
+          "ONE48"
+        ],
+        "DSP48_X0Y6": [
+          "NONE",
+          "ONE48"
+        ]
+      },
+      "status": "exact-decoded-frame-delta-match",
+      "upstream": {
+        "missing_positions": [
+          "0040049a_002_21",
+          "0040049a_022_21",
+          "0040049a_032_21",
+          "0040049a_053_21"
+        ],
+        "sha256": "149ae98528615bc55d9fc65f49d41138786cf816096ada0967ce3603d11afbb0",
+        "unexplained_positions": []
+      }
+    }
+  },
+  "combined_assembly_fixture": {
+    "bitstream_sha256": "f9bc148ec36bd901529492a77c4c9eb184b8bf0f1e7bd496fa1f34af1c3f3de7",
+    "overlay_sha256": {
+      "differential-artix7": "9bce7abe09ce32ef2f3bcfb2d11a3a5edc00102c0627f055e616a75e572933b7",
+      "dsp-arithmetic-artix7": "f4503b35f9daa96d599a3188d1cb24340597d7c21a55f9eae292ae75110850a9",
+      "prjxray-artix7": "bce59b603c324a950c4c55de20b81373dd0654187c9c9c039d0d361d79d671b6"
+    },
+    "project_encoder_payload_sha256": "3cdb58659ad3473fa72d3fca47a62c88d3a7275ed53771d1f3d6e54a8219b1a6",
+    "scope": "Combined differential output, DSP arithmetic and MC31 FASM assembly",
+    "status": "exact-combined-frame-data-match"
+  },
+  "multiplier_path_control": {
+    "bitstreams_sha256": {
+      "dynamic": "09707073117e1e0fa23192683928d89dd83ba6424827e6d0b3b3b35ec0512109",
+      "multiply": "43ce7c7218aa032e50a11d7b2dc03223e6af2f162c57e89e39f09cc05d796a23",
+      "reference": "71f99def072605750372b8e06935f6ad24f58da6935eb826f02fff10c9a76cbe"
+    },
+    "decoded_frames_match": true,
+    "inputs_sha256": {
+      "matrix.tsv": "b5ea6f38dd26ce628ec8b6bc6aa2ce00682af4c98c0a63c34ae3c0f31612e3d0",
+      "pilot.v": "fc35aa8b1c106f97eca90e2404af6fc696376716b5a4ff1ffe2933084ac4cc63",
+      "reference.dcp": "b7ae7687d77993c4ba4be1a6f59290f13d5b005844a2495f0631cd4993dee548",
+      "settings.tsv": "b5ea6f38dd26ce628ec8b6bc6aa2ce00682af4c98c0a63c34ae3c0f31612e3d0"
+    },
+    "scope": "Fixed multiplier datapath on four DSP sites with legal multiply OPMODE",
+    "settings": [
+      "MULTIPLY",
+      "DYNAMIC"
+    ]
+  },
+  "scope": "Normal OpenXC7 DSP arithmetic assembly with held placement and routing"
+}

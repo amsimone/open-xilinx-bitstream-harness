@@ -21,6 +21,14 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def populate_overlay(base, staging, tables, reserved):
+    for path in base.iterdir():
+        if path.name in tables:
+            (staging / path.name).write_text(tables[path.name])
+        elif path.name not in reserved:
+            (staging / path.name).symlink_to(path)
+
+
 def corrected_tables(root, record):
     replacements = record["feature_corrections"]
     if (record["part"] != PART or record["status"] != "controlled-slicem-mc31-mux-verified"
@@ -92,11 +100,7 @@ def prepare(run, base, definition):
     with TemporaryDirectory(prefix=".xray-overlay-", dir=run) as directory:
         staging = Path(directory) / OVERLAY
         staging.mkdir()
-        for path in base.iterdir():
-            if path.name not in tables and path.name not in {DEFINITION, "overlay.json"}:
-                (staging / path.name).symlink_to(path)
-        for name, data in tables.items():
-            (staging / name).write_text(data)
+        populate_overlay(base, staging, tables, {DEFINITION, "overlay.json"})
         (staging / DEFINITION).write_bytes(contents)
         record = {
             "part": PART, "definition_sha256": digest(staging / DEFINITION), "fasm_sha256": digest(fasm),

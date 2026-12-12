@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from prjxray.db import Database
 from prjxray.grid_types import BlockType
 
-from prjxray_corrections import PART, digest
+from prjxray_corrections import PART, digest, populate_overlay
 
 
 OVERLAY = "differential-artix7"
@@ -28,7 +28,7 @@ SLEW = "LVCMOS12_LVCMOS15_LVCMOS18_LVCMOS25_LVCMOS33_LVTTL_SSTL135_SSTL15.SLEW.S
 BANK_FEATURES = ("ONLY_DIFF_IN_USE", "LVDS_25_IN_USE")
 
 
-def database_for_run(run, base, expected):
+def database_for_run(run, base, expected, *, downstream_fasm=False):
     manifest = run / MANIFEST
     if expected is None:
         if manifest.exists():
@@ -41,6 +41,9 @@ def database_for_run(run, base, expected):
     for relative, expected_hash in record["artifacts_sha256"].items():
         if digest(run / relative) != expected_hash:
             raise ValueError(f"Differential output assembly input changed at {relative}")
+    intermediate = record["artifacts_sha256"].get("differential.fasm")
+    if intermediate and not downstream_fasm and digest(run / "design.fasm") != intermediate:
+        raise ValueError("The differential output assembly FASM changed")
     for filename, expected_hash in record["tables_sha256"].items():
         if digest(root / filename) != expected_hash:
             raise ValueError(f"Differential output assignment table changed at {filename}")
@@ -189,20 +192,22 @@ def prepare(run, base, definitions):
     with TemporaryDirectory(prefix=".differential-", dir=run) as folder:
         staging = Path(folder) / OVERLAY
         staging.mkdir()
-        for path in base.iterdir():
-            if path.name in tables:
-                contents = path.read_text()
-                names = {fields[0] for line in contents.splitlines() if (fields := line.split())}
-                if names & tables[path.name].keys():
-                    raise ValueError(f"The installed database already assigns corrected features in {path.name}")
-                (staging / path.name).write_text(contents + "\n" + "\n".join(sorted(tables[path.name].values())) + "\n")
-            else:
-                (staging / path.name).symlink_to(path)
+        updated_tables = {}
+        for filename, assignments in tables.items():
+            contents = (base / filename).read_text()
+            names = {fields[0] for line in contents.splitlines() if (fields := line.split())}
+            if names & assignments.keys():
+                raise ValueError(f"The installed database already assigns corrected features in {filename}")
+            updated_tables[filename] = contents + "\n" + "\n".join(sorted(assignments.values())) + "\n"
+        populate_overlay(base, staging, updated_tables, {"overlay.json", *RECORDS})
         with unmodified.open("xb") as stream:
             stream.write(original)
         final = Path(folder) / "design.fasm"
         final.write_text(updated)
-        artifacts = {fasm.name: digest(final), unmodified.name: digest(unmodified), routed.name: digest(routed)}
+        intermediate = run / "differential.fasm"
+        with intermediate.open("x") as stream:
+            stream.write(updated)
+        artifacts = {intermediate.name: digest(intermediate), unmodified.name: digest(unmodified), routed.name: digest(routed)}
         used = {}
         for bank, (path, _, case, _) in selected.items():
             model = staging / path.name

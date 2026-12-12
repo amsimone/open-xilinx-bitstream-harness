@@ -16,6 +16,7 @@ from prjxray.db import Database
 from prjxray.grid_types import BlockType
 
 from differential_output_corrections import MANIFEST as DIFFERENTIAL_OVERLAY_MANIFEST
+from dsp_arithmetic_corrections import MANIFEST as DSP_OVERLAY_MANIFEST
 from part_layout import BLOCK_TYPES, ECC_MASK, ECC_WORD, FRAME_WORDS, data_mask, read_part_layout
 from prjxray_corrections import MANIFEST as PRJXRAY_OVERLAY_MANIFEST
 
@@ -131,7 +132,8 @@ def build_evidence(inventory, build, replay, database_commit):
         raise ValueError(f"Build metadata does not match the committed part database or artifacts in {build}")
     sources.update(top=report["build"]["top"], seed=int(report["build"]["seed"]))
     for key, manifest in (("prjxray_overlay", PRJXRAY_OVERLAY_MANIFEST),
-                          ("differential_overlay", DIFFERENTIAL_OVERLAY_MANIFEST)):
+                          ("differential_overlay", DIFFERENTIAL_OVERLAY_MANIFEST),
+                          ("dsp_overlay", DSP_OVERLAY_MANIFEST)):
         if overlay := report["build"].get(key):
             if digest(build / manifest) != overlay:
                 raise ValueError(f"Project X-Ray correction evidence changed in {build}")
@@ -273,6 +275,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-slicem-mc31-mux-verified",
                 "controlled-io-pci-extracted", "controlled-io-pci-transferred",
                 "controlled-io-differential-slots-verified",
+                "controlled-dsp-arithmetic-extracted", "controlled-dsp-arithmetic-transferred",
                 "controlled-routing-verified", "controlled-dsp-pattern-verified",
             }:
                 raise ValueError(f"Unsupported controlled frame masks {path}")

@@ -1,11 +1,12 @@
 diff --git a/fasm2bels/fasm2bels.py b/fasm2bels/fasm2bels.py
-index 4154f74..e01dd5d 100644
+index 4154f74..28b619f 100644
 --- a/fasm2bels/fasm2bels.py
 +++ b/fasm2bels/fasm2bels.py
-@@ -87,6 +87,8 @@ PROCESS_TILE = {
+@@ -87,6 +87,9 @@ PROCESS_TILE = {
      'CLBLM_R': process_clb,
      'INT_L': null_process,
      'INT_R': null_process,
++    'BRKH_INT': null_process,
 +    'IO_INT_INTERFACE_L': null_process,
 +    'IO_INT_INTERFACE_R': null_process,
      'LIOB33': process_iobs,

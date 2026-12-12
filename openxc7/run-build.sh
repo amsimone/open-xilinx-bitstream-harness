@@ -56,6 +56,14 @@ if grep -Eq '"IOSTANDARD"[[:space:]]*:[[:space:]]*"(RSDS_25|PPDS_25|MINI_LVDS_25
         printf 'differential_overlay\t%s\n' "${hash%% *}" >> build.tsv
     fi
 fi
+if grep -Eq '"(USE_MULT"[[:space:]]*:[[:space:]]*"NONE|USE_SIMD"[[:space:]]*:[[:space:]]*"FOUR12)"' routed.json; then
+    assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/dsp_arithmetic_corrections.py" \
+        "$run_dir" "$assembly_database" "$definitions/basys3-dsp-arithmetic-mode-model.json")
+    if [[ -f dsp-arithmetic-artix7/overlay.json ]]; then
+        hash=$(sha256sum -- dsp-arithmetic-artix7/overlay.json)
+        printf 'dsp_overlay\t%s\n' "${hash%% *}" >> build.tsv
+    fi
+fi
 if grep -Fq 'SLICEM_X0.DOUTMUX.MC31' design.fasm; then
     assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/prjxray_corrections.py" \
         "$run_dir" "$assembly_database" "$definitions/basys3-slicem-mc31-mux.json")

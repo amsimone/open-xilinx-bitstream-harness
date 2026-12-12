@@ -53,6 +53,28 @@
     "stream_manifest_sha256": "1a7832f9cd14ba50441a1eb706bf62031302f3f62c0ae7b90bbc7c2ef9f04b72"
   },
   "data_positions_marked_essential": 80039,
+  "dense_routing_and_dsp_scan": {
+    "device_position_ledger_sha256": "031e2835017d31ec52de824dbab2ba7c5a4e52149f9f991e2d543fb4bb737680",
+    "distinct_streams_decoded": 15,
+    "priority_positions": 212,
+    "streams_priority_positions_set": {
+      "1ce7df6c1cd44e43ce222a25066b9085b347b7e465346aae9e4e781bde0416bc": [],
+      "33751c88de7a9cc83b22ea826f468bd4ea979f838643294b5db08ac553187a27": [],
+      "3cc5eedd858442567a989c20cd15c73970962a1e29a06490f93bcfbb37ca8562": [],
+      "439e7f0cbf8c5c2065ccc9ce31b93d07edf57f167f5691307614eb509c245af6": [],
+      "513eb97900ca2a4132112d7adb72cea410f4c339950b89a62c8fd054eaba8be7": [],
+      "60a7e09437230a9066fe51884b7063f3d2b742f4e9db0ebe083b4ff3878d1488": [],
+      "60f5b1e0012bb3b0d76f59f745598e484eb0beea0609827711efcf678229ea08": [],
+      "7540533bed8134a0ccf89955215b8028699bd8e4b40f7a6b21851eceaa49c8da": [],
+      "9d3b09f156365eb8c185e28d996d85d10ee1c9bb0ca087959fe5898769ee233f": [],
+      "ab2e62229a0b002b43d54c0406dea15da91e2e9cb1c20199106141626f4c84df": [],
+      "b73c0b16fc3c08310d6914e60031cd4e4b811dae3ae206178651aa5e993f6c9a": [],
+      "c9d4a2d1bdebcf032216c8c2b0813513f085466a58a520c29bd1ac1c60b958dd": [],
+      "f1dc8d8f3396cdf5351c48dc9224ab2fc26ab7796a7bb8e4c3f8ae1838986385": [],
+      "f2d74cca708c45f8ba6eb7dc7b9178314eadb7a7b357fbf0c80e3de741c59ce0": [],
+      "fcd5aa97b32845c1296708d1e8d0ac8ccda16288e6a15449eaf2a1425c2320cd": []
+    }
+  },
   "device_position_ledger_sha256": "375dec08a384774f768e0faa3a71d03988753f93a36c68a8c70df1d496b68d97",
   "differential_output_triage": {
     "checkpoint_sha256": "9ebf152469697a55e1c4c15c579212e9fe1f8930f130827fb2b89ec6f4db3533",
