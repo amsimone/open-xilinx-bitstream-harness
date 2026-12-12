@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 1 ]]; then
+    printf 'Usage: %s <Basys 3 open build run>\n' "$0" >&2
+    exit 2
+fi
+build=$(realpath -e -- "$1")
+project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+toolchain=$(realpath -e -- "${OPENXC7:-$HOME/openxc7}")
+vivado=${VIVADO_BIN:-$HOME/2026.2/Vivado/bin/vivado}
+fasm_source="$project/tools/fasm2bels"
+database="$toolchain/share/prjxray-db/artix7"
+part=xc7a35tcpg236-1
+patch="$project/vivado/fasm2bels-basys3.patch"
+
+[[ $(awk -F '\t' '$1 == "part" {print $2}' "$build/build.tsv") == "$part" ]]
+output=$(mktemp -d -- "$project/runs/fasm-replay.XXXXXXXX")
+printf 'Writing fixed-route replay to %s\n' "$output"
+cd -- "$output"
+trap 'printf "Replay failed in %s\n" "$output" >&2' ERR
+test "$(git -C "$fasm_source" rev-parse HEAD)" = bafbcd8727e0807d6a620d1cf5dd151111c4a322
+git -C "$fasm_source" apply --check --reverse "$patch"
+cp -- "$patch" fasm2bels-local.patch
+
+# Both BUFG inputs appear as sinks in the device model. The probe uses I0.
+export PYTHONPATH="$fasm_source:$toolchain/src/prjxray"
+"$project/tools/fasm2bels-venv/bin/python" -m fasm2bels.fasm2bels \
+    --db_root "$database" --part "$part" --allow_orphan_sinks \
+    --connection_database "$project/tools/fasm2bels-$part.sqlite" \
+    --fasm_file "$build/design.fasm" --input_xdc "$build/constraints.xdc" \
+    --top replay --verilog_file replay.v --xdc_file replay.tcl > fasm2bels.log 2>&1
+if grep '^// ERROR' fasm2bels.log | grep -vE 'CLK_BUFG_BOT_R_X60Y48(/CLK_BUFG_BUFGCTRL0_I1\)|_BUFGCTRL_X0Y0_I1 not found)$'; then
+    printf 'The replay has an unexpected orphaned sink.\n' >&2
+    exit 1
+fi
+sed -i 's/^set_property FIXED_ROUTE \$route \$net$/if {[string trim $route] ne {}} { set_property FIXED_ROUTE $route $net }/' replay.tcl
+
+cat "$build/design.fasm" "$project/vivado/basys3-pudc-b.fasm" > pudc.fasm
+"$toolchain/bin/fasm2frames" --part "$part" --db-root "$database" pudc.fasm > pudc.frames 2> pudc.log
+"$toolchain/bin/xc7frames2bit" --part_file "$database/$part/part.yaml" --part_name "$part" \
+    --frm_file pudc.frames --output_file pudc.bit >> pudc.log 2>&1
+"$vivado" -mode batch -source "$project/vivado/replay_fasm.tcl" > vivado-console.log 2>&1
+printf 'Fixed-route replay complete in %s\n' "$output"

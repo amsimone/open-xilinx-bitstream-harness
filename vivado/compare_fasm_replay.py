@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Audit the actual build's configuration against a fixed-route Vivado replay."""
+
+import argparse
+from collections import Counter
+import csv
+from hashlib import sha256
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from verify_lut_sweep import decode_bits
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def coordinate(value):
+    frame, word, bit = value.split("_")
+    return frame, int(word), int(bit)
+
+
+def position(value):
+    frame, word, bit = value
+    return f"{frame}_{word:03d}_{bit:02d}"
+
+
+def route_counts(report, *, fixed=False):
+    labels = ("routable nets", "nets with fixed routing", "fully routed nets",
+              "nets with routing errors")
+    counts = {}
+    for line in report.read_text().splitlines():
+        for label in labels:
+            if f"# of {label}" in line:
+                counts[label] = int(line.split(":")[1])
+    if counts["nets with routing errors"] or counts["routable nets"] != counts["fully routed nets"]:
+        raise ValueError(f"Incomplete routing in {report}")
+    if fixed and counts["routable nets"] != counts["nets with fixed routing"]:
+        raise ValueError(f"Some replay routes were not fixed in {report}")
+    return counts
+
+
+def boundary_features(spine):
+    with spine.open() as source:
+        rows = list(csv.DictReader(source, delimiter="\t"))
+    if len(rows) != 6 or any(
+        lower["top_node"] != upper["bottom_node"] for lower, upper in zip(rows, rows[1:])
+    ):
+        raise ValueError("Unexpected GCLK0 rebuffer chain")
+    if (rows[0]["bottom_node"] in {row["top_node"] for row in rows}
+            or rows[-1]["top_node"] in {row["bottom_node"] for row in rows}):
+        raise ValueError("Expected the GCLK0 chain to end at the outermost rebuffer nodes")
+    # The X-Ray fuzzer names the directions in raster order, from high to low
+    # site Y. It does not tag segments beyond the last rebuffer at either end.
+    return {
+        f"{rows[0]['tile']}.GCLK0_ENABLE_ABOVE",
+        f"{rows[-1]['tile']}.GCLK0_ENABLE_BELOW",
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", type=Path)
+    parser.add_argument("replay", type=Path)
+    parser.add_argument("--clock", type=Path)
+    parser.add_argument("--cmt", type=Path)
+    parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
+    args = parser.parse_args()
+    build, replay = args.build, args.replay
+    ledger = build / "feature-ledger.tsv"
+    db = args.openxc7 / "share/prjxray-db/artix7"
+    bitread = args.openxc7 / "bin/bitread"
+    part = db / "xc7a35tcpg236-1/part.yaml"
+
+    def read(stream):
+        return decode_bits(bitread, part, stream)
+
+    @lru_cache(maxsize=None)
+    def pseudo_pips(tile_type):
+        path = db / f"ppips_{tile_type.lower()}.db"
+        return dict(line.split() for line in path.read_text().splitlines()
+                    if line and not line.startswith("#")) if path.is_file() else {}
+
+    replay_routes = route_counts(replay / "route-status.rpt", fixed=True)
+    original = read(build / "design.bit")
+    rebuilt = read(replay / "replay.bit")
+    with_pullup = read(replay / "pudc.bit")
+    if args.clock:
+        route_counts(args.clock / "route-status.rpt")
+        clock_expanded = read(args.clock / "clock-expanded.bit")
+    else:
+        clock_expanded = set()
+
+    cmt_matched = set()
+    terminal = set()
+    if args.cmt:
+        route_counts(args.cmt / "route-status.rpt")
+        pips = (args.cmt / "clock-pips.txt").read_text().splitlines()
+        expected_pip = "HCLK_CMT_L_X106Y26/HCLK_CMT_L.HCLK_CMT_CK_BUFHCLK0->>HCLK_CMT_MUX_PLLE2_CLKIN1"
+        if expected_pip not in pips:
+            raise ValueError("PLL input missed the target BUFHCLK0 source")
+        cmt = read(args.cmt / "cmt-clock.bit")
+        cmt_target = coordinate("0040151b_050_25")
+        if cmt_target in cmt:
+            cmt_matched.add(cmt_target)
+        terminal = boundary_features(args.cmt / "clock-spine.tsv")
+
+    original_only = original - rebuilt
+    rebuilt_only = rebuilt - original
+    pullup_additions = with_pullup - original
+    if original - with_pullup:
+        raise ValueError("The PUDC_B feature check changed an existing set bit")
+    pullup_matched = pullup_additions & rebuilt_only
+
+    counts = Counter()
+    assigned = set()
+    clock_matched = set()
+    boundary = set()
+    with ledger.open() as source, (replay / "replay-feature-evidence.tsv").open("w", newline="") as output:
+        reader = csv.DictReader(source, delimiter="\t")
+        writer = csv.DictWriter(output, fieldnames=[*reader.fieldnames, "replay_status", "differing_coordinates"],
+                                delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        for row in reader:
+            values = {coordinate(key): bool(int(value))
+                      for key, value in (assignment.split("=")
+                                         for assignment in row["frame_bits"].split(";") if assignment)}
+            assigned.update(values)
+            mismatches = {coord: value for coord, value in values.items() if (coord in rebuilt) != value}
+            if not values:
+                _, name = row["feature"].split(".", 1)
+                kind = pseudo_pips(row["tile_type"]).get(f"{row['tile_type']}.{name}")
+                status = f"documented_no_direct_bits_{kind}" if kind else "unresolved_no_direct_bits"
+            elif any((coord in original) != value for coord, value in values.items()):
+                status = "ledger_disagrees_with_open_bitstream"
+            elif not mismatches:
+                status = "fixed_route_vivado_replay_matched"
+            elif row["tile_type"] == "CLK_BUFG_REBUF" and all(
+                value and coord in clock_expanded for coord, value in mismatches.items()
+            ):
+                status = "clock_load_extension_matched"
+                clock_matched.update(mismatches)
+            elif all(value and coord in cmt_matched for coord, value in mismatches.items()):
+                status = "clock_cmt_probe_matched"
+            elif row["feature"] in terminal and args.clock and all(
+                value and coord not in clock_expanded and coord not in cmt
+                for coord, value in mismatches.items()
+            ):
+                status = "open_policy_sets_clock_spine_terminal"
+                boundary.update(mismatches)
+            else:
+                status = "replay_difference_open"
+            counts[status] += 1
+            writer.writerow({**row, "replay_status": status,
+                             "differing_coordinates": ",".join(sorted(map(position, mismatches)))})
+
+    cmt_matched &= original_only
+    unresolved_open = original_only - clock_matched - cmt_matched - boundary
+    unresolved_replay = rebuilt_only - pullup_matched
+    build_info = dict(line.split("\t", 1) for line in (build / "build.tsv").read_text().splitlines())
+    report = {
+        "scope": "Routed Basys 3 build, FASM replay and controlled default/clock comparisons",
+        "build_top": build_info["top"],
+        "build_seed": int(build_info["seed"]),
+        "build_feature_ledger_sha256": digest(ledger),
+        "replay_feature_evidence_sha256": digest(replay / "replay-feature-evidence.tsv"),
+        "open_bitstream_sha256": digest(build / "design.bit"),
+        "vivado_replay_bitstream_sha256": digest(replay / "replay.bit"),
+        "vivado_route_status_sha256": digest(replay / "route-status.rpt"),
+        "vivado_replay_routes": replay_routes,
+        "replay_netlist_sha256": digest(replay / "replay.v"),
+        "replay_constraints_sha256": digest(replay / "replay.tcl"),
+        "fasm2bels_local_patch_sha256": digest(replay / "fasm2bels-local.patch"),
+        "pudc_control_fasm_sha256": digest(replay / "pudc.fasm"),
+        "frame_decoder_part_yaml_sha256": digest(part),
+        "feature_instances_by_evidence": dict(sorted(counts.items())),
+        "assigned_positions": len(assigned),
+        "open_set_positions": len(original),
+        "reference_set_positions": len(rebuilt),
+        "replay_only_positions_explained_by_pudc_b_pullup": sorted(map(position, pullup_matched)),
+        "open_only_positions_seen_with_expanded_clock_load": sorted(map(position, clock_matched)),
+        "open_only_positions_seen_with_pll_load": sorted(map(position, cmt_matched)),
+        "open_only_clock_spine_terminal_positions": sorted(map(position, boundary)),
+        "unresolved_open_only_positions": sorted(map(position, unresolved_open)),
+        "unresolved_replay_only_positions": sorted(map(position, unresolved_replay)),
+        "pudc_control_only_positions": sorted(map(position, pullup_additions - pullup_matched)),
+        "hardware": "pending",
+    }
+    if args.clock:
+        report["vivado_expanded_clock_bitstream_sha256"] = digest(args.clock / "clock-expanded.bit")
+        report["vivado_expanded_clock_driver_sha256"] = digest(Path(__file__).with_name("clock_rebuffer_probe.tcl"))
+    if args.cmt:
+        report["vivado_cmt_clock_bitstream_sha256"] = digest(args.cmt / "cmt-clock.bit")
+        report["vivado_cmt_clock_driver_sha256"] = digest(Path(__file__).with_name("clock_cmt_probe.tcl"))
+        report["vivado_cmt_clock_pips_sha256"] = digest(args.cmt / "clock-pips.txt")
+        report["vivado_clock_spine_sha256"] = digest(args.cmt / "clock-spine.tsv")
+    (replay / "replay-verification.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(dict(counts))
+    print(f"Unexplained frame positions: {len(unresolved_open)} open-only, {len(unresolved_replay)} Vivado-only")
+
+
+if __name__ == "__main__":
+    main()

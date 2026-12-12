@@ -1,0 +1,32 @@
+{
+  "bitstream_sha256": "e839788e26853eecd168eedd10fd9fd92b2e0e0fbb79f11a55d587143068a075",
+  "cleared_essential_data_without_named_or_controlled_role": 233,
+  "corpus_scan": {
+    "configuration_streams_decoded": 261,
+    "frame_decoder": "Project X-Ray bitread",
+    "pending_positions_checked": 233,
+    "pending_positions_observed_set": 0,
+    "stream_manifest_sha256": "1a7832f9cd14ba50441a1eb706bf62031302f3f62c0ae7b90bbc7c2ef9f04b72"
+  },
+  "data_positions_marked_essential": 80039,
+  "device_position_ledger_sha256": "375dec08a384774f768e0faa3a71d03988753f93a36c68a8c70df1d496b68d97",
+  "ebc_frame_groups": 4537,
+  "ebc_sha256": "45dd5a3e96fedf26cedbc7ca6d1c9c468a8600fb3b18ee8ba488076435225c0e",
+  "ebd_sha256": "9cba57d838c0951cd544019e553317d63c32c055eeba97fff13ba66544f2b234",
+  "ecc_positions_marked_essential": 0,
+  "essential_data_without_named_or_controlled_role": 233,
+  "essential_data_without_named_xray_assignment": 233,
+  "essential_positions_outside_verified_frame_order": 0,
+  "frame_decoder_part_yaml_sha256": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+  "matched_clb_io_clk_frames": 4384,
+  "part": "xc7a35tcpg236-1",
+  "pending_roles_by_covering_tile_types": {
+    "HCLK_CMT_L,INT_L": 1,
+    "INT_L,LIOB33,LIOI3": 10,
+    "LIOB33,LIOI3": 99,
+    "LIOB33,LIOI3_TBYTESRC": 92,
+    "RIOB33,RIOI3": 31
+  },
+  "scope": "Vivado essential-bit mask for this design, checked against the EBC and raw frame data",
+  "unmapped_masks_sha256": "1cdadfa43b2d06988da80ff1b7fed0a36857fb562ee27c842d7a01ae5661202f"
+}

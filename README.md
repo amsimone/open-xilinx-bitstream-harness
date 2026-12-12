@@ -1,0 +1,126 @@
+# Open Xilinx bitstream harness
+
+The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the goal of reproducing Vivado bitstreams byte for byte and building a device database with traceable experimental evidence. The first milestone uses the Artix-7 `xc7a35tcpg236-1`. The same full part is used by the local openXC7 chip database and the Digilent Basys 3. Vivado **2026.2, SW build 6713330**, is the reference for this machine.
+
+## Repositories
+
+- **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `96d6b1530e35ebedcebd72f7de1a4c54bb63fdaa`.
+
+Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
+
+The [project verification skill](.agents/skills/xc7-bitstream-verification/SKILL.md) defines how to scope experiments, count coverage, distinguish mapped positions from unobserved ones, and close a milestone.
+
+## Build ledger
+
+Build the clocked Basys 3 fixture in a fresh directory using Yosys, nextpnr, and Project X-Ray.
+
+```sh
+./openxc7/run-build.sh vivado/timing_probe.v vivado/basys3.xdc timing_probe 1
+~/openxc7/venv/bin/python openxc7/build-ledger.py <run-directory> \
+  --codec ../open-xilinx-bitstream-definitions/target/debug/xc7-bitstream
+```
+
+The generated `feature-ledger.tsv` lists enabled FASM feature instances, their Project X-Ray resolution, and their frame assignments. The `build-ledger.json` report records reproducible inputs and checks whether those assignments explain the assembled frame data. Implicit assembler changes outside the captured feature set will appear in the frame audit. The [clocked build record](builds/basys3-timing-probe-seed1.json) tracks fixed-route Vivado comparisons, controlled feature sweeps, encoder checks, and board verification.
+
+For a directed routing check, run `vivado/directed_route_sweep.tcl` in a fresh run directory with the replay checkpoint, exact net, input mux wire, and number of alternate routes. The first test uses `CLBLL_L_X2Y2_SLICE_X1Y2_BQ[0]` and `INT_L_X2Y2/IMUX_L11`. The driver checks that the selected PIP is present and that Vivado preserved other routes and cell placements. Use `vivado/verify_directed_routes.py predict <run> <open-build> <replay>` in the OpenXC7 environment to record predicted set and clear positions before decoding the alternate bitstreams. The `verify` command checks each entire decoded frame image against its prediction. [AMD directed routing commands](https://docs.amd.com/r/en-US/ug904-vivado-implementation/Using-the-find_routing_path-Command-to-Create-Directed-Routing-Constraints)
+
+For a single-ended I/O check, run `vivado/io_standard_sweep.tcl` with the same timing probe checkpoint. Use `vivado/verify_io_standards.py <run> <checkpoint>` in the OpenXC7 environment to check the two combined standard and slew settings against the measured single changes. Supply `--essential-unmapped <essential-unmapped.tsv>` to check whether any changed positions overlap a pending essential role.
+
+For an input delay and DDR capture check, build `vivado/idelay_iddr_probe.v` with `vivado/hardblock_probe.tcl`, `vivado/basys3.xdc`, top `idelay_iddr_probe`, and primitive and site `IDELAYE2 IDELAY_X0Y11`. From the same run directory, pass `reference.dcp` to `vivado/idelay_iddr_sweep.tcl`. Use `vivado/verify_idelay_iddr.py <run> --essential-unmapped <essential-unmapped.tsv>` to check the five delay tap pairs and the held-out tap, performance, and capture settings.
+
+For a LUT2 check, use `openxc7/predict-build-lut.py` with the OpenXC7 Python environment on a generated ledger to record the expected mask per truth-table entry before running Vivado. The Vivado sweep accepts a destination site and physical pin pair. Run `openxc7/verify-build-lut.py` with the build directory, verified mapping, and prediction to test the corresponding bits in the open-generated bitstream. [FASM feature semantics](https://fasm.readthedocs.io/en/latest/specification/introduction.html)
+
+Run `openxc7/verify-project-assembly.sh <run-directory> <xc7-bitstream-binary>` to assemble the ledger with the Rust encoder and compare its raw payload byte for byte with OpenXC7. The second encoder fixture is the [Basys 3 counter](builds/basys3-blinky-seed3.json). Build it with `./openxc7/run-build.sh openxc7/basys3-blinky.v openxc7/basys3-blinky.xdc top 3` and generate its ledger with the same commands.
+
+`vivado/verify_configuration_crc.py <new-output-directory> <xc7-bitstream-binary> --pair <crc-off.bit> <crc-on.bit>` compares both payloads from a single routed Vivado reference. The existing LUT sweep writes a pair to `baseline/lut_probe.bit` and `board-reference/lut_probe.bit`.
+
+### Device coverage
+
+Run `~/openxc7/venv/bin/python openxc7/inventory-device.py <new-output-directory>` to enumerate all FARs and frame words for the Basys 3 part. Use repeated `--build <run>`, `--replay <build-run> <vivado-replay-run>`, and `--controlled <accepted-record>` options to add evidence. `--vivado-reference <bitstream>` adds observed set bits from a separate Vivado fixture. `--field-comparison <accepted-record>` adds positions cross-checked between an inventoried build and reference. `--vivado-sites <site-inventory-run>` records the visible part-specific sites and their placement restrictions. Generate that inventory with `vivado/inventory_sites.tcl` using a routed checkpoint of the part.
+
+The device summary uses the union of physical frame positions. Its compressed word ledger records ECC, X-Ray candidates, open-build assignments, observed sets, Vivado matches, controlled experiments, and unexplained differences. Tile rows are hardware windows and can overlap. A bit outside a window or without a candidate is still in scope until evidence supports an exclusion. Routing, bitstream headers, configuration registers, stream integrity, and physical verification have additional gates.
+
+Run `vivado/inventory_routing.tcl` with a routed checkpoint and selected tile names, then pass its `vivado-pips.tsv` to `openxc7/inventory-routing.py` in the OpenXC7 Python environment. The [routing sample](builds/basys3-routing-sample.json) records the six tested tile instances. Choices without a named X-Ray assignment are candidates for a routing experiment, since a separate feature or implicit connection can account for the choice.
+
+Use `vivado/write_essential_bits.tcl` with a routed checkpoint to export Vivado's essential-bit files. `vivado/audit_essential_bits.py <essential.bit> <device-positions.tsv.gz> <new-output-directory>` checks the EBC contents against the decoded CLB, I/O and clock frames before applying the EBD mask. The report identifies positions marked essential without a named or controlled role, including positions that are clear in the reference. Include the report directory with `--essential-audit` when updating the device ledger. [AMD essential-bit file generation](https://docs.amd.com/r/en-US/pg036_sem/Creating-the-External-Memory-Programming-File-for-SSI-Devices)
+
+`vivado/io_controls.tcl` varies LVCMOS33 drive, slew, and input pulls from the timing-probe replay checkpoint. Run `vivado/verify_io_controls.py <sweep-run> <replay.dcp>` in the OpenXC7 Python environment to compare the decoded frames, including the held-out combination. Pass `--essential-unmapped <essential-unmapped.tsv>` to measure which of the open essential roles the sweep exercised.
+
+### LUT6 INIT banks
+
+Use `vivado/lut_bank.py <vivado-sites.tsv> <new-output-directory> --pilot` in the OpenXC7 Python environment to generate a LUT bank covering each CLB tile type and configuration row. Omit `--pilot` for the full site inventory. From each batch directory, source its `lut_bank_sweep.tcl` in Vivado with the path to `vivado/basys3.xdc` and the argument `prepare`. The driver fixes every LUT and all six input pins, routes the design, and saves `bank.dcp`. Source the driver again with only the XDC argument to write the coded patterns.
+
+Run `vivado/verify_lut_bank.py extract <pilot-directory>` in the OpenXC7 environment to recover the mapping. For each transfer batch, run `verify_lut_bank.py predict <batch-directory> --model <lut-init-model.json>` before writing bitstreams, then run `verify_lut_bank.py verify` with the same arguments. The verifier checks the pin map and full decoded frame data for the held-out pattern. Transfer batches also compare all ten coded patterns with their predicted frame images.
+
+`vivado/verify_routed_lut6.py predict <open-build-directory> <lut-init-model.json> <new-output-directory>` applies the physical mapping to a normal open build, including its input permutations and shared input nets. Use its `verify` mode with the same arguments and optional `--vivado <replay.bit>` to compare both bitstreams. The routing probe in `openxc7/basys3-routing-probe.v` uses `openxc7/basys3-hardblocks.xdc`. The held-out open builds use nextpnr seeds 7 and 19.
+
+### Flip-flop INIT and slice clock banks
+
+Use `vivado/ff_init_bank.py <vivado-sites.tsv> <new-output-directory> --pilot` in the OpenXC7 Python environment. Omit `--pilot` and use `--batch-size 2038` to split the full slice inventory into four batches. In each batch directory, source its generated `ff_init_bank_sweep.tcl` with the path to `vivado/basys3.xdc`. The driver places every FDRE on its requested BEL and checks that all nine bitstreams use the same placement and routing.
+
+Use `vivado/verify_ff_init_bank.py extract <pilot-batch>` to recover the local signed INIT and clock inversion masks. For each transfer, use `vivado/verify_ff_init_bank.py predict <batch> --model <ff-init-bank-model.json>` before running Vivado and `verify` after it runs. The verifier checks every coded pattern and the held-out combination against full decoded frame differences.
+
+Use `vivado/verify_routed_ff_init.py predict <open-build> <ff-init-bank-model.json> <new-output-directory>` to derive INIT and clock polarity from the packed FDRE cells and their placed BELs. Run `verify` with the same arguments and `--vivado <replay.bit>` to compare both programming files. The timing probe and the routing probes with seeds 7 and 19 each have a model verification result in their build record.
+
+### RAM and DSP probes
+
+Build `ram_probe` and `dsp_probe` from `openxc7/basys3-hardblocks.v` and `openxc7/basys3-hardblocks.xdc` with nextpnr seed 1. Run `vivado/hardblock_probe.tcl` with the same source, constraints, top, primitive and site. The accepted sites are `RAMB36_X0Y5` and `DSP48_X0Y8`.
+
+For RAM initialization, `vivado/ram_init_matrix.py prepare <new-run> <reference.dcp> --site <site>` records a zero pattern, 16 coded patterns, and an independent held-out pattern. In that run directory, pass the checkpoint, `sites.txt`, and `matrix.tsv` to the prepared `ram_init_sweep.tcl` in Vivado. Run `ram_init_matrix.py verify <run> <reference.dcp>` to recover the positions and check the held-out frame image. Run `verify_ram_reference.py <open-run> <vivado-reference-run> <sweep-run>` in the OpenXC7 Python environment to compare both builds' physical INIT assignments.
+
+For a RAM transfer, generate parallel fixtures with `vivado/generate_ram_bank_probe.py <vivado-sites.tsv> <new-output-directory>`. Use each generated source with `vivado/hardblock_probe.tcl`, top `ram_bank_probe`, and `vivado/basys3.xdc`. Prepare each matrix with `--sites <sites.txt>` and its bank checkpoint. Run `verify_ram_bank_transfer.py predict <extraction-run> <transfer-run> <reference.dcp>` before invoking Vivado on the prepared matrix, then use its `verify` mode afterward. Both commands use the OpenXC7 Python environment.
+
+### Fixed-route Vivado replay
+
+Use `vivado/run-fasm-replay.sh <open-run>` for the Basys 3 fixtures. It expects FASM2BELs revision `bafbcd8727e0807d6a620d1cf5dd151111c4a322` under `tools/fasm2bels`, with `vivado/fasm2bels-basys3.patch` applied to that checkout. Install the FASM2BELs dependencies in `tools/fasm2bels-venv`. The local Python 3.13 run used PyCapnp 2.2.4 and FASM 0.0.2.post88 with the installed Project X-Ray source. The first run creates the cached part connection database. The script exports fixed routes and placement from the open FASM, replays them in Vivado, and generates the PUDC_B pull-up control with OpenXC7. [FASM2BELs](https://github.com/chipsalliance/f4pga-xc-fasm2bels)
+
+Run each optional clock control in its own run directory with the resulting `replay.dcp` as its Tcl argument. `vivado/clock_rebuffer_probe.tcl` adds register loads in all six clock regions. `vivado/clock_cmt_probe.tcl` routes a regional clock into the right-hand PLL and records the clock spine topology. Use `python3 vivado/compare_fasm_replay.py <open-run> <replay-run> --clock <rebuffer-run> --cmt <pll-run>` to produce the per-feature TSV and summary. The comparison covers decoded frame data. Its replay and clock controls start from FASM interpreted with the pinned Project X-Ray database. The controlled LUT and flip-flop sweeps provide separate evidence for specific settings.
+
+## Generate the first fixtures
+
+Run the fixture generator from this directory.
+
+```sh
+./vivado/run.sh
+```
+
+The script uses `$HOME/2026.2/Vivado/bin/vivado` by default. Set `VIVADO_BIN` if the same version is installed elsewhere. Each run gets its own directory under `runs/`. Vivado synthesizes, places, and routes a small design once, then writes two fixtures from that routed design. The variant flips one truth-table entry in the LUT. Both fixtures use uncompressed configuration data with the bitstream CRC disabled for offline comparison.
+
+Each fixture includes the `.bit` container, raw `.bin` payload, routed `.dcp`, logic locations (`.ll`), and essential bits (`.ebd`). The run also includes a tile grid export, timing and routing reports, Vivado version and part metadata, and SHA-256 manifests. The script verifies that the payloads differ and the Tcl checks that placement and routing are unchanged between fixtures. The tile grid is an initial inventory for device extraction.
+
+The first local run exported 18,055 tiles. Project X-Ray decoded both bitstreams and found 16 set bits across four configuration frames after the LUT change. The decoded differences are recorded in `frame-bit-diff.tsv` beside the fixtures for that run.
+
+## Verify the Basys 3 LUT sweep
+
+Build the Rust codec in the adjacent `open-xilinx-bitstream-definitions` checkout with `cargo build --offline`. Pass `vivado/run-lut-sweep.sh` the `baseline/routed.dcp` produced by the fixture generator. It reuses that routing for four single-entry LUT mutations and an independent held-out combination. It also generates a CRC-enabled, Vivado-produced board reference whose LED follows the XOR of the first two slide switches.
+
+Run `python3 vivado/verify_lut_sweep.py <sweep-run-directory> <path-to-xc7-bitstream>` on the sweep output. The verifier checks byte-exact round trips and raw payload extraction, reconstructs the held-out payload from the individual mutations, and uses Project X-Ray to assign frame addresses. The validated mapping and predicted raw bitstream are written into the run directory. The definitions repository keeps the small mapping and its provenance.
+
+For a transfer run, use `vivado/predict_lut_transfer.py` to write the expected frame coordinates and masks from an accepted source mapping and Project X-Ray tile geometry. Pass the destination site as the second argument to `vivado/run-lut-sweep.sh`. The driver moves the LUT and reroutes while preserving and checking the effective physical input-pin mapping. Pass the prediction file to `vivado/verify_lut_sweep.py` with `--prediction` to check it and emit the destination tile's coverage ledger.
+
+Run `python3 vivado/verify_lut_init_matrix.py <sweep-run-directory> <accepted-mapping.json> <path-to-xc7-bitstream>` to check the rest of the LUT2 truth tables at a transfer-verified site. The script binds the checkpoint and baseline mutations to the accepted mapping by hash, records predictions for the remaining `INIT` values, and compares whole raw bitstreams after Vivado independently generates them from the same routed checkpoint. The run directory holds the predictions and the verification report.
+
+## Generate a clocked timing reference
+
+Run `./vivado/run-timing-probe.sh` for the Basys 3 register-to-LUT-to-register fixture at 100 MHz. The run includes the routed checkpoint, detailed setup and hold reports, per-path delay and slack in `paths.tsv`, and slow/fast SDF exports for comparison against the same routing in an open timing model.
+
+## Local tools
+
+| Tool | Use |
+| --- | --- |
+| Vivado 2026.2 | Generate reference files and query the device and timing model. |
+| Rust and Cargo 1.85.1 | Develop the standalone packet and frame library. |
+| OpenJDK 21 and RapidWright 2026.2.0-beta | Open Artix-7 device models and work with routed checkpoints. The verified standalone JAR is in `tools/`. |
+| `~/openxc7` | Existing nextpnr-xilinx, Project X-Ray utilities and database, and Artix-7 chip database. Run `source ~/openxc7/env.sh` when using these tools. |
+| Yosys, Z3, openFPGALoader | Existing synthesis, solver and hardware programming tools. |
+
+The existing Project X-Ray checkout is at `c9f02d8576042325425824647ab5555b1bc77833` and its reference database at `a90f27c1caefee5276f47440f4c730b50519a86f`. The nextpnr-xilinx build is `bc9b234`. Use the reference database to score mappings after a blind run. Keep raw run records so each claimed mapping can be traced back to Vivado evidence.
+
+Set `RAPIDWRIGHT_PATH="$PWD/tools/rapidwright-data"` when using the RapidWright JAR from the project directory. The local cache already contains the Artix-7 target device model. Put `$HOME/2026.2/Vivado/bin` on `PATH` when reading checkpoints so RapidWright can call the pinned Vivado build to export readable EDIF when needed. This worked on the first routed fixture. [RapidWright release](https://github.com/Xilinx/RapidWright/releases/tag/v2026.2.0-beta)
+
+Vivado warns that Debian 13 is outside its supported host OS list. The local installation has an active license for synthesis on the selected part.
+
+## Hardware
+
+Vivado can implement the exact FPGA part, generate programming files, and export timing reports with no board attached. Those files are enough to begin parsing, software round-trip tests, and controlled bitstream comparisons. Physical hardware is needed to program and read back a device, exercise I/O under real conditions, and measure silicon timing. One Basys 3 is sufficient for the first physical check on this exact part. See [AMD’s programming and debugging guide](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging) and [Digilent’s board pin definitions](https://github.com/Digilent/vivado-boards/blob/master/new/board_files/basys3/C.0/part0_pins.xml).

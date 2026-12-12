@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Inventory the enabled features and frame assignments of an openXC7 build."""
+
+import argparse
+from collections import Counter, defaultdict
+import csv
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+import fasm
+from prjxray.db import Database
+
+
+def enabled_features(lines):
+    for line in lines:
+        if line.set_feature:
+            for item in fasm.canonical_features(line.set_feature):
+                yield item.feature, item.start or 0
+
+
+def inventory(run, database, part):
+    explicit = set(enabled_features(fasm.parse_fasm_filename(str(run / "design.fasm"))))
+    required = set(enabled_features(fasm.parse_fasm_string(
+        "\n".join(sorted(database.get_required_fasm_features(part)))
+    )))
+    grid = database.grid()
+    rows = []
+    assignments = {}
+    conflicts = set()
+    counts = Counter()
+    by_tile = defaultdict(Counter)
+    for feature, index in sorted(explicit | required):
+        tile, name = feature.split(".", 1)
+        origins = ",".join(origin for origin, entries in (
+            ("nextpnr", explicit), ("part-required", required)
+        ) if (feature, index) in entries)
+        tile_type = "unknown"
+        coordinates = []
+        try:
+            info = grid.gridinfo_at_tilename(tile)
+            tile_type = info.tile_type
+            records = grid.get_tile_segbits_at_tilename(tile).feature_to_bits(
+                info.bits, f"{tile_type}.{name}", index
+            )
+            coordinates = [(bit.word_column, bit.word_bit // 32, bit.word_bit % 32, bit.isset)
+                           for _, bit in records]
+        except KeyError:
+            status = "missing_mapping"
+        else:
+            status = "bit_mapping" if coordinates else "no_direct_bits"
+            for frame, word, bit, value in coordinates:
+                position = (frame, word, bit)
+                if position in assignments and assignments[position] != value:
+                    conflicts.add(position)
+                assignments[position] = value
+
+        counts[status] += 1
+        by_tile[tile_type][status] += 1
+        rows.append((feature, index, origins, tile_type, status, ";".join(
+            f"{frame:08x}_{word:03d}_{bit:02d}={int(value)}"
+            for frame, word, bit, value in sorted(coordinates)
+        )))
+    with (run / "feature-ledger.tsv").open("w", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(("feature", "index", "origin", "tile_type", "xray_status", "frame_bits"))
+        writer.writerows(rows)
+
+    stats = {
+        "nextpnr_enabled_feature_instances": len(explicit),
+        "part_required_feature_instances": len(required),
+        "unique_feature_instances": len(rows),
+        "bit_mapping": counts["bit_mapping"],
+        "no_direct_bits": counts["no_direct_bits"],
+        "missing_mapping": counts["missing_mapping"],
+        "assignment_conflicts": len(conflicts),
+        "by_tile_type": dict(sorted(by_tile.items())),
+    }
+    return stats, assignments
+
+
+def audit_frames(path, assignments):
+    seen_frames = set()
+    observed = set()
+    for line in path.read_text().splitlines():
+        frame, words = line.split(maxsplit=1)
+        address = int(frame, 16)
+        if address in seen_frames:
+            raise ValueError(f"Duplicate assembled frame {frame}")
+        seen_frames.add(address)
+        values = [int(value, 16) for value in words.split(",")]
+        if len(values) != 101:
+            raise ValueError(f"Expected 101 words in assembled Series-7 frame {frame}")
+        for word, value in enumerate(values):
+            while value:
+                lowest_bit = value & -value
+                observed.add((address, word, lowest_bit.bit_length() - 1))
+                value ^= lowest_bit
+    predicted = {position for position, value in assignments.items() if value}
+    return {
+        "assembled_frame_count": len(seen_frames),
+        "observed_set_bits": len(observed),
+        "set_bits_without_direct_attribution": len(observed - predicted),
+        "expected_set_bits_missing": len(predicted - observed),
+        "assigned_bits_in_missing_frames": sum(frame not in seen_frames for frame, _, _ in assignments),
+        "scope": "Frame data before bitstream headers and integrity fields",
+    }
+
+
+def routed_luts(run):
+    if not (run / "routed.json").is_file():
+        return []
+    modules = json.loads((run / "routed.json").read_text())["modules"]
+    lut_cells = []
+    for module in modules.values():
+        for name, cell in sorted(module["cells"].items()):
+            if cell["type"] != "SLICE_LUTX":
+                continue
+            attrs = cell["attributes"]
+            pins = {logical: port.removeprefix("X_ORIG_PORT_")
+                    for port, logical in sorted(attrs.items())
+                    if port.startswith("X_ORIG_PORT_") and logical.startswith("I")}
+            lut_cells.append({
+                "cell": name,
+                "bel": attrs.get("NEXTPNR_BEL"),
+                "primitive": attrs.get("X_ORIG_TYPE"),
+                "init": cell["parameters"].get("INIT"),
+                "physical_input_pins": dict(sorted(pins.items())),
+            })
+    return lut_cells
+
+
+def check_bitstream(codec, bitstream):
+    with TemporaryDirectory(prefix="xc7-ledger-") as directory:
+        output = Path(directory) / "roundtrip.bit"
+        subprocess.run([codec, "roundtrip", bitstream, output], check=True)
+        if output.read_bytes() != bitstream.read_bytes():
+            raise ValueError("Rust bitstream round trip did not preserve the build output")
+    return "byte-exact-round-trip"
+
+
+def manifest(path):
+    if not path.is_file():
+        return {}
+    return {
+        Path(filename).name: digest
+        for digest, filename in (line.split(maxsplit=1) for line in path.read_text().splitlines())
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run", type=Path)
+    parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
+    parser.add_argument("--codec", type=Path)
+    args = parser.parse_args()
+    run = args.run.resolve(strict=True)
+    metadata = dict(line.split("\t", 1) for line in (run / "build.tsv").read_text().splitlines())
+    database = Database(str(args.openxc7 / "share/prjxray-db/artix7"), metadata["part"])
+    stats, assignments = inventory(run, database, metadata["part"])
+    bitstream = run / "design.bit"
+    frames = run / "design.frames"
+    assembled = bitstream.is_file() and bitstream.stat().st_size > 0
+    report = {
+        "build": metadata,
+        "status": {
+            "openxc7_assembly": "bitstream-generated" if assembled else "incomplete",
+            "project_encoder": "pending",
+            "hardware": "pending",
+        },
+        "inputs_sha256": manifest(run / "inputs.sha256"),
+        "artifacts_sha256": manifest(run / "artifacts.sha256"),
+        "features": stats,
+        "frame_audit": audit_frames(frames, assignments) if assembled else None,
+        "routed_luts": routed_luts(run),
+        "nextpnr_fmax_mhz": json.loads((run / "timing.json").read_text()).get("fmax", {})
+        if (run / "timing.json").is_file() else {},
+    }
+    if args.codec and assembled:
+        report["status"]["project_codec"] = check_bitstream(args.codec.resolve(strict=True), bitstream)
+    (run / "build-ledger.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    print(f"Inventoried {stats['unique_feature_instances']} enabled feature instances.")
+    print(f"Project X-Ray provided {stats['bit_mapping']} direct mappings and "
+          f"{stats['no_direct_bits']} no-direct-bit entries. Missing: {stats['missing_mapping']}.")
+
+
+if __name__ == "__main__":
+    main()

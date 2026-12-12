@@ -1,0 +1,519 @@
+{
+  "artifacts_sha256": {
+    "build.tsv": "bd991b9d83e2b73132ed6b432ca156ebc4f6d2429f8e4268c74955a2f9e11545",
+    "design.bit": "3d0b3e7af7f63a3ae8a33443bfa178b641ee7c06bbeba1e760ecf4b9ad9811fc",
+    "design.fasm": "137a4f482884ca106fcb715131bc363f95bd3bd71c32c90801fcc9bea9bac075",
+    "design.frames": "3fca6ba096f6890799f33367887c972614fa7c25b15333c93235bbd2c1c0e8d0",
+    "routed.json": "1a1b8f72e6f6cd50b5eab6584f0e3a3e95e412c7e8fd762dcce6a031d4e92763",
+    "synthesized.json": "2852531561225b9e6c57322efe072112868ba03d38b11aef9917b444317cba34",
+    "timing.json": "5941aa8453ccf72fab94abb5e681877e8ecbadd033687e488624f708eb52dad3"
+  },
+  "build": {
+    "nextpnr": "\"nextpnr-xilinx\" -- Next Generation Place and Route (Version bc9b234)",
+    "part": "xc7a35tcpg236-1",
+    "prjxray": "c9f02d8576042325425824647ab5555b1bc77833",
+    "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+    "seed": "1",
+    "top": "ram_probe",
+    "vivado_on_path": "false",
+    "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+  },
+  "controlled_hardblock_evidence": {
+    "definitions_record": "devices/xc7a35tcpg236-1/basys3-ram-init-x0y5.json",
+    "record_sha256": "ef7e70b5b8904ba0f4ff8512f74e5897b6be90c98eeb1e8315fac11d56fb2a08",
+    "scope": "All INIT and INITP bits at the routed RAMB36E1 site"
+  },
+  "features": {
+    "assignment_conflicts": 0,
+    "bit_mapping": 20434,
+    "by_tile_type": {
+      "BRAM_INT_INTERFACE_L": {
+        "no_direct_bits": 36
+      },
+      "BRAM_L": {
+        "bit_mapping": 18665,
+        "no_direct_bits": 276
+      },
+      "CLBLL_L": {
+        "bit_mapping": 556,
+        "no_direct_bits": 88
+      },
+      "CLBLM_R": {
+        "bit_mapping": 466,
+        "no_direct_bits": 108
+      },
+      "CLK_BUFG_BOT_R": {
+        "bit_mapping": 36,
+        "no_direct_bits": 6
+      },
+      "CLK_BUFG_REBUF": {
+        "bit_mapping": 13
+      },
+      "CLK_HROW_BOT_R": {
+        "bit_mapping": 6,
+        "no_direct_bits": 3
+      },
+      "HCLK_CMT": {
+        "bit_mapping": 1
+      },
+      "HCLK_CMT_L": {
+        "bit_mapping": 4
+      },
+      "HCLK_R": {
+        "bit_mapping": 8
+      },
+      "INT_L": {
+        "bit_mapping": 405,
+        "no_direct_bits": 58
+      },
+      "INT_R": {
+        "bit_mapping": 226,
+        "no_direct_bits": 54
+      },
+      "IO_INT_INTERFACE_L": {
+        "no_direct_bits": 2
+      },
+      "LIOB33": {
+        "bit_mapping": 18
+      },
+      "LIOI3": {
+        "bit_mapping": 13,
+        "no_direct_bits": 8
+      },
+      "LIOI3_TBYTESRC": {
+        "bit_mapping": 9,
+        "no_direct_bits": 6
+      },
+      "RIOB33": {
+        "bit_mapping": 3
+      },
+      "RIOI3": {
+        "bit_mapping": 5,
+        "no_direct_bits": 3
+      }
+    },
+    "missing_mapping": 0,
+    "nextpnr_enabled_feature_instances": 21082,
+    "no_direct_bits": 648,
+    "part_required_feature_instances": 0,
+    "unique_feature_instances": 21082
+  },
+  "frame_audit": {
+    "assembled_frame_count": 4974,
+    "assigned_bits_in_missing_frames": 0,
+    "expected_set_bits_missing": 0,
+    "observed_set_bits": 21270,
+    "scope": "Frame data before bitstream headers and integrity fields",
+    "set_bits_without_direct_attribution": 0
+  },
+  "inputs_sha256": {
+    "constraints.xdc": "904baba78ea0be5ed47822cfb63ea74bdab31edd9aadcf034925a22ce47a99ef",
+    "part.yaml": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+    "source.v": "607c7dda73fc23bab32b1c9ba1bfb46922f2ebaed37935811fbb9544190759a4",
+    "xc7a35tcpg236-1.bin": "ca3a95cd1061bc49c9c789417362191d6c9a4bbb660634e3672f7c82ab45e937"
+  },
+  "next_gap": {
+    "fixed_route_replay": "FASM2BELs fails while reconstructing RAMB36 register-clock sinks.",
+    "scope": "Configuration and fixed routes outside the verified INIT and INITP data planes."
+  },
+  "nextpnr_fmax_mhz": {
+    "(internal) techmap6281\\storage.0.0.CLKARDCLK": {
+      "achieved": 456.83,
+      "constraint": 100.0
+    }
+  },
+  "project_assembly": {
+    "bytes": 2192012,
+    "feature_ledger_sha256": "04d9f72aed534df73da73ffa46ac01fa2f7319f9039e8c9ea05c472177f57b11",
+    "mapping_source": "Project X-Ray coordinates from the feature ledger",
+    "matches_openxc7_payload": true,
+    "part_layout_sha256": "7e953b7bd75321afca03966923b47941f5a96ebf62406b0ebe473d51f18a484e",
+    "payload_sha256": "8c7b5854f627a68a43513bb0e41184c56b549384f9af274f3d8c487f2df96836",
+    "profile": "Basys 3 full uncompressed CRC-off OpenXC7 profile"
+  },
+  "routed_luts": [
+    {
+      "bel": "SLICE_X0Y25/C5LUT",
+      "cell": "$PACKER_GND_NET$LUT$12",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A3"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y25/D5LUT",
+      "cell": "$PACKER_GND_NET$LUT$16",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y26/A5LUT",
+      "cell": "$PACKER_GND_NET$LUT$20",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A1"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y26/B5LUT",
+      "cell": "$PACKER_GND_NET$LUT$24",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A1"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y26/C5LUT",
+      "cell": "$PACKER_GND_NET$LUT$28",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A3"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y26/D5LUT",
+      "cell": "$PACKER_GND_NET$LUT$32",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y27/A5LUT",
+      "cell": "$PACKER_GND_NET$LUT$36",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A1"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y27/B5LUT",
+      "cell": "$PACKER_GND_NET$LUT$40",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A1"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y27/C6LUT",
+      "cell": "$PACKER_GND_NET$LUT$42",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y27/C5LUT",
+      "cell": "$PACKER_GND_NET$LUT$44",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y27/D6LUT",
+      "cell": "$PACKER_GND_NET$LUT$46",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y27/D5LUT",
+      "cell": "$PACKER_GND_NET$LUT$48",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y25/B5LUT",
+      "cell": "$PACKER_GND_NET$LUT$8",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A1"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y25/A5LUT",
+      "cell": "$PACKER_VCC_NET$LUT$4",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A1"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y22/A6LUT",
+      "cell": "$abc$6279$lut$0\\data[35:0]",
+      "init": "10010110",
+      "physical_input_pins": {
+        "I0": "A1",
+        "I1": "A4",
+        "I2": "A5"
+      },
+      "primitive": "LUT3"
+    },
+    {
+      "bel": "SLICE_X2Y25/D6LUT",
+      "cell": "$abc$6279$lut$aiger6278$241",
+      "init": "0110",
+      "physical_input_pins": {
+        "I0": "A1",
+        "I1": "A4"
+      },
+      "primitive": "LUT2"
+    },
+    {
+      "bel": "SLICE_X2Y25/B6LUT",
+      "cell": "$abc$6279$lut$aiger6278$247",
+      "init": "01101001",
+      "physical_input_pins": {
+        "I0": "A4",
+        "I1": "A1",
+        "I2": "A5"
+      },
+      "primitive": "LUT3"
+    },
+    {
+      "bel": "SLICE_X6Y25/A6LUT",
+      "cell": "$abc$6279$lut$aiger6278$265",
+      "init": "0110",
+      "physical_input_pins": {
+        "I0": "A2",
+        "I1": "A1"
+      },
+      "primitive": "LUT2"
+    },
+    {
+      "bel": "SLICE_X7Y25/D6LUT",
+      "cell": "$abc$6279$lut$aiger6278$271",
+      "init": "01101001",
+      "physical_input_pins": {
+        "I0": "A1",
+        "I1": "A5",
+        "I2": "A3"
+      },
+      "primitive": "LUT3"
+    },
+    {
+      "bel": "SLICE_X3Y25/A6LUT",
+      "cell": "$abc$6279$lut$aiger6278$289",
+      "init": "0110",
+      "physical_input_pins": {
+        "I0": "A4",
+        "I1": "A2"
+      },
+      "primitive": "LUT2"
+    },
+    {
+      "bel": "SLICE_X2Y25/A6LUT",
+      "cell": "$abc$6279$lut$aiger6278$295",
+      "init": "01101001",
+      "physical_input_pins": {
+        "I0": "A2",
+        "I1": "A1",
+        "I2": "A5"
+      },
+      "primitive": "LUT3"
+    },
+    {
+      "bel": "SLICE_X7Y25/C6LUT",
+      "cell": "$abc$6279$lut$aiger6278$313",
+      "init": "0110",
+      "physical_input_pins": {
+        "I0": "A5",
+        "I1": "A2"
+      },
+      "primitive": "LUT2"
+    },
+    {
+      "bel": "SLICE_X6Y25/B6LUT",
+      "cell": "$abc$6279$lut$aiger6278$319",
+      "init": "01101001",
+      "physical_input_pins": {
+        "I0": "A1",
+        "I1": "A4",
+        "I2": "A3"
+      },
+      "primitive": "LUT3"
+    },
+    {
+      "bel": "SLICE_X3Y25/B6LUT",
+      "cell": "$abc$6279$lut$iopadmap$led[0]",
+      "init": "1001011001101001011010011001011001101001100101101001011001101001",
+      "physical_input_pins": {
+        "I0": "A1",
+        "I1": "A3",
+        "I2": "A4",
+        "I3": "A5",
+        "I4": "A2",
+        "I5": "A6"
+      },
+      "primitive": "LUT6"
+    },
+    {
+      "bel": "SLICE_X7Y25/A6LUT",
+      "cell": "$abc$6279$lut$iopadmap$led[1]",
+      "init": "1001011001101001011010011001011001101001100101101001011001101001",
+      "physical_input_pins": {
+        "I0": "A4",
+        "I1": "A2",
+        "I2": "A1",
+        "I3": "A5",
+        "I4": "A3",
+        "I5": "A6"
+      },
+      "primitive": "LUT6"
+    },
+    {
+      "bel": "SLICE_X2Y25/C6LUT",
+      "cell": "$abc$6279$lut$iopadmap$led[2]",
+      "init": "1001011001101001011010011001011001101001100101101001011001101001",
+      "physical_input_pins": {
+        "I0": "A2",
+        "I1": "A4",
+        "I2": "A5",
+        "I3": "A3",
+        "I4": "A1",
+        "I5": "A6"
+      },
+      "primitive": "LUT6"
+    },
+    {
+      "bel": "SLICE_X6Y25/D6LUT",
+      "cell": "$abc$6279$lut$iopadmap$led[3]",
+      "init": "1001011001101001011010011001011001101001100101101001011001101001",
+      "physical_input_pins": {
+        "I0": "A4",
+        "I1": "A1",
+        "I2": "A3",
+        "I3": "A5",
+        "I4": "A2",
+        "I5": "A6"
+      },
+      "primitive": "LUT6"
+    },
+    {
+      "bel": "SLICE_X1Y26/A6LUT",
+      "cell": "$abc$6279$lut$not$aiger6278$2",
+      "init": "01",
+      "physical_input_pins": {
+        "I0": "A3"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y25/A6LUT",
+      "cell": "$auto$alumacc.cc:495:replace_alu$4407.Y[0]$LUT$2",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A3"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y25/B6LUT",
+      "cell": "address[1]$LUT$6",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y25/C6LUT",
+      "cell": "address[2]$LUT$10",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y25/D6LUT",
+      "cell": "address[3]$LUT$14",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A3"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y26/A6LUT",
+      "cell": "address[4]$LUT$18",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A3"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y26/B6LUT",
+      "cell": "address[5]$LUT$22",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y26/C6LUT",
+      "cell": "address[6]$LUT$26",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y26/D6LUT",
+      "cell": "address[7]$LUT$30",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A3"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y27/A6LUT",
+      "cell": "address[8]$LUT$34",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A3"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X0Y27/B6LUT",
+      "cell": "address[9]$LUT$38",
+      "init": "00000000000000000000000000000010",
+      "physical_input_pins": {
+        "I0": "A2"
+      },
+      "primitive": "LUT1"
+    }
+  ],
+  "status": {
+    "hardware": "pending",
+    "openxc7_assembly": "bitstream-generated",
+    "project_codec": "byte-exact-round-trip",
+    "project_encoder": "byte-exact-raw-assembly-from-resolved-ledger",
+    "vivado_frame_accounting": "partial"
+  }
+}

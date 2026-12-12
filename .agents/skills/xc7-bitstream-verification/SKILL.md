@@ -1,0 +1,32 @@
+---
+name: xc7-bitstream-verification
+description: Run and review Xilinx 7-series bitstream extraction experiments, evaluate mapping coverage, verify bitstream predictions, and assess timing and release gates for the Basys 3 project.
+---
+
+# Verify 7-series bitstream experiments
+
+Use the Basys 3 part `xc7a35tcpg236-1` and the installed Vivado 2026.2 SW build 6713330 for the current milestone. Record any change in part, speed grade, tool build, or experiment scope before comparing results.
+
+## Design the experiment
+
+- Enumerate the relevant legal feature settings and interactions. Record the finite set being measured, including exclusions and the reason for each exclusion. Use positive and negative controls where they distinguish competing explanations.
+- Fix placement, effective physical pin mapping, routing, and bitstream options when changing a configuration feature. Record those controls from Vivado. When testing transfer, state which of those dimensions changes and keep the others comparable.
+- Derive rules from the designated extraction runs. Record transfer predictions before checking their results. Use independent settings, placements, or designs for verification. A Project X-Ray lookup used to translate frame addresses or select a test is a dependency of that result. Refer to it as a blind comparison only when the predicted behavior was derived independently.
+- Use `vivado/run.sh` and `vivado/run-lut-sweep.sh` for the LUT probe, then `vivado/verify_lut_sweep.py` to verify byte-exact round trips and the held-out combination. For other feature families, adapt the same controlled comparison.
+
+## Account for bits and measure coverage
+
+- Track frame address, word, and bit. Mark each position as mapped, verified format overhead, changed but unexplained, or unobserved. Use compact ranges and sparse masks where appropriate. Apply an overhead mask only with documented or experimentally verified justification. Keep unobserved positions distinct from proven constants and reserved fields.
+- Test transfer at another independent placement or design before extending a mapping claim. Preserve per-instance scope for evidence that applies to a single site or input-pin assignment. Log unresolved ambiguity when features cannot yet be varied independently.
+- Report verified legal values out of declared legal values, unexplained observed changes, held-out matches out of attempts, and Vivado runtime. State the denominator and coordinate scope. Use these counts to decide where the next run can add evidence.
+- Use `openxc7/run-build.sh` and `openxc7/build-ledger.py` to identify features in actual open builds. Prioritize missing or unverified features that recur in the target designs. Project X-Ray attribution, independent checks of our mappings, whole bitstream generation by our encoder, and hardware verification each require their own evidence.
+- Use `openxc7/inventory-device.py` to measure device-wide coverage against the part's frame addresses. Record upstream candidate mappings, open-build observations, Vivado cross-checks, controlled coverage, and exclusions as distinct evidence. Build coverage and known tile geometry alone do not establish the role of untested positions.
+- Use `vivado/audit_essential_bits.py` to prioritize essential positions after the EBC and bitstream frame images agree. Treat an essential flag on a clear bit as a candidate for a controlled experiment and record the scope of the design that flagged it.
+- For timing, run `vivado/run-timing-probe.sh` and compare Vivado and nextpnr on identical routed paths and constraints at the recorded corners. Track setup and hold separately, including median, 95th-percentile and maximum absolute error, and false passes against Vivado. Treat board measurements as a separate verification level.
+
+## Close the batch and record evidence
+
+- Stop the batch when the scoped legal values have evidence and the independent predictions pass with zero unexplained observed changes. If the runs cannot distinguish an ambiguity, record it and change the experiment. Release claims also require exact reconstruction of held-out designs and physical programming, masked readback, and functional checks for the supported board scope.
+- Close the device ledger only after every addressable position has a supported role or an evidenced exclusion, and the declared feature settings and interactions have independent coverage. Keep missing roles and effects unresolved while they lack evidence, even when a build produces zero unexplained differences.
+- Keep reusable generators and validators in the harness repository. Store accepted mapping records and their scope in `open-xilinx-bitstream-definitions`. Include part, site or tile type, effective pins when relevant, tool build, input and artifact hashes, comparison dependencies, and verification level.
+- Keep generated bitstreams, logs, reports, and one-off scripts in ignored `runs/` or `scratch/`. Record enough source and artifact provenance to reproduce the evidence from the two repositories.

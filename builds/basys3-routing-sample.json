@@ -1,0 +1,89 @@
+{
+  "build_feature_ledgers_sha256": [
+    "04d9f72aed534df73da73ffa46ac01fa2f7319f9039e8c9ea05c472177f57b11",
+    "13df62f95b839a5fe6dbe083b40a6cac502561456fe3df3598e71f8cfd469767",
+    "5e9a8da48696796c6f960cb236b58a323758f5058a2749357623b81636c5170e",
+    "be3004debea217af16eab490d70a11e67331d34bd532f48b35532b387793b196",
+    "c23ae7a8f20e8ebabd3633a8b1ae199acfbf1351fa207c6d746b5ee288904145",
+    "d5b83aa43b7d1a7e4421b9a523cf84feb84b0df2880dcf6bcbc10fbbb27c8a5b",
+    "e10e1f1e0eddf2a4c54355473d89c16af517984b843618b3f8ff317cc9a13923"
+  ],
+  "directions": 9512,
+  "meaning_of_no_named_xray_assignment": "The directed PIP name has neither a dedicated segbits entry nor a recorded pseudo-PIP. Some choices may be implicit, use an alternative feature name, or need a mapping.",
+  "part": "xc7a35tcpg236-1",
+  "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+  "replay_evidence": [
+    {
+      "feature_ledger_sha256": "be3004debea217af16eab490d70a11e67331d34bd532f48b35532b387793b196",
+      "replay_feature_evidence_sha256": "24203722b20618c883016786e1b7fa50f0aff383f05b8d4c69da22d02a1b390a"
+    },
+    {
+      "feature_ledger_sha256": "5e9a8da48696796c6f960cb236b58a323758f5058a2749357623b81636c5170e",
+      "replay_feature_evidence_sha256": "7a532e1799a2d2b1b7fe848293d21e363f8f3f1c8a7cd276cad8021f1cdaef21"
+    },
+    {
+      "feature_ledger_sha256": "13df62f95b839a5fe6dbe083b40a6cac502561456fe3df3598e71f8cfd469767",
+      "replay_feature_evidence_sha256": "c03b2069dbbaa5fb22ca2a2ff5b10e6e7b35c4720d887d7085da4d6cfa823df0"
+    },
+    {
+      "feature_ledger_sha256": "d5b83aa43b7d1a7e4421b9a523cf84feb84b0df2880dcf6bcbc10fbbb27c8a5b",
+      "replay_feature_evidence_sha256": "120292957fe06543d67112c7e2f81a35ea8bbd3065c24b6165aa18e404b54e5f"
+    }
+  ],
+  "sampled_template_choices_with_build_evidence": {
+    "HCLK_CMT_L_X106Y26": {
+      "choices_matched_in_fixed_route_replay": 1,
+      "choices_observed_in_builds": 1
+    },
+    "HCLK_R_X12Y26": {
+      "choices_matched_in_fixed_route_replay": 1,
+      "choices_observed_in_builds": 2
+    },
+    "INT_L_X2Y2": {
+      "choices_matched_in_fixed_route_replay": 2201,
+      "choices_observed_in_builds": 2395
+    },
+    "INT_R_X3Y18": {
+      "choices_matched_in_fixed_route_replay": 1742,
+      "choices_observed_in_builds": 2017
+    },
+    "LIOI3_X0Y11": {
+      "choices_observed_in_builds": 8
+    },
+    "RIOI3_X43Y25": {
+      "choices_observed_in_builds": 3
+    }
+  },
+  "scope": "Directed Vivado routing choices in the sampled tile instances",
+  "tiles": {
+    "HCLK_CMT_L_X106Y26": {
+      "no_named_xray_assignment": 340,
+      "xray_bit_mapping": 642
+    },
+    "HCLK_R_X12Y26": {
+      "pseudo_pip_always": 8,
+      "xray_bit_mapping": 192
+    },
+    "INT_L_X2Y2": {
+      "pseudo_pip_always": 44,
+      "pseudo_pip_default": 64,
+      "xray_bit_mapping": 3636
+    },
+    "INT_R_X3Y18": {
+      "pseudo_pip_always": 44,
+      "pseudo_pip_default": 64,
+      "xray_bit_mapping": 3636
+    },
+    "LIOI3_X0Y11": {
+      "no_named_xray_assignment": 112,
+      "pseudo_pip_always": 163,
+      "xray_bit_mapping": 146
+    },
+    "RIOI3_X43Y25": {
+      "no_named_xray_assignment": 114,
+      "pseudo_pip_always": 163,
+      "xray_bit_mapping": 144
+    }
+  },
+  "vivado_pip_inventory_sha256": "772c228f44d1a254477ae417c8ac873b364b90b689ab8f4b67e6a83288a0b774"
+}

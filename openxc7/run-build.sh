@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 4 || ! $3 =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ || ! $4 =~ ^[0-9]+$ ]]; then
+    printf 'Usage: %s <Verilog file> <XDC file> <top module> <nextpnr seed>\n' "$0" >&2
+    exit 2
+fi
+rtl=$(realpath -e -- "$1")
+constraints=$(realpath -e -- "$2")
+top=$3
+seed=$4
+project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+toolchain=$(realpath -e -- "${OPENXC7:-$HOME/openxc7}")
+export PATH="$toolchain/bin:/usr/bin:/bin"
+
+part=xc7a35tcpg236-1
+chipdb="$toolchain/share/nextpnr/xilinx-chipdb/$part.bin"
+database="$toolchain/share/prjxray-db/artix7"
+part_file="$database/$part/part.yaml"
+mkdir -p -- "$project_dir/runs"
+run_dir=$(mktemp -d -- "$project_dir/runs/open-$top.XXXXXXXX")
+printf 'Writing open build artifacts to %s\n' "$run_dir"
+cd -- "$run_dir"
+
+cp -- "$rtl" source.v
+cp -- "$constraints" constraints.xdc
+
+vivado_on_path=false
+if command -v vivado >/dev/null; then
+    vivado_on_path=true
+fi
+{
+    printf 'part\t%s\ntop\t%s\nseed\t%s\n' "$part" "$top" "$seed"
+    printf 'vivado_on_path\t%s\n' "$vivado_on_path"
+    printf 'yosys\t%s\n' "$(yosys -V)"
+    printf 'nextpnr\t%s\n' "$(nextpnr-xilinx --version 2>&1)"
+    printf 'prjxray\t%s\n' "$(git -C "$toolchain/src/prjxray" rev-parse HEAD)"
+    printf 'prjxray_db\t%s\n' "$(git -C "$database" rev-parse HEAD)"
+} > build.tsv
+sha256sum -- source.v constraints.xdc "$chipdb" "$part_file" > inputs.sha256
+
+trap 'printf "Open build failed in %s. See %s\n" "$stage" "$run_dir" >&2' ERR
+stage=synthesis
+yosys -p "synth_xilinx -flatten -abc9 -arch xc7 -top $top; write_json synthesized.json" source.v > yosys.log 2>&1
+stage=place-and-route
+nextpnr-xilinx --chipdb "$chipdb" --xdc constraints.xdc --json synthesized.json \
+    --seed "$seed" --write routed.json --report timing.json --fasm design.fasm > nextpnr.log 2>&1
+stage=frame-assembly
+fasm2frames --part "$part" --db-root "$database" design.fasm > design.frames 2> fasm2frames.log
+stage=bitstream-generation
+xc7frames2bit --part_file "$part_file" --part_name "$part" --frm_file design.frames \
+    --output_file design.bit > xc7frames2bit.log 2>&1
+stage=artifact-check
+test -s design.bit
+sha256sum -- build.tsv synthesized.json routed.json timing.json design.fasm design.frames design.bit > artifacts.sha256
+printf 'Open build complete in %s\n' "$run_dir"

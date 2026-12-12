@@ -1,0 +1,25 @@
+{
+  "bitstream_sha256": "7f046cd9110b59aeeb014597b36b7c11df236fc312334c55f3c29069007cdaf3",
+  "cleared_essential_data_without_named_or_controlled_role": 157,
+  "data_positions_marked_essential": 681,
+  "device_position_ledger_sha256": "375dec08a384774f768e0faa3a71d03988753f93a36c68a8c70df1d496b68d97",
+  "ebc_frame_groups": 4537,
+  "ebc_sha256": "9b90c82de2ac1c29776468594f271cc42c6af850f5e9309862335e7b58fbffdf",
+  "ebd_sha256": "4b637566c2f4cc91caeaa29897e40e8344eddc0c41211d55cfb91386a8b61b50",
+  "ecc_positions_marked_essential": 0,
+  "essential_data_without_named_or_controlled_role": 157,
+  "essential_data_without_named_xray_assignment": 157,
+  "essential_positions_outside_verified_frame_order": 0,
+  "frame_decoder_part_yaml_sha256": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+  "matched_clb_io_clk_frames": 4384,
+  "part": "xc7a35tcpg236-1",
+  "pending_roles_by_covering_tile_types": {
+    "HCLK_CMT_L,INT_L": 1,
+    "INT_L,LIOB33,LIOI3": 10,
+    "LIOB33,LIOI3": 99,
+    "LIOB33,LIOI3_TBYTESRC": 16,
+    "RIOB33,RIOI3": 31
+  },
+  "scope": "Vivado essential-bit mask for this design, checked against the EBC and raw frame data",
+  "unmapped_masks_sha256": "f70f368dcabfde28ced2d375c0706ddd4e57067fae87cb6d4dacad75ac8ac298"
+}
