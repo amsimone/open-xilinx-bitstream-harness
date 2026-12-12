@@ -1,0 +1,105 @@
+--- a/xilinx/pack_dram.cc
++++ b/xilinx/pack_dram.cc
+@@ -504,11 +504,33 @@
+                 z--;
+                 packed_cells.insert(ci->name);
+             }
++        } else if (cs.memtype == ctx->id("RAM32X1S")) {
++            int z = height - 1;
++            CellInfo *base = nullptr;
++            for (CellInfo *ci : group.second) {
++                if (z < 0) {
++                    z = height - 1;
++                    base = nullptr;
++                }
++                const auto init = get_or_default(ci->params, ctx->id("INIT"), Property(0, 32));
++                NetInfo *out = get_net_or_empty(ci, ctx->id("O"));
++                disconnect_port(ctx, ci, ctx->id("O"));
++                CellInfo *ram = create_dram32_lut(ci->name.str(ctx) + "/SP", base, cs, cs.wa,
++                                                  get_net_or_empty(ci, ctx->id("D")), out, false, z);
++                if (base == nullptr)
++                    base = ram;
++                ram->params[ctx->id("INIT")] = init;
++                // The O6 output reads the upper half of a SMALL RAM LUT.
++                ram->ports[id_A6].name = id_A6;
++                ram->ports[id_A6].type = PORT_IN;
++                connect_port(ctx, ctx->nets[ctx->id("$PACKER_VCC_NET")].get(), ram, id_A6);
++                z--;
++                packed_cells.insert(ci->name);
++            }
+         } else if (cs.memtype == ctx->id("RAMS32")
+                 || cs.memtype == ctx->id("RAMD32")
+                 || cs.memtype == ctx->id("RAMS64E")
+-                || cs.memtype == ctx->id("RAMD64E")
+-                || cs.memtype == ctx->id("RAM32X1S")) {
++                || cs.memtype == ctx->id("RAMD64E")) {
+             log_error("Cannot pack unsupported primitive: %s\n", cs.memtype.c_str(ctx));
+         }
+     }
+--- a/xilinx/arch_place.cc
++++ b/xilinx/arch_place.cc
+@@ -60,6 +60,11 @@
+     bool small_memory = false;
+     if (lts.cells[(7 << 4) | BEL_5LUT] != nullptr && lts.cells[(7 << 4) | BEL_5LUT]->lutInfo.is_memory)
+         small_memory = true;
++    // A single-port RAM32 placed at O6 also selects SMALL mode.
++    if (const auto *top_lut = lts.cells[(7 << 4) | BEL_6LUT]) {
++        const auto type = str_or_default(top_lut->attrs, id("X_ORIG_TYPE"));
++        small_memory |= top_lut->lutInfo.is_memory && (type == "RAMD32" || type == "RAMS32");
++    }
+     // Check eight-tiles (mostly LUT-related validity)
+     for (int i = 0; i < 8; i++) {
+         if (lts.eights[i].dirty) {
+@@ -510,6 +515,11 @@
+     bool small_memory = false;
+     if (lts.cells[(3 << 4) | BEL_5LUT] != nullptr && lts.cells[(3 << 4) | BEL_5LUT]->lutInfo.is_memory)
+         small_memory = true;
++    // A single-port RAM32 placed at O6 also selects SMALL mode.
++    if (const auto *top_lut = lts.cells[(3 << 4) | BEL_6LUT]) {
++        const auto type = str_or_default(top_lut->attrs, id("X_ORIG_TYPE"));
++        small_memory |= top_lut->lutInfo.is_memory && (type == "RAMD32" || type == "RAMS32");
++    }
+     NetInfo *wclk = nullptr;
+     // Check eight-tiles (mostly LUT-related validity)
+     for (int i = 0; i < 8; i++) {
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -584,6 +584,8 @@
+             CellInfo *lut = (i == 1) ? lut5 : lut6;
+             if (lut == nullptr)
+                 continue;
++            const std::string orig_type = str_or_default(lut->attrs, ctx->id("X_ORIG_TYPE"), "");
++            const std::string input_prefix = (orig_type == "RAMD32" || orig_type == "RAMD64E") ? "RADR" : "I";
+             auto lut_inputs = get_inputs(lut);
+             std::unordered_map<int, std::vector<std::string>> phys_to_log;
+             std::unordered_map<std::string, int> log_to_bit;
+@@ -603,12 +605,12 @@
+                 // then yielded the token "I1I3", which is not the name of any
+                 // logical input.
+                 for (size_t p = 0; p < orig.size(); p++) {
+-                    if (orig[p] != 'I')
++                    if (orig.compare(p, input_prefix.size(), input_prefix) != 0)
+                         continue;
+-                    size_t q = p + 1;
++                    size_t q = p + input_prefix.size();
+                     while (q < orig.size() && orig[q] >= '0' && orig[q] <= '9')
+                         q++;
+-                    if (q > p + 1)
++                    if (q > p + input_prefix.size())
+                         phys_to_log[j].push_back(orig.substr(p, q - p));
+                     p = q - 1;
+                 }
+@@ -619,7 +621,12 @@
+                 lbound = (i == 1) ? 0 : 32;
+                 ubound = (i == 1) ? 32 : 64;
+             }
+-            std::string orig_type = str_or_default(lut->attrs, ctx->id("X_ORIG_TYPE"), "");
++            // A SMALL RAM uses the half selected by its actual output BEL,
++            // even when the other half is unused.
++            if (orig_type == "RAMD32") {
++                lbound = (i == 1) ? 0 : 32;
++                ubound = (i == 1) ? 32 : 64;
++            }
+             if (orig_type == "SRL16E" || orig_type == "SRLC32E") {
+                 // pack_srls() keeps the shift register's own (16- or 32-bit)
+                 // INIT on the SLICE_LUTX cell it creates, but this cell has

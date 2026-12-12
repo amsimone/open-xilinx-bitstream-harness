@@ -256,5 +256,13 @@
     "scope": "Positions from this essential audit verified by fixed-route PCI33_3 versus LVCMOS33 sweeps"
   },
   "scope": "Vivado essential-bit mask for this design, checked against the EBC and raw frame data",
+  "slicem_storage_scan": {
+    "device_position_ledger_sha256": "54f723debf8abd4815d302765762324382143d34647383385d778688ad72ddf9",
+    "distinct_streams_decoded": 38,
+    "positions": [],
+    "positions_seen_set": 0,
+    "priority_positions": 218,
+    "stream_manifest_sha256": "37f9ad1701de8dc6a526f25152214a7880e15e9156c9efb217e19ad773ebada5"
+  },
   "unmapped_masks_sha256": "1cdadfa43b2d06988da80ff1b7fed0a36857fb562ee27c842d7a01ae5661202f"
 }
