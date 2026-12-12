@@ -1,8 +1,11 @@
-# Exercise BUFHCLK0 as a PLL input in the right-hand bottom clock region.
-if {$argc != 1} {
-    error "Expected the Vivado replay DCP"
+# Exercise BUFHCLK0 as a PLL input in either right-hand clock region with a PLL.
+if {$argc ni {1 2}} {
+    error "Expected a Vivado replay DCP and an optional right-hand clock region index"
 }
-open_checkpoint [lindex $argv 0]
+lassign $argv checkpoint target_region
+if {$target_region eq {}} {set target_region 0}
+if {$target_region ni {0 1}} {error "Expected clock region index 0 or 1"}
+open_checkpoint $checkpoint
 set spine [open clock-spine.tsv w]
 puts $spine "tile\tclock_region\ttop_node\tbottom_node\ttop_wire_count\tbottom_wire_count"
 foreach tile [lsort -dictionary [get_tiles -filter {TYPE == CLK_BUFG_REBUF}]] {
@@ -28,7 +31,9 @@ connect_net -net $vcc -objects [get_pins {regional_clock/CE regional_pll/CLKINSE
 connect_net -net $gnd -objects [get_pins {regional_pll/PWRDWN regional_pll/RST}]
 connect_net -net pll_input -objects [get_pins {regional_clock/O regional_pll/CLKIN1}]
 connect_net -net pll_feedback -objects [get_pins {regional_pll/CLKFBOUT regional_pll/CLKFBIN}]
-place_cell {regional_clock BUFHCE_X1Y0/BUFHCE regional_pll PLLE2_ADV_X1Y0/PLLE2_ADV}
+set bufh_site "BUFHCE_X1Y[expr {$target_region * 12}]/BUFHCE"
+set pll_site "PLLE2_ADV_X1Y$target_region/PLLE2_ADV"
+place_cell [list regional_clock $bufh_site regional_pll $pll_site]
 
 reset_property IS_ROUTE_FIXED $clock
 reset_property FIXED_ROUTE $clock

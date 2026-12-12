@@ -12,6 +12,9 @@ from pathlib import Path
 from verify_lut_sweep import decode_bits
 
 
+CMT_CLOCK_LOADS = {26: "0040151b_050_25", 78: "0000151b_050_25"}
+
+
 def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
@@ -64,7 +67,8 @@ def main():
     parser.add_argument("build", type=Path)
     parser.add_argument("replay", type=Path)
     parser.add_argument("--clock", type=Path)
-    parser.add_argument("--cmt", type=Path)
+    parser.add_argument("--cmt", type=Path, action="append", default=[],
+                        help="PLL load control directory, repeat for additional clock regions")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     build, replay = args.build, args.replay
@@ -94,17 +98,30 @@ def main():
 
     cmt_matched = set()
     terminal = set()
-    if args.cmt:
-        route_counts(args.cmt / "route-status.rpt")
-        pips = (args.cmt / "clock-pips.txt").read_text().splitlines()
-        expected_pip = "HCLK_CMT_L_X106Y26/HCLK_CMT_L.HCLK_CMT_CK_BUFHCLK0->>HCLK_CMT_MUX_PLLE2_CLKIN1"
-        if expected_pip not in pips:
-            raise ValueError("PLL input missed the target BUFHCLK0 source")
-        cmt = read(args.cmt / "cmt-clock.bit")
-        cmt_target = coordinate("0040151b_050_25")
-        if cmt_target in cmt:
-            cmt_matched.add(cmt_target)
-        terminal = boundary_features(args.cmt / "clock-spine.tsv")
+    cmt = set()
+    cmt_records = []
+    for control in args.cmt:
+        route_counts(control / "route-status.rpt")
+        pips = (control / "clock-pips.txt").read_text().splitlines()
+        targets = [value for y, value in CMT_CLOCK_LOADS.items()
+                   if f"HCLK_CMT_L_X106Y{y}/HCLK_CMT_L.HCLK_CMT_CK_BUFHCLK0->>HCLK_CMT_MUX_PLLE2_CLKIN1" in pips]
+        if len(targets) != 1:
+            raise ValueError(f"PLL input in {control} missed a unique target BUFHCLK0 source")
+        target, = targets
+        clock_bits = read(control / "cmt-clock.bit")
+        if coordinate(target) not in clock_bits:
+            raise ValueError(f"PLL load in {control} did not set {target}")
+        cmt_matched.add(coordinate(target))
+        cmt.update(clock_bits)
+        terminal.update(boundary_features(control / "clock-spine.tsv"))
+        driver = control / "driver.tcl"
+        cmt_records.append({
+            "position": target,
+            "bitstream_sha256": digest(control / "cmt-clock.bit"),
+            "driver_sha256": digest(driver if driver.is_file() else Path(__file__).with_name("clock_cmt_probe.tcl")),
+            "pips_sha256": digest(control / "clock-pips.txt"),
+            "clock_spine_sha256": digest(control / "clock-spine.tsv"),
+        })
 
     original_only = original - rebuilt
     rebuilt_only = rebuilt - original
@@ -190,11 +207,14 @@ def main():
     if args.clock:
         report["vivado_expanded_clock_bitstream_sha256"] = digest(args.clock / "clock-expanded.bit")
         report["vivado_expanded_clock_driver_sha256"] = digest(Path(__file__).with_name("clock_rebuffer_probe.tcl"))
-    if args.cmt:
-        report["vivado_cmt_clock_bitstream_sha256"] = digest(args.cmt / "cmt-clock.bit")
-        report["vivado_cmt_clock_driver_sha256"] = digest(Path(__file__).with_name("clock_cmt_probe.tcl"))
-        report["vivado_cmt_clock_pips_sha256"] = digest(args.cmt / "clock-pips.txt")
-        report["vivado_clock_spine_sha256"] = digest(args.cmt / "clock-spine.tsv")
+    if cmt_records:
+        base = cmt_records[0]
+        report["vivado_cmt_clock_bitstream_sha256"] = base["bitstream_sha256"]
+        report["vivado_cmt_clock_driver_sha256"] = base["driver_sha256"]
+        report["vivado_cmt_clock_pips_sha256"] = base["pips_sha256"]
+        report["vivado_clock_spine_sha256"] = base["clock_spine_sha256"]
+        if len(cmt_records) > 1:
+            report["vivado_cmt_clock_transfers"] = cmt_records[1:]
     (replay / "replay-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(dict(counts))
     print(f"Unexplained frame positions: {len(unresolved_open)} open-only, {len(unresolved_replay)} Vivado-only")
