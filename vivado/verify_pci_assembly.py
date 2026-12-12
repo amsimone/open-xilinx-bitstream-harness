@@ -16,7 +16,8 @@ from verify_io_pci import FIXTURES, coordinate, layouts, plan_cases
 from verify_lut_sweep import decode_bits
 
 
-def apply_controls(ledger, destination, selected, fields):
+def apply_controls(ledger, destination, selected, fields, *,
+                   feature_suffix="IOSTANDARD.PCI33_3", tile_type="IOB"):
     patch = {position(coord) for name in selected for coord in fields[name]}
     with ledger.open() as source, destination.open("w", newline="") as output:
         rows = csv.DictReader(source, delimiter="\t")
@@ -31,8 +32,8 @@ def apply_controls(ledger, destination, selected, fields):
             writer.writerow(row)
         for name in sorted(selected):
             writer.writerow({
-                "feature": f"{name}.IOSTANDARD.PCI33_3", "index": 0, "origin": "vivado-controlled",
-                "tile_type": "IOB", "xray_status": "bit_mapping",
+                "feature": f"{name}.{feature_suffix}", "index": 0, "origin": "vivado-controlled",
+                "tile_type": tile_type, "xray_status": "bit_mapping",
                 "frame_bits": ";".join(f"{position(coord)}={value}" for coord, value in sorted(fields[name].items())),
             })
 

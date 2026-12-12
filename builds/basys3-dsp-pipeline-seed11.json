@@ -1,0 +1,197 @@
+{
+  "artifacts_sha256": {
+    "build.tsv": "115fc3b3956b327a7bf6dd5c42834eadf8c226b33c8a902dfa3b57282c4c025c",
+    "design.bit": "b8a33b414a6703dba4e93e542b38fde594233a50984a162e96d9c10f378f9282",
+    "design.fasm": "8de754000af60943e4b56aeb3f027a4cd171c67e80cfd00c67012efc0443a65b",
+    "design.frames": "e9642c85aa7c57e8ea575d4b3bf051547552b6f5dfe298c28d3a70c5c24fba45",
+    "routed.json": "8faa909c2b2f506c064e993629487959b9c4c94bcfe80c7ea1544480c763b1e7",
+    "synthesized.json": "067b94611927042efa73f13c7cd4058852d75046dcd8aee904ec14658f0d2bd8",
+    "timing.json": "2448c1a0e6d48d95d2d0171a29d99356571ca47fbd85490d864f89fb4730e91e"
+  },
+  "build": {
+    "nextpnr": "\"nextpnr-xilinx\" -- Next Generation Place and Route (Version bc9b234)",
+    "part": "xc7a35tcpg236-1",
+    "prjxray": "c9f02d8576042325425824647ab5555b1bc77833",
+    "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+    "seed": "11",
+    "top": "dsp_pipeline_probe",
+    "vivado_on_path": "false",
+    "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+  },
+  "features": {
+    "assignment_conflicts": 0,
+    "bit_mapping": 902,
+    "by_tile_type": {
+      "CLBLM_R": {
+        "bit_mapping": 101,
+        "no_direct_bits": 9
+      },
+      "CLK_BUFG_BOT_R": {
+        "bit_mapping": 36,
+        "no_direct_bits": 6
+      },
+      "CLK_BUFG_REBUF": {
+        "bit_mapping": 13
+      },
+      "CLK_HROW_BOT_R": {
+        "bit_mapping": 6,
+        "no_direct_bits": 3
+      },
+      "DSP_R": {
+        "bit_mapping": 180
+      },
+      "HCLK_CMT": {
+        "bit_mapping": 1
+      },
+      "HCLK_CMT_L": {
+        "bit_mapping": 4
+      },
+      "HCLK_R": {
+        "bit_mapping": 2
+      },
+      "INT_INTERFACE_R": {
+        "no_direct_bits": 4
+      },
+      "INT_L": {
+        "bit_mapping": 23
+      },
+      "INT_R": {
+        "bit_mapping": 506,
+        "no_direct_bits": 149
+      },
+      "IO_INT_INTERFACE_L": {
+        "no_direct_bits": 2
+      },
+      "LIOB33": {
+        "bit_mapping": 9
+      },
+      "LIOI3": {
+        "bit_mapping": 13,
+        "no_direct_bits": 8
+      },
+      "RIOB33": {
+        "bit_mapping": 3
+      },
+      "RIOI3": {
+        "bit_mapping": 5,
+        "no_direct_bits": 3
+      }
+    },
+    "missing_mapping": 0,
+    "nextpnr_enabled_feature_instances": 1086,
+    "no_direct_bits": 184,
+    "part_required_feature_instances": 0,
+    "unique_feature_instances": 1086
+  },
+  "frame_audit": {
+    "assembled_frame_count": 4974,
+    "assigned_bits_in_missing_frames": 0,
+    "expected_set_bits_missing": 0,
+    "observed_set_bits": 1488,
+    "scope": "Frame data before bitstream headers and integrity fields",
+    "set_bits_without_direct_attribution": 0
+  },
+  "inputs_sha256": {
+    "constraints.xdc": "4fa97994d1d07f27cfd7c6848a766c70be5157a7e34012d6d59bf030dfed24a2",
+    "part.yaml": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+    "source.v": "bfb9aae07e447f4d17b4d40f916b21fa00f36e4edf6106c70e8dc840ebbd5c37",
+    "xc7a35tcpg236-1.bin": "ca3a95cd1061bc49c9c789417362191d6c9a4bbb660634e3672f7c82ab45e937"
+  },
+  "nextpnr_fmax_mhz": {},
+  "register_assembly_verification": {
+    "artifact_sha256": {
+      "cases.tsv": "aa6384a2aef8b904a1345f791c0c9a686bf2e948aa31298d6d0227d124eb662b",
+      "corrected-ledger.tsv": "999da927c2c87b2af3df9e88750aa8e4f77268d41dbcabdf91f6a6c37d07eb0e",
+      "corrected.bin": "430727ce613020f320128afa604c89924651ceb9ced85385792513e4d050dc13",
+      "experiment.json": "cf542ea1bb43be94a97d81929b674797e5b047bc71179e1c50831232deeb53e0",
+      "placements.tsv": "d0f607ec6fb84a2291abf207f183c7c62a28d43d5c918f2f6b2f592b9992b293",
+      "selected.bit": "267b2fd6e5509892e0e37a067d5efc5559d22ce890f03a3ae7fe8dd0e50fdc6a",
+      "targets.json": "51a3f8d9f701d8cfdcf85fcf847f3df47146c5f9399abc5b5a9f0336f6c7e049",
+      "zero.bit": "ae4f6cded35788108a68409f56004245fa0ebdd1b225e222e4a7bff9490ff499"
+    },
+    "checkpoint_sha256": "81eb7d5c8dfbe61fac852865787a5cbf480497010bbb23c3a81e3e29b4fac9ee",
+    "codec_sha256": "036be8da1117df0c6312017afb2f3892d47eb5d103fb731ca47d43b5c682168e",
+    "corrected_open_positions": {
+      "DSP48_X0Y2": {},
+      "DSP48_X0Y4": {
+        "0040049b_021_17": 1
+      },
+      "DSP48_X0Y6": {
+        "0040049a_034_11": 1,
+        "0040049b_033_15": 1
+      },
+      "DSP48_X0Y8": {
+        "0040049a_044_11": 1,
+        "0040049b_041_06": 1,
+        "0040049b_041_17": 1
+      }
+    },
+    "inventory_sha256": "979c3c76650c6dab359763f8d19b77238f65144b2beda584f74ef21ee4d86c9d",
+    "model_sha256": "cfb721f8f6b55a9fb1d9614df80d88f8bacaa77f3a3ad0f26f67010278d1ba84",
+    "open_artifacts_sha256": {
+      "constraints.xdc": "4fa97994d1d07f27cfd7c6848a766c70be5157a7e34012d6d59bf030dfed24a2",
+      "design.bit": "b8a33b414a6703dba4e93e542b38fde594233a50984a162e96d9c10f378f9282",
+      "feature-ledger.tsv": "ff1a32c914aad6261784a6afb1f8ff29f983224cf29b1858d47a8b038859ea75",
+      "routed.json": "8faa909c2b2f506c064e993629487959b9c4c94bcfe80c7ea1544480c763b1e7",
+      "source.v": "bfb9aae07e447f4d17b4d40f916b21fa00f36e4edf6106c70e8dc840ebbd5c37"
+    },
+    "part": "xc7a35tcpg236-1",
+    "part_yaml_sha256": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+    "reference_driver_sha256": "d8b0bca1cb21759aca787477471d3103643ac3c9f996153ee1bc6790ff4e7b8a",
+    "routes": {
+      "fully routed nets": 13,
+      "nets with routing errors": 0,
+      "routable nets": 13
+    },
+    "sites": [
+      "DSP48_X0Y4",
+      "DSP48_X0Y6",
+      "DSP48_X0Y8",
+      "DSP48_X0Y2"
+    ],
+    "status": "held-out-dsp-register-assembly-verified",
+    "sweep_driver_sha256": "0d1a545623c0b92e02a9759d47302eefea9c466827322545d2739e1b8023c819",
+    "verified_positions": 72,
+    "vivado": "2026.2",
+    "vivado_build": "6713330",
+    "vivado_frame_delta_positions": 26
+  },
+  "routed_luts": [
+    {
+      "bel": "SLICE_X6Y10/D6LUT",
+      "cell": "$abc$2930$lut$not$aiger2929$1",
+      "init": "01",
+      "physical_input_pins": {
+        "I0": "A3"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X6Y15/B6LUT",
+      "cell": "$abc$2930$lut$not$aiger2929$2",
+      "init": "01",
+      "physical_input_pins": {
+        "I0": "A4"
+      },
+      "primitive": "LUT1"
+    },
+    {
+      "bel": "SLICE_X6Y10/A6LUT",
+      "cell": "$auto$abc9_ops.cc:1549:reintegrate$2931",
+      "init": "0110100110010110",
+      "physical_input_pins": {
+        "I0": "A1",
+        "I1": "A2",
+        "I2": "A3",
+        "I3": "A5"
+      },
+      "primitive": "LUT4"
+    }
+  ],
+  "status": {
+    "hardware": "pending",
+    "openxc7_assembly": "bitstream-generated",
+    "project_codec": "byte-exact-round-trip",
+    "project_encoder": "pending"
+  }
+}

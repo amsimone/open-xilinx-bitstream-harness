@@ -222,6 +222,7 @@ def controlled_evidence(inventory, paths, database):
         "controlled-ff-init-transferred": "controlled-ff-init-extracted",
         "controlled-ff-reset-transferred": "controlled-ff-reset-extracted",
         "controlled-dsp-bank-transferred": "controlled-dsp-bank-extracted",
+        "controlled-dsp-register-bank-transferred": "controlled-dsp-register-bank-extracted",
         "controlled-io-pci-transferred": "controlled-io-pci-extracted",
     }
     bank_models = {digest(path): record["status"] for path, record in records.items()
@@ -249,6 +250,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-ff-init-extracted", "controlled-ff-init-transferred",
                 "controlled-ff-reset-extracted", "controlled-ff-reset-transferred",
                 "controlled-dsp-bank-extracted", "controlled-dsp-bank-transferred",
+                "controlled-dsp-register-bank-extracted", "controlled-dsp-register-bank-transferred",
                 "controlled-io-pci-extracted", "controlled-io-pci-transferred",
                 "controlled-routing-verified", "controlled-dsp-pattern-verified",
             }:
