@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `9867ca0c0b970adba274790ac8a8ec1ce3508ab7`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `d8782c425902bb5806fc8c684b927be177121bff`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -40,6 +40,8 @@ Generate the right-side CLBLL probe with `openxc7/generate-clb-routing-probe.py 
 Run `openxc7/rank-build-coverage.py <device-positions.tsv.gz> <open-build> ...` to prioritize compiled builds for replay. It ranks named frame positions against the current ledger and accounts for overlap between candidates. The fixed-route comparisons supply the matching Vivado evidence. The records include the selection scores and checked frame positions. [Seed 79 replay](builds/basys3-clustered-routing-probe-seed79.json) · [Seed 89 replay](builds/basys3-clustered-routing-probe-seed89.json) · [Seed 83 replay](builds/basys3-clustered-routing-probe-seed83.json) · [Seed 73 replay](builds/basys3-clustered-routing-probe-seed73.json) · [Seed 71 replay](builds/basys3-clustered-routing-probe-seed71.json) · [Seed 67 replay](builds/basys3-clustered-routing-probe-seed67.json) · [Seed 61 replay](builds/basys3-clustered-routing-probe-seed61.json) · [Seed 53 replay](builds/basys3-clustered-routing-probe-seed53.json) · [Seed 59 replay](builds/basys3-clustered-routing-probe-seed59.json) · [All build records](builds/)
 
 Use `--tile-type all --per-group 19 --variant 21` or variant `22` to combine the four CLB tile types. Build the resulting `mixed_clb_probe` with `openxc7/basys3-hardblocks.xdc` and seed 172 or 173, respectively. Each fixture places 1,577 LUT and flip-flop pairs, with the selected sites listed in `placements.tsv`. [Seed 172 replay](builds/basys3-mixed-clb-probe-seed172.json) · [Seed 173 replay](builds/basys3-mixed-clb-probe-seed173.json)
+
+Use `--tile-type all --per-group 25 --variant 23` and seed 179 for the denser version with 2,075 LUT and flip-flop pairs. Its fixed-route replay adds 47,792 verified frame positions and 31 named interconnect choices. [Seed 179 replay](builds/basys3-mixed-clb-probe-seed179.json)
 
 Use `--row-offset` to rotate the selected rows within each column group and `--tap-offsets` to vary the six LUT input connections. Variants 33 and 34 use row offsets 7 and 11 and tap lists `1 4 7 11 14 17` and `2 4 6 8 13 16`, respectively. Build both with `--tile-type all --per-group 19` and rank their compiled designs with the current ledger before replay.
 
