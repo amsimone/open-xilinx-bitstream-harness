@@ -221,6 +221,8 @@ Run `vivado/verify_xadc_init_assembly.py <new-run> <definitions-device-directory
 
 Use `vivado/verify_xadc_clock_inversion.py predict <run>` and the same native attribute sweep to test `IS_DCLK_INVERTED`. The `verify` phase confirmed that inversion clears exactly one frame bit while keeping placement and routing fixed. The definitions record is `basys3-xadc-dclk-inversion.json`.
 
+In a separate fixture, disconnecting the placed XADC clock removed four surrounding routing bits and retained the polarity bit. The original prediction included clearing polarity. The independent transfer tests the revised prediction before using it as route mapping evidence. [XADC clock detachment](builds/basys3-xadc-dclk-detachment.json)
+
 For the conversion clock, drive `CONVSTCLK` from `divider[0]` in an independent probe and add `--pin CONVSTCLK` to both verifier phases. Inversion cleared one distinct frame position on the fixed route. The definitions record is `basys3-xadc-convstclk-inversion.json`.
 
 The [isolated placement patch](openxc7/nextpnr-xilinx-xadc-placement.patch) maps the XADC cell to its physical BEL. Add `devices/xc7a35tcpg236-1/nextpnr/site_type_XADC.json` from the definitions repository to a separate copy of the target chip database metadata. Run nextpnr's `xilinx/python/bbaexport.py` with `--device xc7a35tcpg236-1 --metadata <metadata-directory> --bba <output.bba>`, then assemble the database with `bbasm --le`. With the unused analog inputs open, the internal-sensor fixture placed at `XADC_X0Y0/XADC` and routed successfully. The stock frame assembler reported 46 MONITOR_BOT routing assignments missing in that build. [XADC placement evidence](builds/basys3-xadc-open-placement.json)

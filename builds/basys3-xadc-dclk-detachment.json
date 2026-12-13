@@ -1,0 +1,33 @@
+{
+  "baseline_bitstream_sha256": "2c0353f9b0ccd80e0f9e9d41252a441226ed5d65f0fb2217142c4ebea2422977",
+  "checkpoint_sha256": "1a4add7dfaea81847ab719d15ccf3ca7eaf2d82c848300ac34e365c2ed44ac04",
+  "complete_observed_frame_delta": {
+    "00000900_051_27": 0,
+    "00000901_051_25": 0,
+    "0000098b_051_03": 0,
+    "0000098e_051_03": 0
+  },
+  "native_route_driver_sha256": "08770013a023f3e39b89dc7998132b97bf25c810b0e7f339485e0dab57d4f778",
+  "observed_bitstream_sha256": "91ae1c59233e91527716ff85ae2d1166f31a09b92186ab250227cc1b96969c12",
+  "part": "xc7a35tcpg236-1",
+  "pre_recorded_prediction": {
+    "00000900_051_27": 0,
+    "00000901_051_25": 0,
+    "0000091b_060_08": 0,
+    "0000098b_051_03": 0,
+    "0000098e_051_03": 0
+  },
+  "predictions_sha256": "1ef140adb05e8246a7ab44bc08f6c2cde6c47edce544cc357fc4d1dcc3771780",
+  "removed_feature": "MONITOR_BOT.MONITOR_DCLK.MONITOR_CLK1_0",
+  "retained_polarity_position": "0000091b_060_08",
+  "retained_polarity_value": 1,
+  "route_counts": {
+    "fully routed nets": 29,
+    "nets with routing errors": 0,
+    "routable nets": 29
+  },
+  "scope": "One routed Basys 3 XADC with DCLK disconnected at its physical input",
+  "status": "clock-route-removed-native-polarity-retained",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}
