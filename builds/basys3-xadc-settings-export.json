@@ -1,0 +1,74 @@
+{
+  "candidate_binary_sha256": "ccab441a0f298fe30f8e05f30c13b90647d1543b08b38946955fddd46c8052e9",
+  "conversion_clock_signed_delta": {
+    "0000091a_060_08": 0
+  },
+  "dclk_signed_delta": {
+    "0000091b_060_08": 0
+  },
+  "default_fixture_other_fasm_assignments_match_prepatch": true,
+  "frame_assembly_scope": "XADC cell settings selected from five normally routed open designs",
+  "hardware": "pending",
+  "heldout_fixture_other_routes": "Independent routing was allowed in the open settings fixtures. The native transfer isolated the changed register and polarity settings.",
+  "heldout_native_dclk_inverted_sha256": "cbd803d03f30006dca6dacaac12a52e43d0c9da4a1811944bae965966bdb3ea2",
+  "heldout_native_polarity_bitstream_sha256": "602cbcccecc6d32863c04332fcc8e680ed6ddcba2eb0a52d485c120781f40854",
+  "heldout_native_register_bitstreams_sha256": {
+    "config": "c2269e843405a059eb26d8fb4a38c4d2eabef84f9fe15f58935b90561899aa15",
+    "threshold": "ec9ee34597fbec8be17a3ba8b3f4a645a4c6907bf6327114bfa8a2d9c2539a0e"
+  },
+  "normal_flow": "Yosys synthesis and nextpnr place, route, and raw FASM export with the isolated XADC placement and settings patches",
+  "open_cases": {
+    "active-convstclk": {
+      "fasm_sha256": "a24a9f84ec1fbd9651067eb9d469cac769d260322ad6def9adf1a57a29e32cf3",
+      "routed_sha256": "7c16bf586ce50d1d64c56fa5f537b432df23ff3ca8abcdbc90b5a9461b618da4",
+      "scoped_assigned_bitstream_sha256": "250cb65cf214168c333e4af62e5ad23a929352b907d43c344883ba18638b5120",
+      "scoped_fasm_sha256": "67c181467490be1b52ca8ec332e6788ab68d3feaf9f5f13f703a675f06370601",
+      "scoped_rust_payload_sha256": "c60f3eb56de97e2c95d114f78695a604c3370d308232d968c80f2f2317091b5d",
+      "synthesized_sha256": "304650dc062806ead57dcc705b6a8d9fc7746c455e979f9e473721bb5d8dec1d"
+    },
+    "base": {
+      "fasm_sha256": "3c82cee93b8a47ad9aefa8500ff088afb94a86d6818e0585ac87aa28971ad15a",
+      "routed_sha256": "0ffe1905997d9138b9f1a1138ff5472c9a30fb9a8696d132ccb02b0682f08b74",
+      "scoped_assigned_bitstream_sha256": "69e346b6168d09e145552833192ea31fe2d1c4b8bd89faaef28d5b25d8287c44",
+      "scoped_fasm_sha256": "4c1d2cb0aa49e964d1bfa7dfb836ac6ac4594a26370e4eb89b5ff6226e327c2a",
+      "scoped_rust_payload_sha256": "495473054845e65efc8970b37083c5683d86291576c1bca49a6a584ff7b03a31",
+      "synthesized_sha256": "734bc3e26fc89a0de6e700c39d5ff60d2d12c0dd8f2a61d7eb61ab0283beb708"
+    },
+    "heldout": {
+      "fasm_sha256": "1e58ac633948af9b51f9cb33b3244badfac9cec55607bedcd6a6f8f7291e8f40",
+      "routed_sha256": "a08f2d246516071c865fb5c611e8874f2b61a6f6ab9b6c9d11c0329b0b7bc628",
+      "scoped_assigned_bitstream_sha256": "7306292d87363c81916bb3ab01b2529c1dee8ff939db141baefac2453de1bdd0",
+      "scoped_fasm_sha256": "e24063b9fcf87042b00eb9ef70ee7563cdd0de21449b9eb2214141a4f1cc3b71",
+      "scoped_rust_payload_sha256": "3d5a146eb9e6827b972efd6ebe392ef9ba1f8deffcf41ce4672a6c08c4c25d75",
+      "synthesized_sha256": "437bd33fb03317710c794c2d65cbe2f246c3a1d49f1d75de7072066aa62b122e"
+    },
+    "inverted-convstclk": {
+      "fasm_sha256": "bd28ac7bf7407cd96a0f369fc32a7102e443d99c00a3681eb789f375d2a7b829",
+      "routed_sha256": "705bc2e580dd4c455e9525bde32019310edd261239645400af43b0e2a702c395",
+      "scoped_assigned_bitstream_sha256": "31dc11ab7f36b27849722f4e826171d37689f244f936da7b5dd9c287d1d2bc4e",
+      "scoped_fasm_sha256": "4c1d2cb0aa49e964d1bfa7dfb836ac6ac4594a26370e4eb89b5ff6226e327c2a",
+      "scoped_rust_payload_sha256": "495473054845e65efc8970b37083c5683d86291576c1bca49a6a584ff7b03a31",
+      "synthesized_sha256": "de62476262f4d21ec95e34702ea72ce73e4cdb14579952e3643755a12082d778"
+    },
+    "inverted-dclk": {
+      "fasm_sha256": "c60b39bca83aadb352b64a84a32540dd51c8e0ddbf203c02cc9f095ee048dcd9",
+      "routed_sha256": "81b63530bbb1221c9e6458de32efaee056541989c8b78b64986a37a7b409ee4c",
+      "scoped_assigned_bitstream_sha256": "4d6c0c247312b826ec4b70e474ce6e5f476642b961fbf7690b52dcbd26a3d2ac",
+      "scoped_fasm_sha256": "4795de10a9ca641eb214b5cbbd4742b977f1f31649e0b36717d284827dd0a608",
+      "scoped_rust_payload_sha256": "f5367d894714cfce2d500b14d1df5fd64464d1cc7cd8ca6fe6c325c51eea0aab",
+      "synthesized_sha256": "35bb074773f17b661c6419ef8d4eaff4b8889175c823e84fc21bb1be53c6e7e4"
+    }
+  },
+  "part": "xc7a35tcpg236-1",
+  "placement_patch_sha256": "efc0f95aa1486958e1428d9fb8d4ec7f72aa58e198decc661834c4e1b7159fcf",
+  "reference_chipdb_sha256": "faafd10a42a43d30b689b7e38e5fa6329d0788f443187c9c21234ee662320bf6",
+  "register_positions_checked": 512,
+  "register_signed_delta_positions": 217,
+  "scope": "XADC presence, both INIT banks and both measured clock polarities",
+  "scoped_segbits_sha256": "8fd11eb7bbbb707a548d6f15b4c220a2d95fcae1ab1c2a9007068920a7f33f87",
+  "settings_patch_sha256": "df4f339769dba757360fe404c2cc7f18743582797827ef0bbd4e25896fd60403",
+  "status": "normally-routed-xadc-settings-assembled-with-payload-match",
+  "vivado": "2026.2",
+  "vivado_build": "6713330",
+  "xadc_presence_definition_sha256": "ea584b38b43f392f3e64ac7be14667e8b1ddc4e9c74899540638ea9a73543348"
+}

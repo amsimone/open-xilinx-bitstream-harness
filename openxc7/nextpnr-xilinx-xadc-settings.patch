@@ -1,0 +1,35 @@
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -5442,10 +5442,32 @@
+         pop();
+     }
+ 
++    void write_xadc(CellInfo *ci)
++    {
++        push(get_tile_name(ci->bel.tile));
++        push("XADC");
++        write_bit("IN_USE");
++        for (unsigned address = 0x40; address <= 0x5F; ++address) {
++            auto name = stringf("INIT_%02X", address);
++            auto value = int_or_default(ci->params, ctx->id(name), address == 0x42 ? 0x0800 : 0);
++            write_int_vector(name + "[15:0]", value, 16);
++        }
++        write_bit("ZINV_DCLK", !bool_or_default(ci->params, ctx->id("IS_DCLK_INVERTED"), false));
++        auto conv_clock = ci->ports.find(ctx->id("CONVSTCLK"));
++        if (conv_clock != ci->ports.end() && conv_clock->second.net != nullptr)
++            write_bit("ZINV_CONVSTCLK", !bool_or_default(ci->params, ctx->id("IS_CONVSTCLK_INVERTED"), false));
++        pop(2);
++    }
++
+     void write_ip()
+     {
+         for (auto cell : sorted(ctx->cells)) {
+             CellInfo *ci = cell.second;
++            if (ci->type == ctx->id("XADC_XADC") && ci->bel != BelId()) {
++                write_xadc(ci);
++                blank();
++                continue;
++            }
+             if (ci->type == id_DSP48E1_DSP48E1) {
+                 write_dsp_cell(ci);
+                 blank();
