@@ -23,7 +23,7 @@ SITE = "XADC_X0Y0"
 REGISTER_DEFAULTS = {"INIT_42": 0x0800}
 
 
-def plan(repository, registers, first_bit):
+def monitor_database(repository):
     source = subprocess.check_output(["git", "-C", repository, "show",
                                       f"{REVISION}:artix7/segbits_monitor_bot.db"], text=True)
     raw = dict(line.split(maxsplit=1) for line in source.splitlines() if line.strip())
@@ -31,17 +31,25 @@ def plan(repository, registers, first_bit):
     monitor = grid.gridinfo_at_tilename("MONITOR_BOT_X46Y79")
     if monitor.sites[SITE] != "XADC":
         raise ValueError("Expected the Basys 3 XADC site")
-    window = monitor.bits[BlockType.CLB_IO_CLK]
+    return raw, monitor.bits[BlockType.CLB_IO_CLK]
+
+
+def monitor_position(window, token):
+    assignment = parsebit(token)
+    if not (assignment.isset and assignment.word_column < window.frames and assignment.word_bit // 32 < window.words):
+        raise ValueError(f"Unexpected XADC field assignment {token}")
+    frame = window.base_address + assignment.word_column
+    word, offset = divmod(assignment.word_bit, 32)
+    return f"{frame:08x}_{window.offset + word:03d}_{offset:02d}"
+
+
+def plan(repository, registers, first_bit):
+    raw, window = monitor_database(repository)
     positions = {}
     bits = tuple(range(first_bit, 16))
     for register in registers:
         for bit in bits:
-            assignment = parsebit(raw[f"MONITOR_BOT.XADC.{register}[{bit}]"])
-            if not (assignment.isset and assignment.word_column < window.frames and assignment.word_bit // 32 < window.words):
-                raise ValueError(f"Unexpected candidate field assignment for {register}[{bit}]")
-            frame = window.base_address + assignment.word_column
-            word, offset = divmod(assignment.word_bit, 32)
-            positions[register, bit] = f"{frame:08x}_{window.offset + word:03d}_{offset:02d}"
+            positions[register, bit] = monitor_position(window, raw[f"MONITOR_BOT.XADC.{register}[{bit}]"])
     if len(set(positions.values())) != len(positions):
         raise ValueError("Candidate XADC field positions overlap")
 
