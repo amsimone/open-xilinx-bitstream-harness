@@ -1,0 +1,12 @@
+--- a/xilinx/pack_io_xc7.cc
++++ b/xilinx/pack_io_xc7.cc
+@@ -1263,2 +1263,4 @@
+     cfg_rules[id_ICAPE2].new_type       = id_ICAP_ICAP;
++    const IdString xadc = ctx->id("XADC_XADC");
++    cfg_rules[id_XADC].new_type         = xadc;
+     cfg_rules[id_FRAME_ECCE2].new_type  = id_FRAME_ECC_FRAME_ECC;
+@@ -1281,3 +1283,3 @@
+                    ci->type == id_ICAP_ICAP || ci->type == id_FRAME_ECC_FRAME_ECC ||
+-                   ci->type == id_USR_ACCESS_USR_ACCESS) {
++                   ci->type == id_USR_ACCESS_USR_ACCESS || ci->type == xadc) {
+             // These configuration primitives live in a single dedicated site each. The
