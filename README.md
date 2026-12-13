@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `29732cceb90155cf48758946e1d8ec1e90e23b16`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `3059bcb5987c1f8550ecd3dde15b91fb3b042e2d`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -88,6 +88,8 @@ Run `openxc7/verify-project-assembly.sh <run-directory> <xc7-bitstream-binary>` 
 `vivado/verify_configuration_crc.py <new-output-directory> <xc7-bitstream-binary> --pair <crc-off.bit> <crc-on.bit>` compares both payloads from a single routed Vivado reference. The existing LUT sweep writes a pair to `baseline/lut_probe.bit` and `board-reference/lut_probe.bit`.
 
 Run `vivado/verify_configuration_startup.py prepare <new-run>` to generate the startup settings and predicted COR0 values. In each of its `lower` and `upper` directories, source `vivado/config_startup_profiles.tcl` with the corresponding regional MMCM checkpoint. Save the Vivado console output to `native.log`. Run `verify <new-run> --codec <xc7-bitstream-binary>` to reconstruct all 12 raw payloads from the two baseline frame images. The Rust command accepts `--startup-cor0 HEX` with optional `--crc`. [AMD startup settings](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging/7-Series-Bitstream-Settings)
+
+Add `--user-clock` to both phases to check startup clock selection with the `STARTUPE2.CLK` input connected or tied low. Build each generated probe with `vivado/hardblock_probe.tcl`, top `user_startup_probe`, and the Basys 3 XDC. Source `vivado/config_startup_profiles.tcl` with each routed checkpoint and save the console output to `native.log`. An active startup clock input causes Vivado to select `UserClk` automatically. Explicit `JtagClk` produced its own setting in both designs.
 
 ### Device coverage
 
