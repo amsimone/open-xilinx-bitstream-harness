@@ -1,0 +1,62 @@
+{
+  "candidate_binary_sha256": "cfc2818c45a2aceb14769057fd32c68014b83713929cefa64c2acf8b2a31234d",
+  "comparisons": {
+    "clb": {
+      "baseline_sdf_sha256": "e63a543c44e2128ddacc50c8c31154fbe04fd3eddc1b5fc59f6123726661de82",
+      "paths": {
+        "launch0": {
+          "baseline_open_minus_native_fast_ps": 532.0,
+          "ranged_open_minus_native_fast_ps": -18.0
+        },
+        "launch1": {
+          "baseline_open_minus_native_fast_ps": 29.0,
+          "ranged_open_minus_native_fast_ps": 29.0
+        }
+      },
+      "range_sdf_sha256": "c075a1dfa72ca084fd79875beebbbb2731db5733b1edfd4b0c543d4a322eb1be",
+      "restored_earliest_values": 12,
+      "tested_interconnects": 21
+    },
+    "dsp": {
+      "baseline_sdf_sha256": "7c62780260e6d89cf03f690e2e65b7113295ddc64f444e944f7011d75c9a7e5a",
+      "median_abs_fast_error_ps": {
+        "baseline": 287.2,
+        "ranged": 73.8
+      },
+      "paths": {
+        "launch_a": {
+          "baseline_open_minus_native_fast_ps": 287.2,
+          "exported_interconnect_range_ps": [
+            320.0,
+            681.0
+          ],
+          "ranged_open_minus_native_fast_ps": -73.8
+        },
+        "launch_b": {
+          "baseline_open_minus_native_fast_ps": 179.0,
+          "exported_interconnect_range_ps": [
+            315.0,
+            583.0
+          ],
+          "ranged_open_minus_native_fast_ps": -89.0
+        },
+        "product_lsb": {
+          "baseline_open_minus_native_fast_ps": 627.4,
+          "exported_interconnect_range_ps": [
+            497.0,
+            1069.0
+          ],
+          "ranged_open_minus_native_fast_ps": 55.4
+        }
+      },
+      "range_sdf_sha256": "9d5c7459135063c6c056932d3d222b5de1bec64484b0752e971df7d3988b7b7e",
+      "restored_earliest_values": 11,
+      "tested_interconnects": 149
+    }
+  },
+  "part": "xc7a35tcpg236-1",
+  "patch_sha256": "edde662ec507b79a1449614a60496adbdd58663a295ff44f1d6de315179a612e",
+  "scope": "Minimum and maximum SDF interconnect delays with the same open physical routes",
+  "source_native_data_timing_sha256": "9254879818f38eaf137ac7b2cd36287a4e026cad0e510bc72df30cbee321143c",
+  "status": "routed-interconnect-delay-ranges-evaluated"
+}

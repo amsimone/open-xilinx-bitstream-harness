@@ -1,0 +1,113 @@
+--- a/common/nextpnr.h
++++ b/common/nextpnr.h
+@@ -862,6 +862,7 @@
+     WireId getNetinfoSourceWire(const NetInfo *net_info) const;
+     WireId getNetinfoSinkWire(const NetInfo *net_info, const PortRef &sink) const;
+     delay_t getNetinfoRouteDelay(const NetInfo *net_info, const PortRef &sink) const;
++    std::pair<delay_t, delay_t> getNetinfoRouteDelayBounds(const NetInfo *net_info, const PortRef &sink) const;
+
+     // provided by router1.cc
+     bool checkRoutedDesign() const;
+--- a/common/nextpnr.cc
++++ b/common/nextpnr.cc
+@@ -298,41 +298,62 @@
+
+ delay_t Context::getNetinfoRouteDelay(const NetInfo *net_info, const PortRef &user_info) const
+ {
++    return getNetinfoRouteDelayBounds(net_info, user_info).second;
++}
++
++std::pair<delay_t, delay_t> Context::getNetinfoRouteDelayBounds(const NetInfo *net_info,
++                                                             const PortRef &user_info) const
++{
+ #ifdef ARCH_ECP5
+     if (net_info->is_global)
+-        return 0;
++        return {0, 0};
+ #endif
+-
+-    if (net_info->wires.empty())
+-        return predictDelay(net_info, user_info);
++    if (net_info->wires.empty()) {
++        auto delay = predictDelay(net_info, user_info);
++        return {delay, delay};
++    }
+
+     WireId src_wire = getNetinfoSourceWire(net_info);
+     if (src_wire == WireId())
+-        return 0;
+-
+-    WireId dst_wire = getNetinfoSinkWire(net_info, user_info);
+-    WireId cursor = dst_wire;
+-    delay_t delay = 0;
++        return {0, 0};
+
++    WireId cursor = getNetinfoSinkWire(net_info, user_info);
++    delay_t early = 0, late = 0;
+     while (cursor != WireId() && cursor != src_wire) {
+         auto it = net_info->wires.find(cursor);
+-
+-        if (it == net_info->wires.end())
++        if (it == net_info->wires.end() || it->second.pip == PipId())
+             break;
+
+         PipId pip = it->second.pip;
+-        if (pip == PipId())
+-            break;
+-
+-        delay += getPipDelay(pip).maxDelay();
+-        delay += getWireDelay(cursor).maxDelay();
++        auto pip_delay = getPipDelay(pip);
++        auto wire_delay = getWireDelay(cursor);
++        delay_t pip_early = pip_delay.minDelay();
++#ifdef ARCH_XILINX
++        const auto &data = locInfo(pip).pip_data[pip.index];
++        if (data.flags == PIP_TILE_ROUTING) {
++            const auto src_intent = wireIntent(getPipSrcWire(pip));
++            const auto dst_intent = wireIntent(getPipDstWire(pip));
++            const bool global = src_intent == ID_NODE_GLOBAL_VDISTR || src_intent == ID_NODE_GLOBAL_HROUTE ||
++                                src_intent == ID_NODE_GLOBAL_VROUTE || src_intent == ID_NODE_GLOBAL_HDISTR ||
++                                src_intent == ID_NODE_GLOBAL_LEAF || src_intent == ID_NODE_GLOBAL_BUFG;
++            if (!global && dst_intent != ID_NODE_LAGUNA_DATA) {
++                const auto &model = chip_info->timing_data->pip_timing_classes[data.timing_class];
++                const delay_t inherited_span = std::max<delay_t>(0, delay_t(model.max_delay) - delay_t(model.min_delay));
++                pip_early = std::max<delay_t>(35, pip_delay.maxDelay() - inherited_span);
++            }
++        }
++#endif
++        early += pip_early + wire_delay.minDelay();
++        late += pip_delay.maxDelay() + wire_delay.maxDelay();
+         cursor = getPipSrcWire(pip);
+     }
+
+-    if (cursor == src_wire)
+-        return delay + getWireDelay(src_wire).maxDelay();
+-
+-    return predictDelay(net_info, user_info);
++    if (cursor == src_wire) {
++        auto source = getWireDelay(src_wire);
++        return {early + source.minDelay(), late + source.maxDelay()};
++    }
++    auto delay = predictDelay(net_info, user_info);
++    return {delay, delay};
+ }
+
+ static uint32_t xorshift32(uint32_t x)
+--- a/common/sdf.cc
++++ b/common/sdf.cc
+@@ -324,7 +324,15 @@
+             ic.to.cell = usr.cell->name.str(this);
+             ic.to.port = usr.port.str(this);
+             // FIXME: min/max routing delay - or at least constructing DelayInfo here
++#ifdef ARCH_XILINX
++            const auto bounds = getNetinfoRouteDelayBounds(ni, usr);
++            DelayInfo route;
++            route.min_delay = bounds.first;
++            route.delay = bounds.second;
++            ic.delay = convert_delay(route);
++#else
+             ic.delay = convert_delay(getDelayFromNS(getDelayNS(getNetinfoRouteDelay(ni, usr))));
++#endif
+             wr.conn.push_back(ic);
+         }
+     }
