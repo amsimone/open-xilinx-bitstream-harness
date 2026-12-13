@@ -30,6 +30,7 @@ REPLAY_MATCHES = {
     "clock_load_extension_matched",
     "clock_cmt_probe_matched",
 }
+INT_TILE_TYPES = ("INT_L", "INT_R")
 
 
 def digest(path):
@@ -117,7 +118,7 @@ def inventory_tiles(inventory, database):
     return windows, features, excluded, len(tuple(grid.tiles()))
 
 
-def build_evidence(inventory, build, replay, database_commit):
+def build_evidence(inventory, build, replay, database_commit, routing_sites):
     ledger = build / "feature-ledger.tsv"
     frames = build / "design.frames"
     report = json.loads((build / "build-ledger.json").read_text())
@@ -159,6 +160,10 @@ def build_evidence(inventory, build, replay, database_commit):
             result = row.get("replay_status")
             if result:
                 status[result] += 1
+            if (row["tile_type"] in INT_TILE_TYPES and row["index"] == "0"
+                    and result == "fixed_route_vivado_replay_matched"):
+                tile, setting = row["feature"].split(".", 1)
+                routing_sites[f"{row['tile_type']}.{setting}"].add(tile)
             for field in filter(None, row["frame_bits"].split(";")):
                 coordinate, value = field.split("=")
                 frame, word, bit = position(coordinate)
@@ -275,6 +280,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-ram36-width-extracted", "controlled-ram36-width-transferred",
                 "controlled-ram36-disabled-ports-verified",
                 "controlled-ram36-sdp-ecc-verified",
+                "controlled-iserdes-width-transferred",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",
                 "controlled-slicem-cascade-extracted", "controlled-slicem-cascade-transferred",
                 "controlled-slicem-wide-ram-extracted", "controlled-slicem-wide-ram-transferred",
@@ -412,6 +418,45 @@ def write_tile_stats(inventory, windows, features, excluded, output):
             })
 
 
+def write_int_routing_templates(database, routing_sites, output):
+    block = BlockType.CLB_IO_CLK
+    grid = database.grid()
+
+    @lru_cache(maxsize=None)
+    def clock_row(site):
+        return grid.gridinfo_at_tilename(site).bits[block].base_address >> 17
+
+    summary = {}
+    with output.open("x", newline="") as stream:
+        rows = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        rows.writerow(("tile_type", "feature", "upstream_mapping", "replayed_tiles", "replayed_clock_rows"))
+        for tile_type in INT_TILE_TYPES:
+            mapper = database.get_tile_segbits(tile_type)
+            direct = mapper.segbits.get(block, {})
+            candidates = set()
+            for pip in database.get_tile_type(tile_type).get_pips():
+                candidates.add(f"{tile_type}.{pip.net_to}.{pip.net_from}")
+                if not pip.is_directional:
+                    candidates.add(f"{tile_type}.{pip.net_from}.{pip.net_to}")
+            counts = Counter()
+            for feature in sorted(candidates):
+                sites = routing_sites.get(feature, ())
+                regions = len({clock_row(site) for site in sites})
+                if feature in mapper.ppips:
+                    scope = "implicit"
+                elif feature in direct:
+                    scope = "named"
+                    counts["named_replayed"] += bool(sites)
+                    counts["named_replayed_at_multiple_tiles"] += len(sites) > 1
+                    counts["named_replayed_in_multiple_clock_rows"] += regions > 1
+                else:
+                    scope = "without_named_assignment"
+                counts[scope] += 1
+                rows.writerow((tile_type, feature, scope, len(sites), regions))
+            summary[tile_type] = counts
+    return summary
+
+
 def vivado_site_evidence(directory, database):
     table = directory / "vivado-sites.tsv"
     manifest = directory / "vivado-site-inventory.tsv"
@@ -468,7 +513,8 @@ def main():
     windows, features, excluded, tiles = inventory_tiles(inventory, database)
     builds = {run.resolve(strict=True): None for run in args.build}
     builds.update((run.resolve(strict=True), replay.resolve(strict=True)) for run, replay in args.replay)
-    evidence = [build_evidence(inventory, run, replay, database_commit) for run, replay in builds.items()]
+    routing_sites = defaultdict(set)
+    evidence = [build_evidence(inventory, run, replay, database_commit, routing_sites) for run, replay in builds.items()]
     controlled = controlled_evidence(inventory, args.controlled, database)
     essential = essential_observations(inventory, args.essential_audit, part)
     references = {path.resolve(strict=True) for path in args.vivado_reference}
@@ -493,6 +539,8 @@ def main():
     args.output.mkdir()
     by_block, observed_counts = write_positions(inventory, args.output / "device-positions.tsv.gz")
     write_tile_stats(inventory, windows, features, excluded, args.output / "tile-coverage.tsv")
+    routing_path = args.output / "int-routing-templates.tsv"
+    routing = write_int_routing_templates(database, routing_sites, routing_path)
     totals = Counter()
     for counts in by_block.values():
         totals.update(counts)
@@ -503,6 +551,7 @@ def main():
         "xray_feature_instances_with_dedicated_bits": sum(features.values()),
         "xray_template_entries_outside_tile_windows": sum(excluded.values()),
         "by_block": by_block, "positions": totals, "observations": observed_counts,
+        "int_routing_templates": {"by_tile_type": routing, "template_table_sha256": digest(routing_path)},
         "prjxray_db": database_commit,
         "part_yaml_sha256": digest(part),
         "tilegrid_sha256": digest(root / database.fabric / "tilegrid.json"),

@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `c46f811cb4ef15ade9af9c8746adaf143a27fb50`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `70c73ccebff2706f527da256270565c9cc075a4d`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -71,6 +71,8 @@ The device summary uses the union of physical frame positions. Its compressed wo
 
 The summary's `observations` counts cover set positions across the recorded builds and references. They identify which set positions still need independent verification and which also lack a Project X-Ray candidate. Use the essential-bit mask and unobserved-position count to track the remaining work on positions outside that observed set.
 
+The generated `int-routing-templates.tsv` lists the directed INT_L and INT_R choices in Project X-Ray and counts the physical tiles and clock rows where a fixed-route build replay verified each choice. Use it to identify untested routing choices and target follow-up builds. The device position count measures the verified physical coordinates.
+
 Run `vivado/inventory_routing.tcl` with a routed checkpoint and selected tile names, then pass its `vivado-pips.tsv` to `openxc7/inventory-routing.py` in the OpenXC7 Python environment. The [routing sample](builds/basys3-routing-sample.json) records the six tested tile instances. Choices without a named X-Ray assignment are candidates for a routing experiment, since a separate feature or implicit connection can account for the choice.
 
 Use `vivado/write_essential_bits.tcl` with a routed checkpoint to export Vivado's essential-bit files. `vivado/audit_essential_bits.py <essential.bit> <device-positions.tsv.gz> <new-output-directory>` checks the EBC contents against the decoded CLB, I/O and clock frames before applying the EBD mask. The report identifies positions marked essential without a named or controlled role, including positions that are clear in the reference. Include the report directory with `--essential-audit` when updating the device ledger. [AMD essential-bit file generation](https://docs.amd.com/r/en-US/pg036_sem/Creating-the-External-Memory-Programming-File-for-SSI-Devices)
@@ -116,6 +118,8 @@ Use `--fixture routing --model <timing-model.json>` for the seed 7 routing probe
 For the E19 OSERDESE2 sweep, copy `vivado/io_oserdes_probe.v` and `vivado/io_oserdes_pins.xdc` into a fresh run directory as `probe.v` and `pins.xdc`. Source `vivado/io_oserdes_sweep.tcl` there and use `vivado/verify_io_oserdes.py <run> --essential-unmapped <essential-unmapped.tsv>` to check the initial, reset, and tristate mode settings. [AMD OSERDESE2 primitive](https://docs.amd.com/r/2026.1-English/ug953-vivado-7series-libraries/OSERDESE2)
 
 For the V16 and V17 ISERDESE2 sweep, build `vivado/io_iserdes_probe.v` with `vivado/hardblock_probe.tcl`, `vivado/io_iserdes_pins.xdc`, and top `iserdes_probe`. Source `vivado/io_iserdes_sweep.tcl` from that run directory, then use `vivado/verify_io_iserdes.py <run> --essential-unmapped <essential-unmapped.tsv>` to check initial and reset values, clock enables, and dynamic inversion. An independent combination for each input is compared against the full decoded frame data. [AMD ISERDESE2 primitive](https://docs.amd.com/r/2026.1-English/ug953-vivado-7series-libraries/ISERDESE2)
+
+For single-site networking widths, run `vivado/verify_io_iserdes_width.py prepare <DDR-or-SDR> <new-run>`. From the `calibration` subdirectory, build its `probe.v` and `pins.xdc` using `vivado/hardblock_probe.tcl` and top `iserdes_probe`. Source its `sweep-driver.tcl` with `reference.dcp cases.tsv`. Run `predict` with the rate and run directory before repeating the Vivado commands from `transfer` for the U15 and U16 pin pair. Run `verify` to check each case's named input fields and complete frame delta. [AMD single-site ISERDESE2 widths](https://docs.amd.com/api/khub/documents/IbGcnPFe6eF19RHma_Y~IA/content#page=151)
 
 To screen differential outputs, build `vivado/io_differential_output_probe.v` with `vivado/hardblock_probe.tcl`, `vivado/io_differential_output_pins.xdc`, and top `differential_output_probe`. From that directory, source `vivado/io_differential_output_mode.tcl` in a fresh Vivado session for each standard. Use `MINI_LVDS_25` and `TMDS_33` to reproduce the two fixed-placement, fixed-route comparisons against the LVDS_25 reference.
 
