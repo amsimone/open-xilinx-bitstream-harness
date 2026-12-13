@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `6bed9b81b55a2529528262fe284e931414a1efd5`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `4ef8d56c87f3fe9d540a011e64c4c98b26be054e`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -60,6 +60,8 @@ Add `--across-columns` to drive two inputs of each LUT from the nearest column o
 Seed 186 uses `--tile-type all --per-group 23 --variant 36 --row-offset 13 --tap-offsets 2 5 8 11 14 18 --across-columns` to place a different set of 1,909 LUT and flip-flop pairs. Its fixed-route replay added 88,421 verified frame data positions and nine named interconnect choices. The Rust encoder reproduced the open payload byte for byte. [Seed 186 build record](builds/basys3-mixed-clb-probe-seed186.json)
 
 Add `--control-taps 3 14` to route each flip-flop's enable and reset from separate registers. The seed-187 fixture uses `--tile-type all --per-group 17 --variant 37 --row-offset 8 --tap-offsets 1 4 6 9 11 16 --across-columns`. Its replay added 92,526 verified frame data positions and 56 named interconnect choices. The unedited checkpoint reproduced the original frame image and the expected four signed changes matched when selecting the original physical PIP. [Seed 187 build record](builds/basys3-mixed-clb-probe-seed187.json)
+
+Seed 188 uses `--tile-type all --per-group 21 --variant 38 --row-offset 17 --tap-offsets 2 4 6 9 14 19 --control-taps 5 16 --across-columns`. The replay added 104,127 verified frame data positions and 20 named interconnect choices. It fixed all 1,848 routable nets and had zero unexplained differences after the original physical PIP was restored. The Rust encoder reproduced the open payload byte for byte. [Seed 188 build record](builds/basys3-mixed-clb-probe-seed188.json)
 
 Use `--tile-type CLBLM_R --per-group 25` with variants 11, 12, and 13 for the three right-side SLICEM fixture builds. Build `right_clblm_r_probe` with the same XDC and seeds 139, 149, and 151, respectively. [Seed 139](builds/basys3-right-clblm-probe-seed139.json) · [Seed 149](builds/basys3-right-clblm-probe-seed149.json) · [Seed 151](builds/basys3-right-clblm-probe-seed151.json)
 
