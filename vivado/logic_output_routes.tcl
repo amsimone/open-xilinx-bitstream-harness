@@ -8,9 +8,19 @@ if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpecte
 set nets [get_nets -hierarchical]
 set layout [get_cells -hierarchical -filter {IS_PRIMITIVE}]
 set placement [list [get_property LOC $layout] [get_property BEL $layout]]
+proc routed_nodes {route} {
+    set wires {}
+    foreach token [regexp -all -inline {[^{}\s]+/[^{}\s]+} $route] {
+        lappend wires [regsub {^<[0-9]+>} $token {}]
+    }
+    if {![llength $wires]} {return {}}
+    return [lsort -unique [get_nodes -quiet $wires]]
+}
 set original_routes {}
+set route_nodes {}
 foreach net $nets route [get_property ROUTE $nets] {
     dict set original_routes $net $route
+    dict set route_nodes $net [routed_nodes $route]
 }
 proc snapshot {nets file} {
     set out [open $file w]
@@ -72,11 +82,9 @@ while {[gets $targets line] >= 0} {
     }
     set blocked {}
     foreach owner [lsearch -all -inline -not -exact $nets $net] {
-        foreach node [regexp -all -inline {[^{}\s]+/[^{}\s]+} [get_property ROUTE $owner]] {
-            lappend blocked [regsub {^<[0-9]+>} $node {}]
-        }
+        lappend blocked {*}[dict get $route_nodes $owner]
     }
-    set blocked [lsort -unique [get_nodes -quiet $blocked]]
+    set blocked [lsort -unique $blocked]
     if {$next in $blocked} {
         puts $attempts [join [list round-01 $name $mux no-alternate] \t]
         puts "Outgoing switch $wanted enters a node already used by another net"
@@ -95,6 +103,7 @@ while {[gets $targets line] >= 0} {
     }
     if {$wanted in $seen && $original ni $seen} {
         dict set changed $net $wanted
+        dict set route_nodes $net [routed_nodes [get_property ROUTE $net]]
         puts $selections [join [list round-01 $name $mux $original $wanted] \t]
         puts $attempts [join [list round-01 $name $mux selected] \t]
     } else {
