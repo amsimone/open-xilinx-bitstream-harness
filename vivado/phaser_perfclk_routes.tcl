@@ -1,9 +1,13 @@
-if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Unexpected Vivado"}
-set hclk HCLK_CMT_L_X106Y26
-set ioi HCLK_IOI3_X113Y26
+if {$argc ni {1 2} || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Unexpected Vivado"}
+lassign $argv checkpoint region
+if {$region eq {}} {set region 0}
+if {$region ni {0 1}} {error "Unexpected clock region $region"}
+set row [expr {26 + 52 * $region}]
+set hclk HCLK_CMT_L_X106Y$row
+set ioi HCLK_IOI3_X113Y$row
 set labels [open cases.txt w]
 for {set channel 0} {$channel < 4} {incr channel} {
-    open_checkpoint [lindex $argv 0]
+    open_checkpoint $checkpoint
     if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
     set net [get_nets -of_objects [get_pins phaser/RCLK]]
     if {[llength $net] != 1} {error "Expected the PHASER RCLK driver"}

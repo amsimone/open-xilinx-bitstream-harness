@@ -16,16 +16,22 @@ from verify_mmcm_performance_matrix import ioi_leg
 from verify_ram_reference import compact_masks
 
 
-HCLK_TILE = "HCLK_CMT_L_X106Y26"
-IOI_TILE = "HCLK_IOI3_X113Y26"
-PHASER_TILES = ("CMT_TOP_L_LOWER_T_X106Y18", "CMT_TOP_L_UPPER_B_X106Y31")
+def fixture(source, region):
+    text = Path(__file__).with_name("phaser_perfclk_probe.v").read_text()
+    if region == 1:
+        text = (text.replace("MMCME2_ADV_X1Y0", "MMCME2_ADV_X1Y1").replace("PHASER_REF_X1Y0", "PHASER_REF_X1Y1")
+                .replace("BUFR_X1Y0", "BUFR_X1Y4").replace("SLICE_X44Y4", "SLICE_X44Y54")
+                .replace(".CLKIN1(osc)", ".CLKIN1(system_clock)"))
+    return text.replace("PHASER_IN_PHY_X1Y0", f"PHASER_IN_PHY_X1Y{4 * region + source}")
 
 
-def predict(run, reference, source, tables, grid):
-    fixture = Path(__file__).with_name("phaser_perfclk_probe.v").read_text()
-    if (reference / "probe.v").read_text() != fixture.replace("PHASER_IN_PHY_X1Y0", f"PHASER_IN_PHY_X1Y{source}"):
+def predict(run, reference, source, region, tables, grid):
+    if (reference / "probe.v").read_text() != fixture(source, region):
         raise ValueError("The PHASER site or reference fixture differs")
-    source_tile = PHASER_TILES[source // 2]
+    row = 26 + 52 * region
+    hclk_tile, ioi_tile = f"HCLK_CMT_L_X106Y{row}", f"HCLK_IOI3_X113Y{row}"
+    source_tiles = (f"CMT_TOP_L_LOWER_T_X106Y{row - 8}", f"CMT_TOP_L_UPPER_B_X106Y{row + 5}")
+    source_tile = source_tiles[source // 2]
     kind = source_tile.rsplit("_X", 1)[0]
     group = ("CA", "DB")[source % 2]
     stub = f"{source_tile}/{kind}.CMT_PHASER_IN_{group}_RCLK->CMT_PHASER_IN_{'ABCD'[source]}_RCLK{source}"
@@ -33,9 +39,9 @@ def predict(run, reference, source, tables, grid):
     baseline = set((run / "baseline-pips.txt").read_text().splitlines())
     for channel in range(4):
         case = f"round-{channel + 1:02d}"
-        mux = f"{HCLK_TILE}/{HCLK}.HCLK_CMT_PHASERIN_RCLK{source}->>HCLK_CMT_MUX_PHSR_PERFCLK{channel}"
-        # BUFR_X1Y0 uses the same regional leaf in the four route variants.
-        selected = {mux, *ioi_leg(IOI_TILE, channel, 2)}
+        mux = f"{hclk_tile}/{HCLK}.HCLK_CMT_PHASERIN_RCLK{source}->>HCLK_CMT_MUX_PHSR_PERFCLK{channel}"
+        # The first BUFR in the selected region uses leaf 2 for all four routes.
+        selected = {mux, *ioi_leg(ioi_tile, channel, 2)}
         routes[case] = sorted(selected | {stub})
         fields[case] = physical_fields({(0, pip) for pip in selected}, tables, grid)
         _, _, feature = source_feature(mux)
@@ -54,7 +60,7 @@ def predict(run, reference, source, tables, grid):
             "baseline_bitstream_sha256": digest(reference / "reference.bit")}
 
 
-def verify(run, reference, toolchain, part, plan):
+def verify(run, reference, toolchain, part, plan, region):
     baseline = read_stream(toolchain, part, reference / "reference.bit")
     evidence, covered = {}, set()
     for case, prediction in plan["signed_delta"].items():
@@ -75,23 +81,31 @@ def verify(run, reference, toolchain, part, plan):
                           "checkpoint_sha256": digest(run / f"{case}.dcp"), "complete_signed_delta": prediction}
     return {**TOOL, **plan, "status": "controlled-phaser-performance-clock-verified", "cases": evidence,
             "scope": "One PHASER source and one fixed regional load across all four performance clock channels",
-            "tile": HCLK_TILE, "controlled_frame_masks": compact_masks(covered),
+            "tile": f"HCLK_CMT_L_X106Y{26 + 52 * region}", "controlled_frame_masks": compact_masks(covered),
             "predictions_sha256": digest(run / "predictions.json"), "verifier_sha256": digest(Path(__file__))}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("predict", "verify"))
+    parser.add_argument("phase", choices=("prepare", "predict", "verify"))
     parser.add_argument("run", type=Path)
-    parser.add_argument("reference", type=Path)
+    parser.add_argument("reference", type=Path, nargs="?")
     parser.add_argument("--source-index", type=int, choices=range(4), default=0)
+    parser.add_argument("--region", type=int, choices=(0, 1), default=0)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
+    if args.phase == "prepare":
+        args.run.mkdir(parents=True, exist_ok=True)
+        with (args.run / "probe.v").open("x") as output:
+            output.write(fixture(args.source_index, args.region))
+        return
+    if args.reference is None:
+        parser.error("supply the routed reference directory")
     repository = args.openxc7 / "share/prjxray-db"
     artix7 = repository / "artix7"
     grid = Database(artix7, PART).grid()
     tables = {**upstream(repository), "HCLK_IOI3": ioi_mapping(repository)}
-    plan = predict(args.run, args.reference, args.source_index, tables, grid)
+    plan = predict(args.run, args.reference, args.source_index, args.region, tables, grid)
     sealed = args.run / "predictions.json"
     if args.phase == "predict":
         with sealed.open("x") as output:
@@ -99,7 +113,7 @@ def main():
         return
     if json.loads(sealed.read_text()) != plan:
         raise ValueError("The PHASER prediction differs from the sealed plan")
-    print(json_text(verify(args.run, args.reference, args.openxc7, artix7 / PART / "part.yaml", plan)), end="")
+    print(json_text(verify(args.run, args.reference, args.openxc7, artix7 / PART / "part.yaml", plan, args.region)), end="")
 
 
 if __name__ == "__main__":
