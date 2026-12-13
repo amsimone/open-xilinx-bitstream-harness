@@ -334,6 +334,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-mmcm-fractional-power-verified",
                 "controlled-mmcm-fractional-counter-verified",
                 "controlled-mmcm-integer-waveforms-verified",
+                "controlled-mmcm-mixed-settings-verified",
                 "controlled-mmcm-performance-clock-verified",
                 "controlled-mmcm-performance-clock-enables-verified",
                 "controlled-config-center-verified",

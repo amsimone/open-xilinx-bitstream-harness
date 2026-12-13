@@ -6,22 +6,23 @@ if {![regexp {^[a-zA-Z0-9_-]+$} $label]} {error "Unexpected output label"}
 open_checkpoint $checkpoint
 if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
 report_route_status -file "$label-route-status.rpt"
+set filter {NAME =~ "*FAN_ALT*->>FAN*" || NAME =~ "*BYP_ALT*->>BYP*"}
 if {$drivers eq {}} {
-    set nets [get_nets -hierarchical]
+    set pips [get_pips -of_objects [get_nets -hierarchical] -filter $filter]
 } else {
     set input [open $drivers r]
-    set nets {}
+    set pips {}
     while {[gets $input driver] >= 0} {
         set pin [get_pins -quiet $driver]
         if {[llength $pin] != 1} {error "Expected one replay pin for $driver"}
-        lappend nets {*}[get_nets -of_objects $pin]
+        set net [get_nets -of_objects $pin]
+        if {[llength $net] != 1} {error "Expected one replay net for $driver"}
+        lappend pips {*}[get_pips -of_objects $net -filter $filter]
     }
     close $input
-    set nets [lsort -unique $nets]
-    if {![llength $nets]} {error "No selected replay nets"}
+    if {![llength $pips]} {error "No implicit terminal PIPs on the selected replay nets"}
 }
 set report [open "$label-active-pips.txt" w]
-set pips [get_pips -of_objects $nets -filter {NAME =~ "*FAN_ALT*->>FAN*" || NAME =~ "*BYP_ALT*->>BYP*"}]
 foreach pip [lsort -unique $pips] {
     if {[regexp {^INT_[LR]_X[0-9]+Y[0-9]+/INT_[LR]\.(FAN|BYP)_ALT([0-7])->>\1(?:_L)?\2$} $pip]} {puts $report $pip}
 }
