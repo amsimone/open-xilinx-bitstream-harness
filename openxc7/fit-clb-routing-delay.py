@@ -6,6 +6,7 @@ from collections import Counter
 import csv
 import json
 from pathlib import Path
+import re
 import runpy
 from statistics import median, quantiles
 
@@ -90,7 +91,15 @@ def model_fit(samples):
     return {"part": PART, "training": training, "features": FEATURES, "model": model}
 
 
-def predict(model_path, seed, run, archive, sdf):
+def clock_region_crossings(request):
+    with request.open() as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            sites = (row["vivado_launch"], row["vivado_capture"])
+            launch, capture = (int(re.search(r"_X\d+Y(\d+)_", site)[1]) // 50 for site in sites)
+            yield row["case"], abs(capture - launch)
+
+
+def predict(model_path, seed, run, archive, sdf, region_aware=False):
     model = load(model_path)
     if model["part"] != PART or model["features"] != FEATURES or model["model"].keys() != CORNERS.keys():
         raise ValueError(f"Unexpected routing calibration in {model_path}")
@@ -103,8 +112,14 @@ def predict(model_path, seed, run, archive, sdf):
                for check, row in from_open.items()}
         for case, from_open in cases.items()
     }
-    return {"part": PART, "seed": seed, "model_sha256": digest(model_path), "request_sha256": digest(request),
-            "routed_sha256": digest(archive), "sdf_sha256": digest(sdf), "paths": paths}
+    result = {"part": PART, "seed": seed, "model_sha256": digest(model_path), "request_sha256": digest(request),
+              "routed_sha256": digest(archive), "sdf_sha256": digest(sdf), "paths": paths}
+    if region_aware:
+        for case, crossings in clock_region_crossings(request):
+            for estimates in paths[case].values():
+                estimates["region_aware_ps"] = estimates["physical_ps"] if crossings else estimates["calibrated_ps"]
+        result["region_aware"] = "Use the uncalibrated physical propagation delay across clock rows"
+    return result
 
 
 def metrics(deviations):
@@ -117,19 +132,19 @@ def verify(plan, run, sealed, by_clock_region=False):
     if load(sealed) != plan:
         raise ValueError(f"The current timing estimates differ from the sealed predictions in {sealed}")
     native, proof = native_data(run, plan["paths"])
+    estimators = ("physical", "calibrated", "region_aware") if "region_aware" in plan else ("physical", "calibrated")
     def summarize(cases):
         return {check: {label: metrics([plan["paths"][case][check][f"{label}_ps"] - native[case, check]
-                                       for case in cases]) for label in ("physical", "calibrated")}
+                                       for case in cases]) for label in estimators}
                 for check in CORNERS}
 
     result = {**{key: value for key, value in plan.items() if key != "paths"},
               "predictions_sha256": digest(sealed), "native_paths_sha256": proof, "metrics": summarize(plan["paths"])}
     if by_clock_region:
         cohorts = {}
-        with (run / "paths-request.tsv").open() as stream:
-            for row in csv.DictReader(stream, delimiter="\t"):
-                group = row["separation_group"] if row["cohort"] == "cross_clock_region" else "within_clock_region"
-                cohorts.setdefault(group, []).append(row["case"])
+        for case, crossings in clock_region_crossings(run / "paths-request.tsv"):
+            group = f"{crossings}_clock_row_boundaries" if crossings else "within_clock_region"
+            cohorts.setdefault(group, []).append(case)
         if "within_clock_region" not in cohorts or len(cohorts) < 2:
             raise ValueError("Expected timing paths inside and across clock regions")
         result["clock_region_metrics"] = {group: summarize(cases) for group, cases in cohorts.items()}
@@ -147,6 +162,7 @@ def main():
         command = actions.add_parser(action)
         command.add_argument("model", type=Path)
         command.add_argument("seed")
+        command.add_argument("--region-aware", action="store_true", help="use physical delay across clock rows")
         for name in ("run", "archive", "sdf"):
             command.add_argument(name, type=Path)
         if action == "verify":
@@ -158,7 +174,7 @@ def main():
         samples = [(seed, Path(run), Path(archive), Path(sdf)) for seed, run, archive, sdf in args.sample]
         output = model_fit(samples)
     else:
-        plan = predict(args.model, args.seed, args.run, args.archive, args.sdf)
+        plan = predict(args.model, args.seed, args.run, args.archive, args.sdf, args.region_aware)
         output = verify(plan, args.run, args.predictions, args.by_clock_region) if args.action == "verify" else plan
     write(args.output, output)
 
