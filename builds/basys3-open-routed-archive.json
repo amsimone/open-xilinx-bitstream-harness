@@ -1,4 +1,7 @@
 {
+  "binary_sha256": "a30a317e554a7bafcc2206b495587484b6f21e57c8dbffd9df5eb2b9f9303cff",
+  "chipdb_sha256": "ca3a95cd1061bc49c9c789417362191d6c9a4bbb660634e3672f7c82ab45e937",
+  "constraints_sha256": "904baba78ea0be5ed47822cfb63ea74bdab31edd9aadcf034925a22ce47a99ef",
   "nets": 1936,
   "nextpnr": "bc9b234634cf80756b04ad4ea5f8e7a83293c425",
   "part": "xc7a35tcpg236-1",
@@ -26,5 +29,6 @@
       "routed.json": "8a38a9d181598f3f6856849fdb5595e4bc51504f49180e9b2c92a49869ff74b8"
     }
   },
-  "status": "indexed-routed-json-roundtrip-verified"
+  "status": "indexed-routed-json-roundtrip-verified",
+  "synthesized_sha256": "de9d5d0d3a5521d19b6731f101be4a793082d94bce8594ac96c61a5e349409f0"
 }
