@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `47a30103bc33477250892f041072bb7bdf3e7b24`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `7a7fdb5c3b27703b75618334a56b60c7ab970460`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -35,7 +35,7 @@ The frame predictor derives the pass-through INIT from a route through an unused
 
 Use `vivado/imux_local.py <int-routing-templates.tsv> <baseline-directory> --source-output O6` to place LUT drivers and receivers in opposite slices of the same CLBLL tile. Choose `O5` for paths driven through the slice output mux. Add `--same-slice` to place the two LUTs in one slice at different BELs, and use `--exclude <choices.json>` to keep earlier tile placements out of a transfer fixture. Copy `vivado/imux_local_baseline.tcl` into the baseline directory as `baseline-driver.tcl` and source it with `vivado/basys3.xdc`. The resulting `targets.tsv` lists the requested switches Vivado actually used. Run the grouped route driver and verifier as above with `--record-baseline-mux-choices` during verification to record switches whose fields change when the route moves away from them.
 
-The two O6 pilot rounds exposed six additional `OUTMUX.O6` changes per round. The transfer placed 18 driver and receiver pairs in the same slice on independent tiles and predicted both full frame deltas, including eight `OUTMUX.O6` changes per round. The separate O5 pilot covered 12 input switches driven through the slice output mux. The companion definitions repository keeps the three local records and the ranked fabric-input record that together add 42 named interconnect choices.
+The two O6 pilot rounds exposed six additional `OUTMUX.O6` changes per round. The transfer placed 18 same-slice LUT pairs on independent tiles and predicted both full frame deltas, including eight `OUTMUX.O6` changes per round. The O5 pilot covered 12 input switches driven through the slice output mux, and its same-slice transfer covered another 20 switches. The companion definitions repository stores the verified local routing records and the ranked fabric-input record.
 
 Use `openxc7/generate-routing-probe.py <output.v>` to generate the larger routed fixture. The default generates six independent 128-lane groups for `routing_probe`. Set `--tap-seed` to generate different within-group connections before ranking candidate builds. The dense replay records include the seeds, the generated RTL digest, the fixed-route Vivado comparison, and the controls used for the clock fields. [Seed 21 build](builds/basys3-clustered-routing-probe-seed21.json) · [Seed 29 transfer](builds/basys3-clustered-routing-probe-seed29.json) · [Seed 31 1,024-lane build](builds/basys3-clustered-routing-probe-seed31.json)
 
@@ -48,6 +48,8 @@ Use `--tile-type all --per-group 19 --variant 21` or variant `22` to combine the
 Use `--tile-type all --per-group 25 --variant 23` and seed 179 for the denser version with 2,075 LUT and flip-flop pairs. Its fixed-route replay adds 47,792 verified frame positions and 31 named interconnect choices. [Seed 179 replay](builds/basys3-mixed-clb-probe-seed179.json)
 
 Use `--row-offset` to rotate the selected rows within each column group and `--tap-offsets` to vary the six LUT input connections. Variants 33 and 34 use row offsets 7 and 11 and tap lists `1 4 7 11 14 17` and `2 4 6 8 13 16`, respectively. Build both with `--tile-type all --per-group 19` and rank their compiled designs with the current ledger before replay.
+
+The variant-33 build with seed 183 adds 83,862 verified frame positions. Its record includes an unedited checkpoint control and the exact four-bit change from selecting the original physical PIP between the same two routing nodes. [Seed 183 replay](builds/basys3-mixed-clb-probe-seed183.json)
 
 Add `--across-columns` to drive two inputs of each LUT from the nearest column of a different CLB type in the same clock row. The seed-185 candidate uses `--tile-type all --per-group 19 --variant 35 --row-offset 3 --tap-offsets 1 4 7 11 13 17 --across-columns`.
 
