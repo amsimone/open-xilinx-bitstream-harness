@@ -22,7 +22,7 @@ HOLDOUT_COLUMNS = {18, 19, 48, 49}
 PINS = {f"A{i}": f"I{i - 1}" for i in range(1, 7)}
 REQUEST = ("case", "launch", "lut", "capture", "lut_pin", "vivado_launch", "vivado_lut", "vivado_lut_pin",
            "vivado_capture", "cohort", "separation_group", "separation")
-REGISTER = re.compile(r"(CLBLL_R_X\d+Y\d+)_SLICE_X(\d+)Y\d+_([ABCD])_FDRE")
+REGISTER = re.compile(r"((?:CLBLL_R|CLBLM_L)_X\d+Y\d+)_SLICE_X(\d+)Y\d+_([ABCD])_FDRE")
 PIP = re.compile(r"([^/]+)/[^.]+\.(.+?)(<<->>|<->|->>|->)(.+)")
 MATCHED = {"fixed_route_vivado_replay_matched", "documented_no_direct_bits_always", "documented_no_direct_bits_default"}
 
@@ -46,25 +46,29 @@ def replay_name(cells, name, site_tiles, verilog):
     return site, native if bel.endswith("FF") else f"{native}/LUT6"
 
 
-def prepare(build, replay, run, database):
+def prepare(build, replay, run, database, use_model):
     from prjxray.db import Database
     grid = Database(str(database), PART).grid()
-    sites = {site: tile for tile in grid.tiles() if tile.startswith("CLBLL_R_")
+    kind, pairs = ("CLBLM_L", 720) if use_model else ("CLBLL_R", 600)
+    sites = {site: tile for tile in grid.tiles() if tile.startswith(f"{kind}_")
              for site in grid.gridinfo_at_tilename(tile).sites}
     cells = routed_cells(build)
     placed = (name for name in cells if name.startswith(("ff_", "lut_")) and name.split("_")[-1].isdigit())
     verilog = (replay / "replay.v").read_text()
     bindings = {name: replay_name(cells, name, sites, verilog) for name in placed}
     sources = {cells[name]["connections"]["Q"][0]: name for name in bindings if name.startswith("ff_")}
-    if len(sources) != 600:
-        raise ValueError("Expected the fully distributed 600-pair right-side CLB fixture")
+    if len(sources) != pairs:
+        raise ValueError(f"Expected the fully distributed {pairs}-pair {kind} fixture")
     strata = defaultdict(list)
     for lut in (name for name in bindings if name.startswith("lut_")):
         capture = "ff_" + lut[4:]
         sink_site, native_capture = bindings[capture]
         _, native_lut = bindings[lut]
         column, row = map(int, sink_site.split("X", 1)[1].split("Y", 1))
-        cohort = "heldout" if column in HOLDOUT_COLUMNS else "calibration"
+        if use_model:
+            cohort = "transfer"
+        else:
+            cohort = "heldout" if column in HOLDOUT_COLUMNS else "calibration"
         connections = cells[lut]["connections"]
         if connections["O6"] != cells[capture]["connections"]["D"]:
             raise ValueError(f"The placed LUT {lut} has a different register sink")
@@ -117,7 +121,9 @@ def check_switches(replay, run, cases):
             raise ValueError(f"Unexpected connection {case}/{connection}")
         if not assignment and connection == "local":
             tile, column, slot = REGISTER.fullmatch(cases[case]["vivado_capture"]).groups()
-            feature = f"{tile}.SLICEL_X{int(column) % 2}.{slot}FFMUX.O6"
+            side = int(column) % 2
+            kind = "SLICEM" if tile.startswith("CLBLM_L_") and side == 0 else "SLICEL"
+            feature = f"{tile}.{kind}_X{side}.{slot}FFMUX.O6"
             if statuses.get(feature) != "fixed_route_vivado_replay_matched":
                 raise ValueError(f"Local LUT mux {feature} is missing from the replay")
             observed[case, connection].add(feature)
@@ -215,12 +221,82 @@ def compare(run, cases, table, open_paths, plan):
     return rows, statistics
 
 
+def transfer(args, cases, opened):
+    model_path = args.apply_model
+    calibration = json.loads(model_path.read_text())
+    if (calibration["part"] != PART or calibration["status"] != "held-out-data-delay-calibration"
+            or calibration["tile_type"] != "CLBLL_R" or calibration["clock_period_ns"] != 10):
+        raise ValueError("Expected the validated right-side CLB calibration")
+    model = calibration["model"]
+    predictions = {}
+    for name, case in cases.items():
+        arcs = opened[name]
+        predictions[name] = {"open_arcs_ps": {("clock_q" if key == "clock_to_q" else key): value for key, value in arcs.items()},
+                             "baseline_ps": sum(arcs.values()),
+                             "fitted_ps": {check: model_delay(case, arcs, fit) for check, fit in model.items()}}
+    plan = {"calibration_sha256": digest(model_path), "open_sdf_sha256": digest(args.run / "open.sdf"),
+            "request_sha256": digest(args.run / "paths-request.tsv"), "predictions": predictions}
+    path = args.run / "predictions.json"
+    if args.phase == "predict":
+        with path.open("x") as output:
+            output.write(json.dumps(plan, indent=2, sort_keys=True) + "\n")
+        return
+    if json.loads(path.read_text()) != plan:
+        raise ValueError("The saved timing transfer predictions differ from the calibrated model")
+    compare_transfer(args.run, cases, predictions, plan)
+
+
+def compare_transfer(run, cases, predictions, plan):
+    measured = records(run / "paths.tsv")
+    table = {(row["case"], row["check"]): row for row in measured}
+    if len(measured) != 2 * len(cases) or table.keys() != {(name, check) for name in cases for check in CHECKS}:
+        raise ValueError("Expected both timing corners for every transfer path")
+    rows = []
+    for (name, check) in table:
+        case = cases[name]
+        reference = native_path(run, table, name, case, check)
+        column = int(REGISTER.fullmatch(case["vivado_capture"]).group(2))
+        kind = "SLICEL" if column % 2 else "SLICEM"
+        baseline = predictions[name]["baseline_ps"]
+        fitted = predictions[name]["fitted_ps"][check]
+        rows.append({"case": name, "slice_type": kind, "check": check, "reference_ps": reference,
+                     "baseline_ps": baseline, "fit_ps": fitted, "baseline_error_ps": baseline - reference["data"],
+                     "fit_error_ps": fitted - reference["data"]})
+    breakdown = {}
+    for cluster in ("all", "SLICEL", "SLICEM"):
+        breakdown[cluster] = {}
+        for check in CHECKS:
+            subset = [row for row in rows if row["check"] == check and (cluster == "all" or row["slice_type"] == cluster)]
+            breakdown[cluster][check] = {}
+            for method in ("baseline", "fit"):
+                summary = metrics(subset, check, method)
+                breakdown[cluster][check][method] = {
+                    "paths": summary["paths"], "median_abs_ps": summary["median_absolute_error_ps"],
+                    "p95_abs_ps": summary["p95_absolute_error_ps"], "max_abs_ps": summary["max_absolute_error_ps"],
+                    "optimistic_data_estimates": summary["optimistic_setup_or_hold_data_estimates"],
+                }
+    result = {"sampling_sha256": plan["request_sha256"], "predictions_sha256": digest(run / "predictions.json"),
+              "paths_sha256": digest(run / "paths.tsv"), "connections_sha256": digest(run / "connections.tsv"),
+              "calibration_sha256": plan["calibration_sha256"], "metrics": breakdown, "paths": rows}
+    (run / "transfer-verification.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+
+
 def calculate(args):
     run, build, replay = args.run, args.build, args.replay
-    replay_manifest = check_replay(build, replay, run)
     request = run / "paths-request.tsv"
     selected = records(request)
     cases = {row["case"]: row for row in selected}
+    if args.apply_model:
+        if len(selected) != len(cases) or len(cases) != 51 or any(case["cohort"] != "transfer" for case in selected):
+            raise ValueError("Expected the 51 prespecified timing transfer cases")
+        sdf = sdf_delays(run / "open.sdf")
+        open_paths = {name: open_path(sdf, case) for name, case in cases.items()}
+        if args.phase == "verify":
+            check_replay(build, replay, run)
+            check_switches(replay, run, cases)
+        transfer(args, cases, open_paths)
+        return
+    replay_manifest = check_replay(build, replay, run)
     if len(selected) != len(cases) or len(cases) != 102 or any(row["cohort"] not in COHORTS for row in selected):
         raise ValueError("Expected the 102 prespecified timing cases")
     measured = records(run / "paths.tsv")
@@ -254,9 +330,10 @@ def main():
     for name in ("run", "build", "replay"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--database", type=Path, default=Path.home() / "openxc7/share/prjxray-db/artix7")
+    parser.add_argument("--apply-model", type=Path, help="check the existing calibration on the independent CLBLM_L build")
     args = parser.parse_args()
     if args.phase == "prepare":
-        prepare(args.build, args.replay, args.run, args.database)
+        prepare(args.build, args.replay, args.run, args.database, args.apply_model is not None)
     else:
         calculate(args)
 
