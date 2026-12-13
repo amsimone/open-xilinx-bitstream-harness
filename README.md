@@ -143,6 +143,8 @@ Use the `PHASER_IN_PHY` scope of `vivado/sweep_hardblock_attributes.tcl` for fix
 
 Removing `PHASER_REF` with the other placements fixed cleared 68 relative positions in each clock region. The upper test reproduced the prediction from the lower site across the full frame delta, including the surrounding routing changes. The definitions record `basys3-phaser-ref-presence.json` captures the fixed-profile footprint. The individual roles of its 136 physical positions remain pending.
 
+The fixed-route `PHASER_REF` attribute sweep assigned one reset-inversion bit at each site. The powerdown inversion settings produced identical frames with the powerdown input grounded. The definitions record is `basys3-phaser-ref-polarity.json`.
+
 The `PHASER_IN_PHY` setting sweep also verifies all `CLKOUT_DIV` values from 2 through 16 and all `SEL_CLK_OFFSET` values from 0 through 7. At the tested lower and upper sites, both mixed divider and offset settings reproduced the union of their individual signed frame changes. Eight divider positions and three offset positions vary at each site. Two divider positions have equivalent functions across the legal values. The definitions record is `basys3-phaser-divider-offset.json`.
 
 The DQS sweep reproduced all eight `DQS_FIND_PATTERN` values, both `DQS_AUTO_RECAL` settings, and three mixed settings in the upper region. It verified four physical positions at each of the two sites. The definitions record is `basys3-phaser-dqs-settings.json`.
