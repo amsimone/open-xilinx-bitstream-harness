@@ -18,6 +18,9 @@ set outputs {}
 for {set i 0} {$i < 16} {incr i} {lappend outputs [format {DO[%d]} $i]}
 lappend outputs DRDY
 set selected [expr {$argc == 1 ? $outputs : [lrange $argv 1 end]}]
+for {set i 0} {$i < 8} {incr i} {lappend outputs [format {ALM[%d]} $i]}
+for {set i 0} {$i < 5} {incr i} {lappend outputs [format {CHANNEL[%d]} $i]}
+lappend outputs BUSY EOC EOS JTAGBUSY JTAGLOCKED JTAGMODIFIED OT
 if {[llength [lsort -unique $selected]] != [llength $selected]} {error "Repeated XADC output"}
 foreach port $selected {
     if {$port ni $outputs} {error "Unexpected XADC output $port"}

@@ -17,7 +17,12 @@ from verify_io_differential_slots import changes, to_absolute
 
 
 TILE = "MONITOR_BOT_X46Y79"
-OUTPUTS = {f"DO[{index}]": f"MONITOR_DO{index}" for index in range(16)} | {"DRDY": "MONITOR_DRDY"}
+OUTPUTS = (
+    [f"DO[{index}]" for index in range(16)] + ["DRDY"]
+    + [f"ALM[{index}]" for index in range(8)]
+    + [f"CHANNEL[{index}]" for index in range(5)]
+    + ["BUSY", "EOC", "EOS", "JTAGBUSY", "JTAGLOCKED", "JTAGMODIFIED", "OT"]
+)
 
 
 def predict(run, reference, grid, baseline):
@@ -41,7 +46,8 @@ def predict(run, reference, grid, baseline):
             raise ValueError(f"Expected exactly one removed monitor connection in {case}")
         (removed,) = monitor
         tile, kind, source, sink = PIP.fullmatch(removed).groups()
-        if tile != TILE or source != OUTPUTS[row["output"]]:
+        expected_source = "MONITOR_" + row["output"].replace("[", "").replace("]", "")
+        if tile != TILE or source != expected_source:
             raise ValueError(f"Unexpected monitor connection in {case}: {removed}")
         delta, lut_routes = changed_fields(grid, baseline, before - monitor, after)
         if not delta or lut_routes:
