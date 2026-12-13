@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a Basys 3 fabric probe placed in the right-side CLBLL tiles."""
+"""Generate a Basys 3 fabric probe placed in one CLB tile type."""
 
 import argparse
 from collections import defaultdict
@@ -11,10 +11,14 @@ from prjxray.db import Database
 from prjxray_corrections import PART
 
 
-def placements(grid, size, variant):
+TOPS = {"CLBLL_R": "right_clb_probe", "CLBLL_L": "left_clbll_l_probe",
+        "CLBLM_L": "left_clblm_l_probe", "CLBLM_R": "right_clblm_r_probe"}
+
+
+def placements(grid, size, variant, tile_type):
     groups = defaultdict(list)
     for tile in grid.tiles():
-        if tile.startswith("CLBLL_R_"):
+        if tile.startswith(f"{tile_type}_"):
             left, right = sorted(grid.gridinfo_at_tilename(tile).sites)
             column, row = map(int, left.split("X", 1)[1].split("Y", 1))
             groups[column, row // 50].append((row, tile, left, right))
@@ -22,16 +26,16 @@ def placements(grid, size, variant):
     for _, group in sorted(groups.items()):
         ordered = sorted(group)
         if len(ordered) < size:
-            raise ValueError("The chosen group size exceeds the available CLBLL_R tiles")
+            raise ValueError(f"The chosen group size exceeds the available {tile_type} tiles")
         subset = [ordered[index * len(ordered) // size] for index in range(size)]
         result.extend((tile, left if (index + variant) % 2 else right)
                       for index, (_, tile, left, right) in enumerate(subset))
     return result
 
 
-def verilog(pairs, size, variant):
+def verilog(pairs, size, variant, top):
     rng = Random(9000 + variant)
-    lines = ["module right_clb_probe(input wire clk, switch0, switch1, output wire [3:0] led);",
+    lines = [f"module {top}(input wire clk, switch0, switch1, output wire [3:0] led);",
              f"    wire [{len(pairs) - 1}:0] state, next_state;"]
     for index, (_, site) in enumerate(pairs):
         slot = "ABCD"[index % 4]
@@ -58,14 +62,15 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--per-group", type=int, choices=range(10, 51), required=True, metavar="10..50")
     parser.add_argument("--variant", type=int, default=1)
+    parser.add_argument("--tile-type", choices=TOPS, default="CLBLL_R")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     grid = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART).grid()
-    pairs = placements(grid, args.per_group, args.variant)
+    pairs = placements(grid, args.per_group, args.variant, args.tile_type)
     args.output.mkdir()
-    (args.output / "probe.v").write_text(verilog(pairs, args.per_group, args.variant))
+    (args.output / "probe.v").write_text(verilog(pairs, args.per_group, args.variant, TOPS[args.tile_type]))
     (args.output / "placements.tsv").write_text("tile\tsite\n" + "".join(f"{tile}\t{site}\n" for tile, site in pairs))
-    print(f"Prepared {len(pairs)} placed CLBLL_R LUT and flip-flop pairs")
+    print(f"Prepared {len(pairs)} placed {args.tile_type} LUT and flip-flop pairs")
 
 
 if __name__ == "__main__":
