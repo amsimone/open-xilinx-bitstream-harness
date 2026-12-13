@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `db1bf9958dbca16d202fa5d1fc5f1bff8ca074be`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `f9299e6d0f2ed9ab2ef61c392b6ade2c327e4019`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -116,6 +116,8 @@ The summary's `observations` counts cover set positions across the recorded buil
 The generated `int-routing-templates.tsv` lists the directed INT_L and INT_R choices in Project X-Ray and counts the physical tiles and clock rows where each choice passed a fixed-route replay or a controlled comparison. Use `vivado/rank_imux_choices.py --unverified-templates <int-routing-templates.tsv>` to focus candidate selection on named choices without either kind of evidence. Pass `ranked-only` after the priority table in `vivado/imux_bank_routes.tcl` to require a ranked choice. Run `vivado/verify_imux_bank.py verify` with `--record-mux-choices` to include the verified choices in the coverage catalog.
 
 All 2,304 named input-mux templates have either a fixed-route replay match or a complete signed frame comparison at one or more physical tiles. The final transfer fixtures exercised 16 O6 feedback paths, 16 paths from secondary flip-flops and three cross-slice paths. The catalog also records 96 implicit input-mux choices from Project X-Ray.
+
+Use `vivado/logic_output_routes.py <int-routing-templates.tsv> <baseline-directory> --source-output O6` to select unchecked diagonal fabric switches driven by CLB outputs. Source `vivado/imux_local_baseline.tcl` in the baseline directory with the Basys 3 XDC followed by `outgoing`. From a fresh route directory, source `vivado/logic_output_routes.tcl` with the baseline directory as its argument. The driver keeps the routed nodes from the driver BEL to the selected switch's input and finds a suffix to the existing receiver. Run the same prediction, bitstream generation and verification phases, using `--record-mux-choices` when verifying. The O6 pilot compared 16 switches across both interconnect tile orientations.
 
 Run `vivado/inventory_routing.tcl` with a routed checkpoint and selected tile names, then pass its `vivado-pips.tsv` to `openxc7/inventory-routing.py` in the OpenXC7 Python environment. The [routing sample](builds/basys3-routing-sample.json) records the six tested tile instances. Choices without a named X-Ray assignment are candidates for a routing experiment, since a separate feature or implicit connection can account for the choice.
 
@@ -300,6 +302,8 @@ Run `openxc7/calibrate-clb-timing.py prepare <new-run> <seed-111-build> <verifie
 For the independent timing transfer, use the seed-137 left-side CLB build and its verified replay. Add `--apply-model <basys3-clb-timing-calibration.json>` in all three Python phases, run nextpnr with seed 137, and use the same Vivado report driver. The `predict` phase can run before Vivado and saves the unchanged calibration’s predictions for each transfer path. The companion definitions repository stores `devices/xc7a35tcpg236-1/basys3-clb-timing-transfer.json`.
 
 The same transfer command accepts the seed-113 `CLBLL_L` and the seed-139 `CLBLM_R` builds with their verified replays. Use the build's original seed when exporting nextpnr SDF. The two transfer records in the definitions repository report slow and fast results for 51 paths per build, with separate SLICEL and SLICEM statistics where both occur.
+
+Use `--mixed --apply-model <basys3-clb-timing-calibration.json>` with the seed-185 cross-column build and its verified replay. The fixture measures 41 cross-column and 60 within-column paths across the four CLB tile types. The calibrated median cross-column error is 104 ps at the slow corner and 37 ps at the fast corner. The companion definitions repository stores `devices/xc7a35tcpg236-1/basys3-clb-timing-transfer-cross-column.json`. [Seed 185 replay](builds/basys3-mixed-clb-probe-seed185.json)
 
 ## Local tools
 

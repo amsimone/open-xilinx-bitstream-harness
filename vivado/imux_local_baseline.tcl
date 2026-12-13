@@ -1,6 +1,8 @@
-if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]] || $argc != 1} {
+if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]] ||
+        $argc ni {1 2} || ($argc == 2 && [lindex $argv 1] ne "outgoing")} {
     error "Expected the pinned Vivado and Basys 3 constraints"
 }
+set outgoing [expr {$argc == 2}]
 read_verilog probe.v
 read_xdc [lindex $argv 0]
 synth_design -top imux_local_probe -part xc7a35tcpg236-1
@@ -32,7 +34,13 @@ route_design
 set data [open targets.tsv w]
 puts $data "net\tmux\tsource_node\tsink_node\tsource\tsink\torientation\trow\tmux_pip"
 set matches [open switch-observations.tsv w]
-puts $matches "feature\tmatching_pip\troute"
+if {$outgoing} {
+    puts $matches "feature\tmode\troute"
+    set intended [open intended.tsv w]
+    puts $intended "net\tselected_pip"
+} else {
+    puts $matches "feature\tmatching_pip\troute"
+}
 foreach item $choices {
     lassign $item driver source_site source_bel sink sink_site sink_bel pin tile mux wire feature input_port output_port
     set source [get_cells $driver]
@@ -52,15 +60,30 @@ foreach item $choices {
     set int_tile "INT_${side}_$xy"
     set expected "$int_tile/INT_$side.$wire->>$mux"
     set route [lindex [get_property ROUTE $net] 0]
-    set matching [expr {$expected in [get_pips -of_objects $net]}]
-    puts $matches [join [list $feature $matching $route] \t]
-    if {$matching} {
-        puts $data [join [list $net "$int_tile/$mux" [lindex $route 0] [lindex $route end] \
-            $driver $sink $side [expr {$y / 50}] $expected] \t]
+    set pips [get_pips -of_objects $net]
+    set matching [expr {$expected in $pips}]
+    if {$outgoing} {
+        set baseline [lsearch -all -inline $pips "$int_tile/INT_$side.$wire->>*"]
+        if {[llength $baseline] != 1 || $matching} {
+            set mode [expr {$matching ? "already-routed" : "missing-source"}]
+            puts $matches [join [list $feature $mode $route] \t]
+            continue
+        }
+        set original [lindex $baseline 0]
+        set mux [lindex [split $original >] end]
+        puts $matches [join [list $feature candidate $route] \t]
+        puts $intended [join [list $net $expected] \t]
+    } else {
+        puts $matches [join [list $feature $matching $route] \t]
+        if {!$matching} {continue}
+        set original $expected
     }
+    puts $data [join [list $net "$int_tile/$mux" [lindex $route 0] [lindex $route end] \
+        $driver $sink $side [expr {$y / 50}] $original] \t]
 }
 close $matches
 close $data
+if {$outgoing} {close $intended}
 report_route_status -file route-status.rpt
 write_checkpoint baseline.dcp
 write_bitstream baseline.bit

@@ -226,7 +226,8 @@ def main():
     parser.add_argument("phase", choices=("predict", "verify"))
     parser.add_argument("source", type=Path)
     parser.add_argument("run", type=Path)
-    parser.add_argument("--record-mux-choices", action="store_true")
+    parser.add_argument("--record-mux-choices", action="store_true",
+                        help="include the selected interconnect switches in the verification report")
     parser.add_argument("--record-baseline-mux-choices", action="store_true",
                         help="also record baseline mux choices whose own fields changed")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
@@ -269,7 +270,7 @@ def main():
     if args.phase == "predict":
         manifest.write_text(json_text(plan))
         cases.write_text("".join(f"{name}\n" for name in plan["cases"]))
-        print(f"Predicted {sum(case['selections'] for case in plan['cases'].values())} selected input mux changes")
+        print(f"Predicted {sum(case['selections'] for case in plan['cases'].values())} selected switch changes")
         return
     if plan != json.loads(manifest.read_text()) or cases.read_text().splitlines() != list(plan["cases"]):
         raise ValueError("The saved route and frame predictions changed")
@@ -308,7 +309,8 @@ def main():
                 feature = f"{kind}.{destination}.{source}"
                 case.setdefault(group, []).append({"tile": tile, "feature": feature})
     (args.run / "imux-verification.json").write_text(json_text(report))
-    print(f"Verified {len(plan['cases'])} grouped route variants at {len(mask)} positions, including {len(muxes)} IMUX positions")
+    print(f"Verified {len(plan['cases'])} grouped route variants at {len(mask)} positions, "
+          f"including {len(muxes)} positions for the selected switches")
 
 
 if __name__ == "__main__":

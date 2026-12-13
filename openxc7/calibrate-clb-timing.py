@@ -19,6 +19,8 @@ from prjxray_corrections import PART, digest
 CHECKS = {"setup": ("Slow", "10.000"), "hold": ("Fast", "0.000")}
 COHORTS = ("calibration", "heldout")
 HOLDOUT_COLUMNS = {18, 19, 48, 49}
+CLB_TYPES = {"CLBLL_L", "CLBLL_R", "CLBLM_L", "CLBLM_R"}
+MIXED_CONNECTIONS = ("cross_column", "within_column")
 PINS = {f"A{i}": f"I{i - 1}" for i in range(1, 7)}
 REQUEST = ("case", "launch", "lut", "capture", "lut_pin", "vivado_launch", "vivado_lut", "vivado_lut_pin",
            "vivado_capture", "cohort", "separation_group", "separation")
@@ -46,7 +48,7 @@ def replay_name(cells, name, site_tiles, verilog):
     return site, native if bel.endswith("FF") else f"{native}/LUT6"
 
 
-def prepare(build, replay, run, database, use_model):
+def prepare(build, replay, run, database, use_model, mixed):
     from prjxray.db import Database
     grid = Database(str(database), PART).grid()
     sites = {site: tile for tile in grid.tiles() if tile.startswith(("CLBLL_", "CLBLM_"))
@@ -56,9 +58,9 @@ def prepare(build, replay, run, database, use_model):
     verilog = (replay / "replay.v").read_text()
     bindings = {name: replay_name(cells, name, sites, verilog) for name in placed}
     sources = {cells[name]["connections"]["Q"][0]: name for name in bindings if name.startswith("ff_")}
-    tile_types = {"_".join(sites[site].split("_")[:2]) for site, _ in bindings.values()}
-    if len(tile_types) != 1 or len(bindings) != 2 * len(sources):
-        raise ValueError("Expected matched LUT and register pairs confined to one CLB tile type")
+    tile_types = {sites[site].rpartition("_X")[0] for site, _ in bindings.values()}
+    if len(bindings) != 2 * len(sources) or (tile_types != CLB_TYPES if mixed else len(tile_types) != 1):
+        raise ValueError("The placed LUT and register pairs differ from the requested CLB tile scope")
     if not use_model and (tile_types != {"CLBLL_R"} or len(sources) != 600):
         raise ValueError("Expected the fully distributed 600-pair CLBLL_R calibration fixture")
     strata = defaultdict(list)
@@ -81,15 +83,18 @@ def prepare(build, replay, run, database, use_model):
             launch_site, native_launch = bindings[launch]
             separation = abs(row - int(launch_site.split("Y", 1)[1]))
             group = "near" if separation <= 5 else "medium" if separation <= 14 else "far"
+            tile_type = sites[sink_site].rpartition("_X")[0] if mixed else ""
+            if mixed:
+                cohort = mixed_connection(native_launch, native_capture)
             values = (launch, lut, capture, port, native_launch, native_lut, PINS[port], native_capture,
                       cohort, group, separation)
             key = sha256("\t".join(map(str, values)).encode()).hexdigest()
-            strata[cohort, group, port].append((key, values))
+            strata[cohort, tile_type, group, port].append((key, values))
     run.mkdir()
     with (run / "paths-request.tsv").open("w") as output:
         writer = csv.writer(output, delimiter="\t", lineterminator="\n")
         writer.writerow(REQUEST)
-        ordered = (values for _, samples in sorted(strata.items()) for _, values in islice(sorted(samples), 3))
+        ordered = (values for _, samples in sorted(strata.items()) for _, values in islice(sorted(samples), 1 if mixed else 3))
         writer.writerows((f"path_{index:03d}", *values) for index, values in enumerate(ordered))
 
 
@@ -109,7 +114,7 @@ def check_replay(build, replay, run):
         if digest(build / original) != digest(run / regenerated):
             raise ValueError(f"The nextpnr timing export changed {original}")
     checkpoints = re.findall(r"^Command: open_checkpoint (.+)$", (run / "native.log").read_text(), re.MULTILINE)
-    if checkpoints != [str((replay / "replay.dcp").resolve())]:
+    if len(checkpoints) != 1 or (run / checkpoints[0]).resolve() != (replay / "replay.dcp").resolve():
         raise ValueError("The timing reference used a different routed checkpoint")
     return manifest
 
@@ -148,6 +153,16 @@ def capture_slice(register):
     side = int(column) % 2
     kind = "SLICEM" if tile.startswith("CLBLM_") and side == 0 else "SLICEL"
     return tile, side, slot, kind
+
+
+def mixed_connection(launch, capture):
+    source, _, _, _ = capture_slice(launch)
+    destination, _, _, _ = capture_slice(capture)
+    if source.rpartition("_X")[0] != destination.rpartition("_X")[0]:
+        return "cross_column"
+    if source.rsplit("Y", 1)[0] != destination.rsplit("Y", 1)[0]:
+        raise ValueError("Expected this mixed fixture to connect different tile types across columns")
+    return "within_column"
 
 
 def native_path(run, table, name, case, check):
@@ -250,10 +265,10 @@ def transfer(args, cases, opened):
         return
     if json.loads(path.read_text()) != plan:
         raise ValueError("The saved timing transfer predictions differ from the calibrated model")
-    compare_transfer(args.run, cases, predictions, plan)
+    compare_transfer(args.run, cases, predictions, plan, args.mixed)
 
 
-def compare_transfer(run, cases, predictions, plan):
+def compare_transfer(run, cases, predictions, plan, mixed):
     measured = records(run / "paths.tsv")
     table = {(row["case"], row["check"]): row for row in measured}
     if len(measured) != 2 * len(cases) or table.keys() != {(name, check) for name in cases for check in CHECKS}:
@@ -262,17 +277,23 @@ def compare_transfer(run, cases, predictions, plan):
     for (name, check) in table:
         case = cases[name]
         reference = native_path(run, table, name, case, check)
-        _, _, _, kind = capture_slice(case["vivado_capture"])
+        tile, _, _, kind = capture_slice(case["vivado_capture"])
         baseline = predictions[name]["baseline_ps"]
         fitted = predictions[name]["fitted_ps"][check]
         rows.append({"case": name, "slice_type": kind, "check": check, "reference_ps": reference,
                      "baseline_ps": baseline, "fit_ps": fitted, "baseline_error_ps": baseline - reference["data"],
                      "fit_error_ps": fitted - reference["data"]})
+        if mixed:
+            rows[-1].update(connection=case["cohort"], capture_tile_type=tile.rpartition("_X")[0])
     breakdown = {}
-    for cluster in ("all", *sorted({row["slice_type"] for row in rows})):
+    groups = {kind: [row for row in rows if row["slice_type"] == kind]
+              for kind in sorted({row["slice_type"] for row in rows})}
+    if mixed:
+        groups.update((name, [row for row in rows if row["connection"] == name]) for name in MIXED_CONNECTIONS)
+    for cluster, paths in {"all": rows, **groups}.items():
         breakdown[cluster] = {}
         for check in CHECKS:
-            subset = [row for row in rows if row["check"] == check and (cluster == "all" or row["slice_type"] == cluster)]
+            subset = [row for row in paths if row["check"] == check]
             breakdown[cluster][check] = {}
             for method in ("baseline", "fit"):
                 summary = metrics(subset, check, method)
@@ -293,7 +314,13 @@ def calculate(args):
     selected = records(request)
     cases = {row["case"]: row for row in selected}
     if args.apply_model:
-        if len(selected) != len(cases) or len(cases) != 51 or any(case["cohort"] != "transfer" for case in selected):
+        if len(selected) != len(cases):
+            raise ValueError("Unexpected duplicate timing transfer cases")
+        if args.mixed:
+            if {case["cohort"] for case in selected} != set(MIXED_CONNECTIONS) or any(
+                    case["cohort"] != mixed_connection(case["vivado_launch"], case["vivado_capture"]) for case in selected):
+                raise ValueError("Expected both cross-column and within-column timing paths")
+        elif len(cases) != 51 or any(case["cohort"] != "transfer" for case in selected):
             raise ValueError("Expected the 51 prespecified timing transfer cases")
         sdf = sdf_delays(run / "open.sdf")
         open_paths = {name: open_path(sdf, case) for name, case in cases.items()}
@@ -337,9 +364,12 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--database", type=Path, default=Path.home() / "openxc7/share/prjxray-db/artix7")
     parser.add_argument("--apply-model", type=Path, help="check the existing calibration on a separate placed CLB build")
+    parser.add_argument("--mixed", action="store_true", help="sample both cross-column and within-column paths")
     args = parser.parse_args()
+    if args.mixed and not args.apply_model:
+        parser.error("mixed timing paths require the existing calibration model")
     if args.phase == "prepare":
-        prepare(args.build, args.replay, args.run, args.database, args.apply_model is not None)
+        prepare(args.build, args.replay, args.run, args.database, args.apply_model is not None, args.mixed)
     else:
         calculate(args)
 
