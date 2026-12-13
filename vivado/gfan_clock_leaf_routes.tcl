@@ -1,21 +1,32 @@
-if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
-    error "Expected pinned Vivado and a clock-to-fabric reference"
+if {$argc ni {1 2} || ($argc == 2 && [lindex $argv 1] ne "clock") ||
+        [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
+    error "Expected pinned Vivado, a routed clock bank and optional clock-pin mode"
 }
 set baseline [lindex $argv 0]
+set channels {0 1 4 9}
+set cases {round-01 {0 10 1 11 4 4 9 4} round-02 {0 11 1 10}}
+set last_clock_wire 3
+set mux_pattern {\.GCLK(_L)?_B([0-9]+)(_(EAST|WEST))?->>GFAN[01]$}
+if {$argc == 2} {
+    set channels {0 1}
+    set cases {round-01 {0 6 1 7} round-02 {0 7 1 6}}
+    set last_clock_wire 2
+    set mux_pattern {\.GCLK(_L)?_B([0-9]+)(_(EAST|WEST))?->>CLK(?:_L)?[01]$}
+}
 file copy -force [info script] driver.tcl
 set table [open [file join $baseline clock-routes.tsv] r]
 gets $table
 set targets {}
 while {[gets $table line] >= 0} {
     lassign [split $line \t] net sink tile gfan channel pip route
-    if {$channel ni {0 1 4 9}} {continue}
-    if {![regexp {\.GCLK(_L)?_B([0-9]+)(_(EAST|WEST))?->>GFAN[01]$} $pip -> side leaf]} {
+    if {$channel ni $channels} {continue}
+    if {![regexp $mux_pattern $pip -> side leaf]} {
         error "Unexpected source leaf for $net"
     }
     dict set targets $channel [list $net $sink $tile $gfan $pip $leaf $route]
 }
 close $table
-if {[lsort -integer [dict keys $targets]] ne {0 1 4 9}} {error "Missing clock-leaf target"}
+if {[lsort -integer [dict keys $targets]] ne $channels} {error "Missing clock-leaf target"}
 set data [open [file join [file dirname [pwd]] targets.tsv] w]
 puts $data "net\tmux\tsource_node\tsink_node\tsource\tsink\torientation\trow\tmux_pip"
 dict for {channel row} $targets {
@@ -35,7 +46,7 @@ set selections [open selected.tsv w]
 puts $selections "case\tnet\tmux\tbaseline_pip\tselected_pip"
 set attempts [open attempts.tsv w]
 puts $attempts "case\tnet\tmux\tresult"
-foreach {case settings} {round-01 {0 10 1 11 4 4 9 4} round-02 {0 11 1 10}} {
+foreach {case settings} $cases {
     open_checkpoint [file join $baseline baseline.dcp]
     if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
     set nets [get_nets -hierarchical]
@@ -62,8 +73,10 @@ foreach {case settings} {round-01 {0 10 1 11 4 4 9 4} round-02 {0 11 1 10}} {
         }
         set selected "$tile/INT_$side.$wire->>$gfan"
         set old_route [lindex $route 0]
-        set hclk [lindex $old_route end-4]
-        set gclk [lindex $old_route end-3]
+        set before_branch end-[expr {$last_clock_wire + 1}]
+        set at_branch end-$last_clock_wire
+        set hclk [lindex $old_route $before_branch]
+        set gclk [lindex $old_route $at_branch]
         if {($leaf<6)!=($wanted<6) ||
                 ![regexp {HCLK_LEAF_CLK_B_(TOP|BOT)L?[0-9]+$} $hclk] ||
                 ![regexp {(GCLK(_L)?_B)([0-9]+)(_(EAST|WEST))$} $gclk -> stem west number suffix] ||
@@ -77,7 +90,7 @@ foreach {case settings} {round-01 {0 10 1 11 4 4 9 4} round-02 {0 11 1 10}} {
         reset_property IS_ROUTE_FIXED $item
         reset_property FIXED_ROUTE $item
         route_design -quiet -unroute -nets $item
-        set_property FIXED_ROUTE [lreplace $old_route end-4 end-3 $new_hclk $new_gclk] $item
+        set_property FIXED_ROUTE [lreplace $old_route $before_branch $at_branch $new_hclk $new_gclk] $item
         set_property IS_ROUTE_FIXED TRUE $item
         if {$selected ni [get_pips -of_objects $item] || $old in [get_pips -of_objects $item]} {
             error "Required leaf switch is missing on $net"

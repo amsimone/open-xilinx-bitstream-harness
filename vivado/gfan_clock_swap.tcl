@@ -1,7 +1,14 @@
-if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
-    error "Expected pinned Vivado and a routed Basys 3 clock-to-data bank"
+if {$argc ni {1 2} || ($argc == 2 && [lindex $argv 1] ne "clock") ||
+        [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
+    error "Expected pinned Vivado, a routed Basys 3 clock bank and optional clock-pin mode"
 }
 set baseline [lindex $argv 0]
+set clock_pins [expr {$argc == 2}]
+set port [expr {$clock_pins ? "C" : "I0"}]
+set label [expr {$clock_pins ? "selector" : "gfan"}]
+set last_clock_wire [expr {$clock_pins ? 2 : 3}]
+set mux_pattern {\.GCLK(_L)?_B([0-9]+)(_(EAST|WEST))?->>GFAN[01]$}
+if {$clock_pins} {set mux_pattern {\.GCLK(_L)?_B([0-9]+)(_(EAST|WEST))?->>CLK(?:_L)?[01]$}}
 file copy -force [info script] driver.tcl
 open_checkpoint [file join $baseline baseline.dcp]
 if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
@@ -17,7 +24,7 @@ proc snapshot {nets filename} {
 }
 snapshot $nets baseline-pips.txt
 set table [open [file join $baseline clock-routes.tsv] r]
-if {[gets $table] ne "net\tsink\ttile\tgfan\tchannel\tswitch\troute"} {error "Unexpected clock route table"}
+if {[gets $table] ne "net\tsink\ttile\t$label\tchannel\tswitch\troute"} {error "Unexpected clock route table"}
 set banks {}
 set tested {}
 set targets [open [file join $baseline targets.tsv] w]
@@ -29,11 +36,11 @@ while {[gets $table line] >= 0} {
             $route ne [dict get $original $net] || $pip ni [get_pips -of_objects [get_nets $net]]} {
         error "Invalid baseline route for channel $channel"
     }
-    set pin [get_pins "$sink/I0"]
+    set pin [get_pins "$sink/$port"]
     if {[get_property NAME [get_nets -of_objects $pin]] ne $net} {error "Incorrect baseline sink on $net"}
     set path [lindex $route 0]
     set driver [get_pins -leaf -of_objects [get_nets $net] -filter {DIRECTION == OUT}]
-    if {![regexp {\.GCLK(_L)?_B([0-9]+)(_(EAST|WEST))?->>GFAN[01]$} $pip -> left leaf]} {
+    if {![regexp $mux_pattern $pip -> left leaf]} {
         error "Unexpected horizontal clock leaf for $net"
     }
     dict set banks $channel [list $net $sink $tile $gfan $pip $path $leaf]
@@ -50,7 +57,7 @@ dict for {channel row} $banks {
     reset_property IS_ROUTE_FIXED $item
     reset_property FIXED_ROUTE $item
     route_design -quiet -unroute -nets $item
-    disconnect_net -net $item -objects [get_pins "$sink/I0"]
+    disconnect_net -net $item -objects [get_pins "$sink/$port"]
 }
 set selected [open selected.tsv w]
 puts $selected "case\tnet\tmux\tbaseline_pip\tselected_pip"
@@ -61,7 +68,7 @@ dict for {channel row} $banks {
     set opposite [expr {$channel ^ 1}]
     lassign [dict get $banks $opposite] other_net other_sink dest_tile dest_gfan other_pip dest_path other_leaf
     regexp {INT_([LR])_} $dest_tile -> side
-    set alias [lindex $path end-3]
+    set alias [lindex $path end-$last_clock_wire]
     if {![regexp {(GCLK(_L)?_B[0-9]+)(_(EAST|WEST))$} $alias -> clock_name]} {
         error "Unexpected clock route suffix $alias on $net"
     }
@@ -76,9 +83,9 @@ dict for {channel row} $banks {
     }
     set wanted "$dest_tile/INT_$side.$input->>$dest_gfan"
     set item [get_nets $net]
-    connect_net -net $item -objects [get_pins "$other_sink/I0"]
-    set new_route [concat [lrange $path 0 end-4] [list $gclk] \
-        [lrange $dest_path end-2 end]]
+    connect_net -net $item -objects [get_pins "$other_sink/$port"]
+    set new_route [concat [lrange $path 0 end-[expr {$last_clock_wire + 1}]] [list $gclk] \
+        [lrange $dest_path end-[expr {$last_clock_wire - 1}] end]]
     set_property FIXED_ROUTE $new_route $item
     set_property IS_ROUTE_FIXED TRUE $item
     set actual [get_pips -of_objects $item]

@@ -60,7 +60,7 @@ while {[gets $targets line] >= 0} {
     set end [get_nodes $last]
     set prefix {}
     foreach wire [lindex [dict get $original_routes $net] 0] {
-        set node [get_nodes -quiet $wire]
+        set node [get_nodes -quiet -of_objects [get_wires -quiet [regsub {^<[0-9]+>} $wire {}]]]
         if {[llength $node] != 1} {break}
         if {$node ne [lindex $prefix end]} {lappend prefix $node}
         if {$node eq $from} {break}
