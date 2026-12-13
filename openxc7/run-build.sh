@@ -56,7 +56,9 @@ if grep -Eq '"EN_ECC_(READ|WRITE)"[[:space:]]*:[[:space:]]*"TRUE"' routed.json; 
         printf 'ram36_ecc_fasm\t%s\n' "${hash%% *}" >> build.tsv
     fi
 fi
+fractional_mmcm=false
 if grep -Eq '^CMT_TOP_L_LOWER_B_X106Y9\.MMCME2_ADV\.(CLKOUT0|CLKFBOUT)_CLKOUT2_FRAC_EN\[0\]' design.fasm; then
+    fractional_mmcm=true
     "$toolchain/venv/bin/python" "$project_dir/openxc7/mmcm_fractional_power_fasm.py" \
         "$run_dir" "$definitions/basys3-mmcm-fractional-power.json"
     if [[ -f mmcm-fractional-power/manifest.json ]]; then
@@ -99,6 +101,15 @@ if grep -Eq '"COMPENSATION"[[:space:]]*:[[:space:]]*"ZHOLD"' routed.json; then
         assembly_fasm=mmcm-compensation-artix7/compensation.fasm
         hash=$(sha256sum -- mmcm-compensation-artix7/overlay.json)
         printf 'mmcm_compensation_overlay\t%s\n' "${hash%% *}" >> build.tsv
+    fi
+fi
+if [[ $fractional_mmcm == true ]]; then
+    "$toolchain/venv/bin/python" "$project_dir/openxc7/mmcm_fractional_counter_fasm.py" \
+        "$run_dir" "$assembly_fasm" "$definitions/basys3-mmcm-fractional-counter.json"
+    if [[ -f mmcm-fractional-counter/manifest.json ]]; then
+        assembly_fasm=mmcm-fractional-counter/counter.fasm
+        hash=$(sha256sum -- mmcm-fractional-counter/manifest.json)
+        printf 'mmcm_fractional_counter\t%s\n' "${hash%% *}" >> build.tsv
     fi
 fi
 fasm2frames --part "$part" --db-root "$assembly_database" "$assembly_fasm" > design.frames 2> fasm2frames.log
