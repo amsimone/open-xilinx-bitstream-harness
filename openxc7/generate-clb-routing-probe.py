@@ -71,7 +71,7 @@ def placements(grid, size, variant, tile_type, row_offset, int_scores=None):
     return result
 
 
-def verilog(pairs, size, variant, top, tap_offsets, cross_group=None, control_taps=None):
+def verilog(pairs, size, variant, top, tap_offsets, cross_group=None, control_taps=None, opposite_groups=None):
     rng = Random(9000 + variant)
     lines = [f"module {top}(input wire clk, switch0, switch1, output wire [3:0] led);",
              f"    wire [{len(pairs) - 1}:0] state, next_state;"]
@@ -83,6 +83,9 @@ def verilog(pairs, size, variant, top, tap_offsets, cross_group=None, control_ta
         if cross_group is not None:
             neighbor = cross_group[group] * size
             values[-2:] = [f"state[{neighbor + (lane + offset) % size}]" for offset in tap_offsets[-2:]]
+        if opposite_groups is not None and lane % 3 == 0:
+            opposite = opposite_groups[group] * size
+            values[-1] = f"state[{opposite + (lane + tap_offsets[-1]) % size}]"
         if lane == 0:
             values[0] = "switch0"
         elif lane == 1:
@@ -101,7 +104,8 @@ def verilog(pairs, size, variant, top, tap_offsets, cross_group=None, control_ta
     return "\n".join([*lines, "endmodule", ""])
 
 
-def mixed_probe(grid, size, variant, row_offset, tap_offsets, across_columns, control_taps, int_scores=None):
+def mixed_probe(grid, size, variant, row_offset, tap_offsets, across_columns, control_taps,
+                int_scores=None, across_clock_regions=False):
     placements_by_type = [placements(grid, size, variant, tile_type, row_offset, int_scores) for tile_type in MIXED_TYPES]
     pairs = [pair for selected in placements_by_type for pair in selected]
     if across_columns:
@@ -115,7 +119,16 @@ def mixed_probe(grid, size, variant, row_offset, tap_offsets, across_columns, co
         for columns in groups.values():
             for x, kind, group in columns:
                 _, neighbors[group] = min((abs(x - other), index) for other, family, index in columns if kind != family)
-        return pairs, verilog(pairs, size, variant, "mixed_clb_probe", tap_offsets, neighbors, control_taps)
+        opposite_groups = None
+        if across_clock_regions:
+            opposite_groups = {}
+            for row, columns in groups.items():
+                opposite = [(x, group) for region, entries in groups.items() if region != row
+                            for x, _, group in entries]
+                for x, _, group in columns:
+                    _, opposite_groups[group] = min((abs(x - other), index) for other, index in opposite)
+        return pairs, verilog(pairs, size, variant, "mixed_clb_probe", tap_offsets, neighbors,
+                              control_taps, opposite_groups)
     modules = [verilog(selected, size, variant, f"probe_{index}", tap_offsets, control_taps=control_taps)
                for index, selected in enumerate(placements_by_type)]
     lines = ["module mixed_clb_probe(input wire clk, switch0, switch1, output wire [3:0] led);"]
@@ -139,6 +152,8 @@ def main():
                         help="six distinct destination offsets within each group")
     parser.add_argument("--across-columns", action="store_true",
                         help="Drive two LUT inputs from the nearest column of a different CLB type in the same clock row")
+    parser.add_argument("--across-clock-regions", action="store_true",
+                        help="Drive one LUT input in every third lane from another clock row")
     parser.add_argument("--control-taps", type=int, nargs=2, metavar=("ENABLE", "RESET"),
                         help="Drive the flip-flop enables and resets from these two offsets within each group")
     parser.add_argument("--device-positions", type=Path, metavar="LEDGER_TSV_GZ",
@@ -149,6 +164,8 @@ def main():
         parser.error("tap offsets must be distinct and between 1 and the group size minus one")
     if args.across_columns and args.tile_type != "all":
         parser.error("cross-column taps require --tile-type all")
+    if args.across_clock_regions and not args.across_columns:
+        parser.error("cross-clock-region taps require --across-columns")
     if args.control_taps is not None and (len(set(args.control_taps)) != 2 or
                                          any(not 0 < offset < args.per_group for offset in args.control_taps)):
         parser.error("enable and reset offsets must be distinct and between 1 and the group size minus one")
@@ -156,7 +173,7 @@ def main():
     int_scores = int_candidate_scores(grid, args.device_positions) if args.device_positions else None
     if args.tile_type == "all":
         pairs, source = mixed_probe(grid, args.per_group, args.variant, args.row_offset, args.tap_offsets,
-                                    args.across_columns, args.control_taps, int_scores)
+                                    args.across_columns, args.control_taps, int_scores, args.across_clock_regions)
     else:
         pairs = placements(grid, args.per_group, args.variant, args.tile_type, args.row_offset, int_scores)
         source = verilog(pairs, args.per_group, args.variant, TOPS[args.tile_type], args.tap_offsets,
