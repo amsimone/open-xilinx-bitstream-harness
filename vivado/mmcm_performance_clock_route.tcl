@@ -4,7 +4,7 @@ lassign $argv source pins region profile
 if {$region eq {}} {set region 0}
 if {$region ni {0 1}} {error "Expected region index 0 or 1"}
 if {$profile eq {}} {set profile all}
-set active [dict get {all {0 1 2 3} none {} first {0 1} second {2 3}} $profile]
+set active [dict get {all {0 1 2 3} none {} first {0 1} second {2 3} feedback {0}} $profile]
 read_verilog $source
 read_xdc $pins
 synth_design -top mmcm_controls -part xc7a35tcpg236-1

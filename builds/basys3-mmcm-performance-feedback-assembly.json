@@ -1,0 +1,58 @@
+{
+  "hardware": "pending",
+  "part": "xc7a35tcpg236-1",
+  "regions": {
+    "lower": {
+      "absolute_fields": {
+        "0040151a_050_16": 1,
+        "0040151a_050_20": 1,
+        "0040151d_031_04": 1,
+        "0040151d_031_31": 1,
+        "0040151d_049_06": 1
+      },
+      "hardware": "pending",
+      "open_bitstream_sha256": "f74f7ddc8fc6bfe996e78da3ba412d3b9467c62974cd770eebb2e9aadeb4ec5a",
+      "open_fasm_features": [
+        "CMT_TOP_L_LOWER_B_X106Y9.CMT_L_LOWER_B_CLK_PERF0.CMT_LR_LOWER_B_MMCM_CLKFBOUT",
+        "HCLK_CMT_L_X106Y26.HCLK_CMT_MUX_PHSR_PERFCLK0.HCLK_CMT_MUX_MMCM_MUXED0"
+      ],
+      "open_feature_ledger_sha256": "5e6f52541a419347ee8d88e4ac36fcd00bbb6e936b9e562f9148b07fbbcf8f46",
+      "part": "xc7a35tcpg236-1",
+      "rust_payload_sha256": "fc4a6a9f85597683a811df163e41dbc76f5e0b4e377254a356d8d5b08a8dc797",
+      "site": "MMCME2_ADV_X1Y0",
+      "status": "absolute-mmcm-performance-feedback-route-match",
+      "verified_channel": 0,
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "ae871dd488993f4199ecb8003a42e6fcfe7bd7a12163b76f22220aec3b8d128f",
+      "vivado_build": "6713330"
+    },
+    "upper": {
+      "absolute_fields": {
+        "0000151a_050_16": 1,
+        "0000151a_050_20": 1,
+        "0000151d_031_04": 1,
+        "0000151d_031_31": 1,
+        "0000151d_049_06": 1
+      },
+      "hardware": "pending",
+      "open_bitstream_sha256": "d56ee632823f7658225bf4b70a8a55d0944a0ffa0d4f23320a293459e8c1490c",
+      "open_fasm_features": [
+        "CMT_TOP_L_LOWER_B_X106Y61.CMT_L_LOWER_B_CLK_PERF0.CMT_LR_LOWER_B_MMCM_CLKFBOUT",
+        "HCLK_CMT_L_X106Y78.HCLK_CMT_MUX_PHSR_PERFCLK0.HCLK_CMT_MUX_MMCM_MUXED0"
+      ],
+      "open_feature_ledger_sha256": "c2959b7f1198e0a010b833ddb17ab3c398b5e09c79beef215159aabf9ca69333",
+      "part": "xc7a35tcpg236-1",
+      "rust_payload_sha256": "513c3f0442c4ddf7a5764ab77a5d21ec42a2b129ff3424107504cf0d2baa4df1",
+      "site": "MMCME2_ADV_X1Y1",
+      "status": "absolute-mmcm-performance-feedback-route-match",
+      "verified_channel": 0,
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "eb25ee0fc2846d3e60234aefc94bec26f0fe7b43d1dcdc2878bb859b535b35b2",
+      "vivado_build": "6713330"
+    }
+  },
+  "scope": "Performance feedback channel 0 assembled by the normal open build at each Basys 3 MMCM",
+  "status": "absolute-mmcm-performance-feedback-assembly-verified",
+  "vivado": "2026.2",
+  "vivado_build": 6713330
+}

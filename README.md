@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `dd158d05bc589a19424dff0cd3c3cf9fef7ee33e`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `29732cceb90155cf48758946e1d8ec1e90e23b16`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -52,6 +52,8 @@ Run `vivado/verify_mmcm_performance_clock.py prepare <new-run> --region <0-or-1>
 Use `prepare-enables <new-run>` to generate the six performance-clock presence controls. For each `regionN-<profile>` directory, source the route driver with its probe, the XDC, region `N`, and profile `none`, `first`, or `second`. Run `predict-enables` with `--positive-runs <lower-run> <upper-run>` before writing `reference.bit` from each `perf-clock.dcp`. Use `verify-enables` with the same arguments to check the disabled and mixed loads against both full references.
 
 For the complete MMCM output switch matrix, prepare `region0` and `region1` subdirectories using the same native positive fixtures. In each, generate the `base`, `open`, `rotated`, `remaining_a`, and `remaining_b` checkpoints using the swap driver. Run `vivado/verify_mmcm_performance_matrix.py predict <matrix-run>` before writing those five bitstreams in each region, then run `verify <matrix-run> --within-pair-runs <lower-run> <upper-run>`. The combined records cover all 16 output selections and all eight within-pair HCLK selections at each of the two regions.
+
+Use `vivado/verify_mmcm_performance_feedback.py prepare <new-run>` for the four feedback clock taps. In each region directory, source the regional clock route driver with its probe, the XDC, the region index, and the `feedback` profile. Source `vivado/mmcm_performance_feedback_swap.tcl` with the region index to produce the baseline and four fixed feedback routes. Run `predict` before writing the `base 0 1 2 3` bitstreams with the bitstream driver, then run `verify`. The dedicated feedback path stays connected while the regional tap changes. Use `prepare-open --region <0-or-1>` for the OpenXC7 fixture. Build its probe and XDC with top `mmcm_controls` and seed 1, record the feature ledger and Rust payload, then use `verify-open --region <0-or-1> --build <open-build>`. [Feedback clock assembly](builds/basys3-mmcm-performance-feedback-assembly.json)
 
 The GCLK0 endpoint audit records the two terminal nodes and their outgoing switches. Vivado reported a partial antenna when the lower rebuffer was forced to drive its terminal branch. The unedited checkpoint reproduced the original frame image, and both terminal positions remain pending in the ledger. [Clock terminal routing audit](builds/basys3-clock-terminal-routing-drc.json)
 

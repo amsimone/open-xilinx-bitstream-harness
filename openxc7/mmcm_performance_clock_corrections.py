@@ -15,7 +15,10 @@ OVERLAY = "mmcm-performance-artix7"
 MANIFEST = f"{OVERLAY}/overlay.json"
 DEFINITIONS = ("basys3-mmcm-performance-clock-x1y0.json", "basys3-mmcm-performance-clock-x1y1.json",
                "basys3-mmcm-performance-clock-open-routes.json")
-MATRICES = ("basys3-mmcm-performance-clock-matrix-x1y0.json", "basys3-mmcm-performance-clock-matrix-x1y1.json")
+ADDITIONAL_DEFINITIONS = (
+    "basys3-mmcm-performance-clock-matrix-x1y0.json", "basys3-mmcm-performance-clock-matrix-x1y1.json",
+    "basys3-mmcm-performance-feedback-x1y0.json", "basys3-mmcm-performance-feedback-x1y1.json",
+)
 CMT = "CMT_TOP_L_LOWER_B"
 HCLK = "HCLK_CMT_L"
 SITES = {f"{CMT}_X106Y9": CMT, f"{HCLK}_X106Y26": HCLK, f"{CMT}_X106Y61": CMT, f"{HCLK}_X106Y78": HCLK}
@@ -80,7 +83,7 @@ def database_for_run(run, database, manifest_hash):
     fasm = run / "design.fasm"
     record = json.loads(manifest.read_text())
     names = set(record["verified_definitions"])
-    if not set(DEFINITIONS) <= names <= set(DEFINITIONS + MATRICES):
+    if not set(DEFINITIONS) <= names <= set(DEFINITIONS + ADDITIONAL_DEFINITIONS):
         raise ValueError("Unrecognized performance-clock definitions in the build manifest")
     tables = tables_for_build(database, root, fasm, sorted(names))
     if (not tables or digest(manifest) != manifest_hash or record != manifest_data(root, fasm, tables, names)
@@ -101,7 +104,7 @@ def prepare(run, database, definitions):
         if any(digest(root / name) != digest(definitions / name) for name in names):
             raise ValueError("The build already uses different performance-clock definitions")
         return installed
-    names = DEFINITIONS + tuple(name for name in MATRICES if (definitions / name).is_file())
+    names = DEFINITIONS + tuple(name for name in ADDITIONAL_DEFINITIONS if (definitions / name).is_file())
     tables = tables_for_build(database, definitions, fasm, names)
     if not tables:
         return database
