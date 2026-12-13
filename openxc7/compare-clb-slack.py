@@ -103,12 +103,16 @@ def physical_routing_data(baseline, plan, request, check, cell_model, routing_pl
             or route["paths"].keys() != {case["case"] for case in request}):
         raise ValueError("The physical routing estimates do not match the fixed-route timing inputs")
     propagation = model["model"][check]
-    delays = {}
+    methods = {"physical_routing": "calibrated_ps"}
+    if "region_aware" in route:
+        methods["region_aware_routing"] = "region_aware_ps"
+    delays = {method: {} for method in methods}
     for case in request:
         name = case["case"]
         slot = case["vivado_launch"].split("_")[-2]
-        delays[name] = round(propagation["clock_to_q_by_bel"][slot] + propagation["lut_delay_by_input"][case["lut_pin"]]
-                             + route["paths"][name][check]["calibrated_ps"])
+        cell_delay = propagation["clock_to_q_by_bel"][slot] + propagation["lut_delay_by_input"][case["lut_pin"]]
+        for method, field in methods.items():
+            delays[method][name] = round(cell_delay + route["paths"][name][check][field])
     return delays
 
 
@@ -151,9 +155,8 @@ def predict(baseline, check, value, physical_routing=None):
                              "open_clock_skew_ps": skew, "open_cell_check_ps": cell_check,
                              **{method: slack(check, requirement, data[name][field], skew, cell_check, uncertainty)
                                 for method, field in (("raw", "baseline_ps"), ("calibrated_data", "fit_ps"))}}
-        if physical_routing:
-            predictions[name]["physical_routing"] = slack(check, requirement, physical_data[name], skew, cell_check,
-                                                          uncertainty)
+        for method, delays in physical_data.items():
+            predictions[name][method] = slack(check, requirement, delays[name], skew, cell_check, uncertainty)
     result = {"check": check, "constraint_ps": value, "reference_artifacts_sha256": artifacts,
               "reference_reports_sha256": reference_reports, "checkpoint_sha256": digest(checkpoint(baseline)),
               "predictions": predictions}
@@ -190,8 +193,9 @@ def verify(baseline, run, plan):
     if not failures or len(failures) == len(results):
         raise ValueError(f"The {check} benchmark needs Vivado passing and failing cases")
     metrics = {}
-    methods = ("raw", "calibrated_data", "physical_routing") if "physical_routing_predictions_sha256" in plan else (
-        "raw", "calibrated_data")
+    estimate = next(iter(estimates.values()))
+    methods = ["raw", "calibrated_data"]
+    methods.extend(method for method in ("physical_routing", "region_aware_routing") if method in estimate)
     for method in methods:
         predicted = {name for name, estimate in estimates.items() if estimate[method] < 0}
         errors = sorted(abs(results[name]["reference_slack_ps"] - estimates[name][method]) for name in results)

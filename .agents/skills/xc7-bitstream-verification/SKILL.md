@@ -11,6 +11,7 @@ Use the Basys 3 part `xc7a35tcpg236-1` and the installed Vivado 2026.2 SW build 
 
 - Enumerate the relevant legal feature settings and interactions. Record the finite set being measured, including exclusions and the reason for each exclusion. Use positive and negative controls where they distinguish competing explanations.
 - Fix placement, effective physical pin mapping, routing, and bitstream options when changing a configuration feature. Record those controls from Vivado. When testing transfer, state which of those dimensions changes and keep the others comparable.
+- Check the effective precision of numeric primitive settings before sealing predictions. If Vivado normalizes a value, use the effective setting in the open fixture and the native comparison.
 - Preserve the physical PIP choice when multiple switches connect the same pair of routing nodes. Use `vivado/propose_parallel_replay_pips.py` to propose replacements for a complete INT frame discrepancy. Confirm physical node equivalence, then verify the unedited checkpoint round trip, the PIPs on each affected net, and the complete signed frame delta before accepting an explicit replacement.
 - In a directed route test, check the requested switch's destination node and the rest of the proposed route against nodes occupied by other nets. If a required node is occupied, move the test to an independent tile and compare the complete signed frame change there.
 - If an O6 fixture leaves the slice through the side mux, use the same slice's secondary flip-flop to occupy that mux. Check the source wire in Vivado before counting a switch comparison.
@@ -42,6 +43,7 @@ Use the Basys 3 part `xc7a35tcpg236-1` and the installed Vivado 2026.2 SW build 
 - Verify the launches and captures in both implemented netlists. An input can use the same hard-block register configuration while synthesis replaces its fabric launch register with an I/O buffer. Compare cell timing only in that case and use a fixture with preserved endpoints for path comparisons.
 - Check the original timing exporter's field conventions before importing inherited SDF. Project X-Ray's propagation records store fast and slow ranges in the two delay slots. Retain the corner labels when comparing those records with Vivado.
 - When a routed LUT input is timed from a placement estimate, trace the saved permutation switch to the physical pin and verify the resulting SDF. Compare error at both corners on independent routes before using a calibrated model.
+- Compare long paths within a clock region with paths crossing one or more region boundaries. Freeze any region-dependent estimator before a separate replay and check constrained slack before using propagation-delay improvements for timing decisions.
 - If using timing bounds to select which paths need reference checks, derive the overestimate and underestimate limits from earlier independent builds with `openxc7/bound-clb-slack.py`. Freeze them before the held-out run. Count paths sent for reference checks, every false pass and false failure, and every measured slack outside the empirical bounds.
 
 ## Close the batch and record evidence
