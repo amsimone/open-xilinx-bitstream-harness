@@ -282,6 +282,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-ram36-sdp-ecc-verified",
                 "controlled-iserdes-width-transferred",
                 "controlled-mmcm-clock-divider-verified",
+                "controlled-mmcm-boolean-verified",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",
                 "controlled-slicem-cascade-extracted", "controlled-slicem-cascade-transferred",
                 "controlled-slicem-wide-ram-extracted", "controlled-slicem-wide-ram-transferred",

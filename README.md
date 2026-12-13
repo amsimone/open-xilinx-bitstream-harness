@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `212b7074d1f477dc7e8d4cdc041b128686b10d04`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `8b52f635e56ec69a2041c61d136b248681eb0571`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -80,6 +80,8 @@ Run `vivado/inventory_routing.tcl` with a routed checkpoint and selected tile na
 Use `vivado/write_essential_bits.tcl` with a routed checkpoint to export Vivado's essential-bit files. `vivado/audit_essential_bits.py <essential.bit> <device-positions.tsv.gz> <new-output-directory>` checks the EBC contents against the decoded CLB, I/O and clock frames before applying the EBD mask. The report identifies positions marked essential without a named or controlled role, including positions that are clear in the reference. Include the report directory with `--essential-audit` when updating the device ledger. [AMD essential-bit file generation](https://docs.amd.com/r/en-US/pg036_sem/Creating-the-External-Memory-Programming-File-for-SSI-Devices)
 
 Run `vivado/verify_mmcm_divider.py prepare <new-run>` for the MMCM divider fixture. In that directory build `probe.v` with `vivado/hardblock_probe.tcl`, `vivado/basys3.xdc`, and top `mmcm_controls`. Run `predict <run> --sdr-reference <verified-sdr-width-run>` before sourcing `sweep.tcl` with `reference.dcp controls-expanded.tsv`. Run `verify` with the same paths to compare the complete odd-divider frame changes. [AMD MMCM divider fields](https://docs.amd.com/v/u/en-US/xapp888_7Series_DynamicRecon)
+
+Run `vivado/verify_mmcm_controls.py prepare <new-run>` to generate the cascade, fine phase and startup controls. In `calibration`, source `sweep.tcl` in the pinned Vivado with the divider run’s `reference.dcp` and local `controls.tsv`. Run `predict <new-run> --divider-run <verified-mmcm-run>` before generating the mixed bitstreams in `heldout` with the same checkpoint. Run `verify` with the same paths to compare all three complete frame changes.
 
 Generate an OpenXC7 divider fixture with `vivado/verify_mmcm_divider.py prepare-open <new-run> --divider <verified-odd-divider>`. Build its `probe.v` and `pins.xdc` with top `mmcm_controls` and nextpnr seed 1. Generate its feature ledger and Rust payload, then run `verify-open <verified-mmcm-run> --divider <divider> --build <open-build>` to compare all 14 scoped divider fields. [MMCM assembly record](builds/basys3-mmcm-clkout1-assembly.json)
 
