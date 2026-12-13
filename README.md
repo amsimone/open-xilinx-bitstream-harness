@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `071047831caf9e38a24efab230771573093c709e`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `2b788f05919170b9fa818a0b0de3a24bb979188a`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -128,6 +128,8 @@ All 2,304 named input-mux templates have either a fixed-route replay match or a 
 Use `vivado/logic_output_routes.py <int-routing-templates.tsv> <baseline-directory> --source-output O6` to select unchecked diagonal fabric switches driven by CLB outputs. Source `vivado/imux_local_baseline.tcl` in the baseline directory with the Basys 3 XDC followed by `outgoing`. From a fresh route directory, source `vivado/logic_output_routes.tcl` with the baseline directory as its argument. The driver keeps the routed nodes from the driver BEL to the selected switch's input and finds a suffix to the existing receiver. Run the same prediction, bitstream generation and verification phases, using `--record-mux-choices` when verifying. The O6 pilot compared 16 switches, and the `--source-output 5Q` transfer compared 24 switches, with coverage in both interconnect tile orientations.
 
 Pass `--direction` once per wire family to select targets such as `NN`, `SS`, `EE`, `WW`, `NR` and `SR`. The driver checks the selected switch's destination and the suffix against nodes occupied by other nets. The cardinal fixture verified 28 choices, and the larger diagonal O6 fixture verified 41. Separate held-out routes covered switches already present in their original routes and switches moved to independent tiles after a resource conflict.
+
+Use `vivado/reverse_logic_output_routes.py <outgoing-baseline> <control-directory>` when Vivado already chose some of the requested switches. Source `vivado/logic_output_routes.tcl` with the generated control directory and verify the new bitstream with `--record-baseline-mux-choices`. The reverse controls leave the LUTs and receiver pins fixed and measure the bits cleared or set by choosing another first switch. The latest cardinal round covers 35 directed selections and six original-route selections.
 
 A separate 5Q diagonal transfer verified 23 more switches selected from the seed-186 route inventory. The local-clock pilot swapped two BUFG outputs between fixed flip-flop clock pins and verified four named sources at the `CLK_L0` and `CLK1` selectors. The definitions repository stores both complete signed frame comparisons.
 
