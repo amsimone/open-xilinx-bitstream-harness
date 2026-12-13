@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `77ff3ac58e8e7471952ee86e7ee44559a5005a29`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `4f05a2f316b81dedcb701a2fbafda93b7007bc72`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -130,6 +130,10 @@ The device summary uses the union of physical frame positions. Its compressed wo
 The summary's `observations` counts cover set positions across the recorded builds and references. They identify which set positions still need independent verification and which also lack a Project X-Ray candidate. Use the essential-bit mask and unobserved-position count to track the remaining work on positions outside that observed set.
 
 The generated `int-routing-templates.tsv` lists the directed INT_L and INT_R choices in Project X-Ray and counts the physical tiles and clock rows where each choice passed a fixed-route replay or a controlled comparison. Use `vivado/rank_imux_choices.py --unverified-templates <int-routing-templates.tsv>` to focus candidate selection on named choices without either kind of evidence. Pass `ranked-only` after the priority table in `vivado/imux_bank_routes.tcl` to require a ranked choice. Run `vivado/verify_imux_bank.py verify` with `--record-mux-choices` to include the verified choices in the coverage catalog.
+
+The reproduced snapshot includes 7,267 of 7,272 named interconnect choices and 6,635,884 of 17,408,352 frame data positions with independent evidence. The five pending named choices are a finite routing milestone. The device ledger also tracks 5,698 essential positions without a verified role and 10,009,256 unobserved data positions. Each addressable position needs evidence for its role or exclusion to close the device ledger.
+
+For the remaining routing choices, choose a fixture that can preserve the exact physical switch and verify the signed frame change. Rank additional held-out builds by the physical positions they can cover and use their size and measured replay cost to choose between similar candidates. When a larger replay stalls on memory or I/O, preserve the open build and try smaller targeted fixtures. For essential flags that follow an entire occupied MMCM window, use fixed-route setting sweeps to isolate fields and compare sites. Retain the pending status for positions without a demonstrated role.
 
 All 2,304 named input-mux templates have either a fixed-route replay match or a complete signed frame comparison at one or more physical tiles. The final transfer fixtures exercised 16 O6 feedback paths, 16 paths from secondary flip-flops and three cross-slice paths. The catalog also records 96 implicit input-mux choices from Project X-Ray.
 
