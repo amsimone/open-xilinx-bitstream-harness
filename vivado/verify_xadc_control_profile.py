@@ -71,7 +71,7 @@ def base_case(run, read, monitor_pips):
     return baseline, before, cells
 
 
-def predict_case(base, variant, baseline, before, cells, grid, *, activity=True, added_site_pip=None):
+def predict_case(base, variant, baseline, before, cells, grid, *, fields=None, added_site_pip=None):
     if (variant / "cells.tsv").read_text() != cells:
         raise ValueError(f"Unrelated placement changed in {variant}")
     after = set((variant / "pips.tsv").read_text().splitlines())
@@ -80,12 +80,13 @@ def predict_case(base, variant, baseline, before, cells, grid, *, activity=True,
         raise ValueError(f"Unexpected change in fixed XADC site PIPs in {variant}")
     routing, lut_routes = changed_fields(grid, baseline, before, after - local)
     surrounding = {position: int(value) for position, value in to_absolute(routing).items()}
-    if lut_routes or not surrounding or FLAG in surrounding:
+    fields = {FLAG: 1} if fields is None else fields
+    if lut_routes or not surrounding or FLAG in surrounding or surrounding.keys() & fields.keys():
         raise ValueError(f"Unexpected surrounding switch changes in {variant}")
     return {"base_sha256": digest(base / "reference.bit"), "base_pips_sha256": digest(base / "pips.tsv"),
             "active_pips_sha256": digest(variant / "pips.tsv"), "active_site": SITE,
             "route_counts": route_counts(variant / "route-status.rpt"), "surrounding_delta": surrounding,
-            "complete_signed_delta": surrounding | ({FLAG: 1} if activity else {})}
+            "complete_signed_delta": surrounding | fields}
 
 
 def verify_case(variant, baseline, read, prediction):
@@ -106,10 +107,12 @@ def main():
     parser.add_argument("predictions", nargs="?", type=Path)
     parser.add_argument("--prepare", type=Path)
     parser.add_argument("--predict", action="store_true")
+    parser.add_argument("--convstclk-inversion", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     if args.prepare:
-        if any((args.discovery, args.transfer, args.presence_evidence, args.presence_plan, args.predictions, args.predict)):
+        if any((args.discovery, args.transfer, args.presence_evidence, args.presence_plan, args.predictions,
+                args.predict, args.convstclk_inversion)):
             parser.error("--prepare requires only the new fixture directory")
         prepare(args.prepare)
         return
@@ -142,20 +145,31 @@ def main():
         return
     if plan != json.loads(args.predictions.read_text()):
         raise ValueError("The independently routed XADC comparison differs from the sealed prediction")
+    if not args.convstclk_inversion:
+        parser.error("verification requires --convstclk-inversion with the accepted CONVSTCLK polarity record")
+    inversion = json.loads(args.convstclk_inversion.read_text())
+    if (inversion["part"] != PART or inversion["status"] != "controlled-xadc-clock-inversion-verified"
+            or inversion["feature"] != "MONITOR_BOT.XADC.ZINV_CONVSTCLK"):
+        raise ValueError("Unexpected XADC conversion-clock inversion evidence")
+    (polarity,) = inversion["signed_delta"]["inverted"]
+    if inversion["signed_delta"]["inverted"][polarity] != 0:
+        raise ValueError("Expected the conversion-clock inversion to clear its polarity bit")
     cases = {}
-    for name in (*CONTROLS, "DCLK"):
+    clock_fields = {"DCLK": {}, "CONVSTCLK": {polarity: 1}}
+    for name in (*CONTROLS, *clock_fields):
         variant = args.discovery / name
-        prediction = predict_case(args.discovery / "base", variant, *found, grid, activity=name != "DCLK",
+        prediction = predict_case(args.discovery / "base", variant, *found, grid, fields=clock_fields.get(name),
                                   added_site_pip=DCLK_PIP if name == "DCLK" else None)
         cases[name] = verify_case(variant, found[0], read, prediction)
     transfer = verify_case(args.transfer / "active", heldout[0], read, verification)
     result = {**TOOL, "status": "controlled-xadc-input-profile-verified",
-              "scope": "Idle XADC, four independently driven controls, and a DCLK-only negative control at XADC_X0Y0",
+              "scope": "Idle XADC, four independently driven controls, and two clock-only controls at XADC_X0Y0",
               "tile": TILE, "fixed_site_pips": sorted(pip for pip in found[1] if pip.startswith(TILE + "/")),
               "cases": cases, "dclk_only_added_site_pip": DCLK_PIP, "independent_den_transfer": transfer,
               "activity_position": FLAG, "activity_value_for_live_control": 1,
               "controlled_frame_masks": compact_masks([coordinate(FLAG)]), "no_direct_bits_in_scope": names,
               "presence_evidence_sha256": digest(args.presence_evidence),
+              "convstclk_polarity_evidence_sha256": digest(args.convstclk_inversion),
               "predictions_sha256": digest(args.predictions), "verifier_sha256": digest(Path(__file__))}
     print(json_text(result), end="")
 
