@@ -1,0 +1,54 @@
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -2597,7 +2597,6 @@
+ 
+     void write_pll_clkout(const std::string &name, CellInfo *ci)
+     {
+-        // FIXME: variable duty cycle
+         int high = 1, low = 1, phasemux = 0, delaytime = 0, frac = 0;
+         bool no_count = false, edge = false;
+         double divide = float_or_default(ci, name + ((name == "CLKFBOUT") ? "_MULT" : "_DIVIDE"), 1);
+@@ -2617,10 +2616,20 @@
+                 edge = true;
+             if (name == "CLKOUT1" || name == "CLKFBOUT")
+                 frac = floor(divide * 8) - floor(divide) * 8;
+-            int phase_eights = floor((phase / 360) * divide * 8);
+-            phasemux = phase_eights % 8;
+-            delaytime = phase_eights / 8;
++            if (frac == 0 && name != "DIVCLK") {
++                const int cycles = int(divide);
++                const double duty_cycle = float_or_default(ci, name + "_DUTY_CYCLE", 0.5);
++                const int half_cycles = std::clamp(int(std::lround(2 * cycles * duty_cycle)), 2, 2 * cycles - 1);
++                high = half_cycles / 2;
++                low = cycles - high;
++                edge = half_cycles % 2 != 0;
++            }
+         }
++        if (frac == 0 && phase < 0)
++            phase -= 360.0 * floor(phase / 360.0);
++        const int phase_eights = floor((phase / 360) * divide * 8 + (frac == 0 ? 1e-9 : 0));
++        phasemux = phase_eights % 8;
++        delaytime = phase_eights / 8;
+         bool used = false;
+         if (name == "DIVCLK" || name == "CLKFBOUT") {
+             used = true;
+@@ -2632,8 +2641,9 @@
+             write_int_vector("DIVCLK_DIVCLK_LOW_TIME[5:0]", low, 6);
+             write_bit("DIVCLK_DIVCLK_EDGE[0]", edge);
+             write_bit("DIVCLK_DIVCLK_NO_COUNT[0]", no_count);
+-        } else if (used) {
+-            write_bit(name + "_CLKOUT1_OUTPUT_ENABLE[0]");
++        } else {
++            // Vivado programs every counter, including outputs without loads.
++            write_bit(name + "_CLKOUT1_OUTPUT_ENABLE[0]", used);
+             write_int_vector(name + "_CLKOUT1_HIGH_TIME[5:0]", high, 6);
+             write_int_vector(name + "_CLKOUT1_LOW_TIME[5:0]", low, 6);
+             write_int_vector(name + "_CLKOUT1_PHASE_MUX[2:0]", phasemux, 3);
+@@ -2759,6 +2769,7 @@
+         push(get_tile_name(ci->bel.tile));
+         push("PLLE2_ADV");
+         write_bit("IN_USE");
++        write_bit("STARTUP_WAIT", str_or_default(ci->params, ctx->id("STARTUP_WAIT"), "FALSE") == "TRUE");
+         // FIXME: should be INV not ZINV (XRay error?)
+         write_bit("ZINV_PWRDWN", bool_or_default(ci->params, ctx->id("IS_PWRDWN_INVERTED"), false));
+         write_bit("ZINV_RST", bool_or_default(ci->params, ctx->id("IS_RST_INVERTED"), false));
