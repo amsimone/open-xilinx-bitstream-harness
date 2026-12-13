@@ -1,0 +1,102 @@
+{
+  "candidate_binary_sha256": "4d7750a01b3569fa7b3c5da99faf75632fe800d264fc4377c65865ee6bea00ac",
+  "changed_interconnects": 3671,
+  "configuration_parity": "Identical indexed-route archive placements and route records and the same FASM assignments",
+  "diagnostic_path_026": {
+    "hold": {
+      "case": "path_026",
+      "cohort": "cross_column",
+      "old_error_ps": 1262.0,
+      "old_ps": 2110.0,
+      "physical_error_ps": -94.0,
+      "physical_ps": 754.0,
+      "vivado_ps": 848
+    },
+    "setup": {
+      "case": "path_026",
+      "cohort": "cross_column",
+      "old_error_ps": 113.0,
+      "old_ps": 2110.0,
+      "physical_error_ps": -331.0,
+      "physical_ps": 1666.0,
+      "vivado_ps": 1997
+    }
+  },
+  "fasm_sha256": "9a7a046651440c95d32181f93b9058402fcae85de15134dfd240e3ac4b7dfacc",
+  "independent_probe_regression": {
+    "clb": {
+      "launch0": {
+        "hold": {
+          "physical_error_ps": -18.0,
+          "prior_error_ps": -18.0,
+          "vivado_ps": 549
+        },
+        "setup": {
+          "physical_error_ps": -362.0,
+          "prior_error_ps": -362.0,
+          "vivado_ps": 1443
+        }
+      },
+      "launch1": {
+        "hold": {
+          "physical_error_ps": 49.0,
+          "prior_error_ps": 29.0,
+          "vivado_ps": 146
+        },
+        "setup": {
+          "physical_error_ps": -149.0,
+          "prior_error_ps": -269.0,
+          "vivado_ps": 444
+        }
+      }
+    },
+    "clb_reference_sha256": "b15817fc9fda9b2fa5f65a4c5a099451d409e7b550ab1bf7b4e6b1302726a870",
+    "dsp_interconnects_changed": 0,
+    "dsp_interconnects_tested": 149
+  },
+  "interconnects": 9570,
+  "native_path_request_sha256": "5c7d6fc0de8c24edf8d3ac68a949afb336642f2434362f535cbbec55c050524e",
+  "native_paths_sha256": "985b44b96475bf01bd3be2c768d7162db2cc5a8ce2b36eb23ac4e561f5413367",
+  "old_sdf_sha256": "15f5e9fc4068ea48b13cf4add5a4d34e9e14ad51d457cf4fa959c0b14d2c7d38",
+  "part": "xc7a35tcpg236-1",
+  "patch_sha256": "d1f7c630b11f559cb0b97b668a6490164a8a44047fe0ceca21869421099ea230",
+  "per_path_evidence_sha256": "c7e363daf0d36d786be1c68df8a1daf29c7fac59d7cff15cab321ee02983eeab",
+  "physical_sdf_sha256": "6d82e5b57d61fd7e4f84cc70ef3e420f63217c0066855c3ad304c7812387e319",
+  "routed_json_sha256": "8a38a9d181598f3f6856849fdb5595e4bc51504f49180e9b2c92a49869ff74b8",
+  "scope": "Post-route SDF data wires matched to physical 7-series LUT input pins",
+  "status": "physical-lut-input-interconnect-evaluated",
+  "summary": {
+    "hold": {
+      "changed_paths": 80,
+      "paths": 108,
+      "physical": {
+        "max_abs_error_ps": 345.0,
+        "median_abs_error_ps": 61.0,
+        "median_signed_error_ps": -50.5,
+        "p95_abs_error_ps": 172.2
+      },
+      "prior": {
+        "max_abs_error_ps": 1262.0,
+        "median_abs_error_ps": 710.0,
+        "median_signed_error_ps": 710.0,
+        "p95_abs_error_ps": 1136.5
+      }
+    },
+    "setup": {
+      "changed_paths": 80,
+      "paths": 108,
+      "physical": {
+        "max_abs_error_ps": 693.0,
+        "median_abs_error_ps": 282.0,
+        "median_signed_error_ps": -282.0,
+        "p95_abs_error_ps": 509.55
+      },
+      "prior": {
+        "max_abs_error_ps": 621.0,
+        "median_abs_error_ps": 137.0,
+        "median_signed_error_ps": -84.5,
+        "p95_abs_error_ps": 437.6
+      }
+    }
+  }
+}

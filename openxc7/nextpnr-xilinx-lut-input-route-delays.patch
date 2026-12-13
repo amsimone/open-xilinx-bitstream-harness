@@ -1,0 +1,64 @@
+--- a/common/nextpnr.h
++++ b/common/nextpnr.h
+@@ -862,7 +862,8 @@
+     WireId getNetinfoSourceWire(const NetInfo *net_info) const;
+     WireId getNetinfoSinkWire(const NetInfo *net_info, const PortRef &sink) const;
+     delay_t getNetinfoRouteDelay(const NetInfo *net_info, const PortRef &sink) const;
+-    std::pair<delay_t, delay_t> getNetinfoRouteDelayBounds(const NetInfo *net_info, const PortRef &sink) const;
++    std::pair<delay_t, delay_t> getNetinfoRouteDelayBounds(const NetInfo *net_info, const PortRef &sink,
++                                                           bool physical_lut_inputs = false) const;
+ 
+     // provided by router1.cc
+     bool checkRoutedDesign() const;
+--- a/common/nextpnr.cc
++++ b/common/nextpnr.cc
+@@ -302,7 +302,8 @@
+ }
+ 
+ std::pair<delay_t, delay_t> Context::getNetinfoRouteDelayBounds(const NetInfo *net_info,
+-                                                             const PortRef &user_info) const
++                                                             const PortRef &user_info,
++                                                            bool physical_lut_inputs) const
+ {
+ #ifdef ARCH_ECP5
+     if (net_info->is_global)
+@@ -318,6 +319,28 @@
+         return {0, 0};
+ 
+     WireId cursor = getNetinfoSinkWire(net_info, user_info);
++#ifdef ARCH_XILINX
++    // Post-route LUT legalization rewrites the port connections to physical pins.
++    // The route tree still carries the router's original permutation PIPs.
++    if (xc7 && physical_lut_inputs && user_info.cell->type == id_SLICE_LUTX && cursor != WireId()) {
++        for (auto identity : getPipsUphill(cursor)) {
++            const auto &data = locInfo(identity).pip_data[identity.index];
++            if (data.flags != PIP_LUT_PERMUTATION || ((data.extra_data >> 4) & 0xF) != (data.extra_data & 0xF))
++                continue;
++            for (auto used : getPipsDownhill(getPipSrcWire(identity))) {
++                if (locInfo(used).pip_data[used.index].flags != PIP_LUT_PERMUTATION)
++                    continue;
++                auto candidate = getPipDstWire(used);
++                auto routed = net_info->wires.find(candidate);
++                if (routed != net_info->wires.end() && routed->second.pip == used) {
++                    cursor = candidate;
++                    break;
++                }
++            }
++            break;
++        }
++    }
++#endif
+     delay_t early = 0, late = 0;
+     while (cursor != WireId() && cursor != src_wire) {
+         auto it = net_info->wires.find(cursor);
+--- a/common/sdf.cc
++++ b/common/sdf.cc
+@@ -325,7 +325,7 @@
+             ic.to.port = usr.port.str(this);
+             // FIXME: min/max routing delay - or at least constructing DelayInfo here
+ #ifdef ARCH_XILINX
+-            const auto bounds = getNetinfoRouteDelayBounds(ni, usr);
++            const auto bounds = getNetinfoRouteDelayBounds(ni, usr, true);
+             // Keep the existing late-delay quantization in the SDF export.
+             DelayInfo route = getDelayFromNS(getDelayNS(bounds.second));
+             route.min_delay = std::min(route.delay, bounds.first);
