@@ -19,17 +19,21 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def compare(codec, layout, bitread, part, disabled, enabled, run):
+def write_frame_ledger(bitread, part, source, ledger):
     by_frame = defaultdict(list)
-    for frame, word, bit in sorted(decode_bits(bitread, part, disabled)):
+    for frame, word, bit in sorted(decode_bits(bitread, part, source)):
         by_frame[frame].append(f"{frame}_{word:03d}_{bit:02d}=1")
-    ledger = run / "measured-frame-data.tsv"
     with ledger.open("x", newline="") as output:
         writer = csv.writer(output, delimiter="\t", lineterminator="\n")
         writer.writerow(("feature", "index", "origin", "tile_type", "xray_status", "frame_bits"))
         for frame, positions in by_frame.items():
             writer.writerow((f"FRAME.{frame}", 0, "vivado-crc-off-reference",
                              "FRAME", "bit_mapping", ";".join(positions)))
+
+
+def compare(codec, layout, bitread, part, disabled, enabled, run):
+    ledger = run / "measured-frame-data.tsv"
+    write_frame_ledger(bitread, part, disabled, ledger)
 
     evidence = {}
     for profile, source, flags in (("crc-off", disabled, []), ("crc-on", enabled, ["--crc"])):

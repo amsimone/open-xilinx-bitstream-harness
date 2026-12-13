@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `64577b62e726c9c6132bba0a589cd316459a00a5`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `282c29a0841ac2144787a6038021070ef67ff565`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -82,6 +82,8 @@ For a LUT2 check, use `openxc7/predict-build-lut.py` with the OpenXC7 Python env
 Run `openxc7/verify-project-assembly.sh <run-directory> <xc7-bitstream-binary>` to assemble the ledger with the Rust encoder and compare its raw payload byte for byte with OpenXC7. The second encoder fixture is the [Basys 3 counter](builds/basys3-blinky-seed3.json). Build it with `./openxc7/run-build.sh openxc7/basys3-blinky.v openxc7/basys3-blinky.xdc top 3` and generate its ledger with the same commands.
 
 `vivado/verify_configuration_crc.py <new-output-directory> <xc7-bitstream-binary> --pair <crc-off.bit> <crc-on.bit>` compares both payloads from a single routed Vivado reference. The existing LUT sweep writes a pair to `baseline/lut_probe.bit` and `board-reference/lut_probe.bit`.
+
+Run `vivado/verify_configuration_startup.py prepare <new-run>` to generate the startup settings and predicted COR0 values. In each of its `lower` and `upper` directories, source `vivado/config_startup_profiles.tcl` with the corresponding regional MMCM checkpoint. Save the Vivado console output to `native.log`. Run `verify <new-run> --codec <xc7-bitstream-binary>` to reconstruct all 12 raw payloads from the two baseline frame images. The Rust command accepts `--startup-cor0 HEX` with optional `--crc`. [AMD startup settings](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging/7-Series-Bitstream-Settings)
 
 ### Device coverage
 
