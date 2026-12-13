@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `493d385ade5091e94ae8b686055ffbac4c991338`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `6a9013415f97ec76aa32f4dc888eee746aa1aa07`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -316,6 +316,8 @@ For the independent timing transfer, use the seed-137 left-side CLB build and it
 The same transfer command accepts the seed-113 `CLBLL_L` and the seed-139 `CLBLM_R` builds with their verified replays. Use the build's original seed when exporting nextpnr SDF. The two transfer records in the definitions repository report slow and fast results for 51 paths per build, with separate SLICEL and SLICEM statistics where both occur.
 
 Use `--mixed --apply-model <basys3-clb-timing-calibration.json>` with the seed-185 cross-column build and its verified replay. The fixture measures 41 cross-column and 60 within-column paths across the four CLB tile types. The calibrated median cross-column error is 104 ps at the slow corner and 37 ps at the fast corner. The companion definitions repository stores `devices/xc7a35tcpg236-1/basys3-clb-timing-transfer-cross-column.json`. [Seed 185 replay](builds/basys3-mixed-clb-probe-seed185.json)
+
+Copy `paths-request.tsv` from that verified timing transfer into two fresh run directories. Run `python3 openxc7/compare-clb-slack.py predict <transfer-directory> <stress-directory> setup 1850` for the 1,850 ps setup period and use `hold 575` for the separate hold run with 575 ps of additional clock uncertainty. In each stress directory source `vivado/timing_right_clb_bank.tcl` with the same replay checkpoint and the matching check and value, and capture the console in `native.log`. Run `compare-clb-slack.py verify` with the original arguments to compare the saved estimates with Vivado. The estimates use open SDF clock and cell checks plus the reference fixture's clock uncertainty. The verifier checks the actual constraints, identical routing, and both false passes and false failures for the sampled paths. The definitions repository stores the reproduced results in `devices/xc7a35tcpg236-1/basys3-clb-slack-benchmark.json`.
 
 ## Local tools
 

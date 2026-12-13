@@ -1,8 +1,27 @@
-if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
-    error "Expected pinned Vivado and the Basys 3 replay checkpoint"
+if {$argc ni {1 3} || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
+    error "Expected pinned Vivado, the Basys 3 replay checkpoint, and optional setup period or hold uncertainty in ps"
 }
 open_checkpoint [lindex $argv 0]
 if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected Basys 3 part"}
+set checks {setup max hold min}
+if {$argc == 3} {
+    lassign $argv checkpoint check value
+    if {$check ni {setup hold} || ![string is integer -strict $value] || $value <= 0} {
+        error "Expected setup or hold with a positive integer constraint in ps"
+    }
+    set ns [expr {$value / 1000.0}]
+    if {$check eq "setup"} {
+        create_clock -name clk -period $ns -waveform [list 0.0 [expr {$ns / 2.0}]] [get_ports clk]
+        set clocks [get_clocks -of_objects [get_ports clk]]
+        if {[llength $clocks] != 1 || abs([get_property PERIOD $clocks] - $ns) > 0.000001} {
+            error "The timing fixture requires a single $ns ns clock"
+        }
+        set checks {setup max}
+    } else {
+        set_clock_uncertainty -hold $ns [get_clocks clk]
+        set checks {hold min}
+    }
+}
 file mkdir reports
 set input [open paths-request.tsv r]
 gets $input
@@ -32,7 +51,7 @@ while {[gets $input line] >= 0} {
     set end [get_pins $native_capture/D]
     capture_route $routes $case data [get_pins $native_launch/Q] $through
     capture_route $routes $case local [get_pins $native_lut/O] $end
-    foreach {check delay} {setup max hold min} {
+    foreach {check delay} $checks {
         set options [list -from $start -to $end -through $through -max_paths 1 -delay_type $delay -no_report_unconstrained]
         set path [get_timing_paths {*}$options]
         if {[llength $path] != 1} {error "Expected a unique $check path for $case"}
@@ -49,5 +68,7 @@ close $input
 close $result
 close $routes
 report_route_status -file route-status.rpt
-write_sdf -mode sta -process_corner slow slow.sdf
-write_sdf -mode sta -process_corner fast fast.sdf
+if {$argc == 1} {
+    write_sdf -mode sta -process_corner slow slow.sdf
+    write_sdf -mode sta -process_corner fast fast.sdf
+}
