@@ -3,10 +3,13 @@
 
 import argparse
 from collections import defaultdict
+import csv
+import gzip
 from pathlib import Path
 from random import Random
 
 from prjxray.db import Database
+from prjxray.grid_types import BlockType
 
 from prjxray_corrections import PART
 
@@ -17,7 +20,27 @@ MIXED_TYPES = ("CLBLL_L", "CLBLM_L", "CLBLL_R", "CLBLM_R")
 DEFAULT_TAPS = (1, 2, 3, 5, 7, 9)
 
 
-def placements(grid, size, variant, tile_type, row_offset):
+def int_candidate_scores(grid, positions):
+    windows = {tile: grid.gridinfo_at_tilename(tile).bits[BlockType.CLB_IO_CLK]
+               for tile in grid.tiles() if tile.startswith(("INT_L_X", "INT_R_X"))}
+    covered = {(window.base_address + offset, word)
+               for window in windows.values() for offset in range(window.frames)
+               for word in range(window.offset, window.offset + window.words)}
+    word_scores = {}
+    with gzip.open(positions, "rt") as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            coord = int(row["frame"], 16), int(row["word"])
+            if coord in covered:
+                verified = int(row["controlled"], 16) | int(row["vivado_corroborated"], 16)
+                word_scores[coord] = (int(row["xray_candidate"], 16) & ~verified).bit_count()
+    if word_scores.keys() != covered:
+        raise ValueError("The position ledger does not cover the Basys 3 interconnect windows")
+    return {tile: sum(word_scores[window.base_address + offset, word]
+                      for offset in range(window.frames) for word in range(window.offset, window.offset + window.words))
+            for tile, window in windows.items()}
+
+
+def placements(grid, size, variant, tile_type, row_offset, int_scores=None):
     groups = defaultdict(list)
     for tile in grid.tiles():
         if tile.startswith(f"{tile_type}_"):
@@ -29,8 +52,20 @@ def placements(grid, size, variant, tile_type, row_offset):
         ordered = sorted(group)
         if len(ordered) < size:
             raise ValueError(f"The chosen group size exceeds the available {tile_type} tiles")
-        indices = sorted((index * len(ordered) // size + row_offset) % len(ordered) for index in range(size))
-        subset = [ordered[index] for index in indices]
+        interval = [index * len(ordered) // size for index in range(size + 1)]
+        offset = row_offset % len(ordered)
+        candidates = ordered[offset:] + ordered[:offset]
+        if int_scores is None:
+            subset = sorted(candidates[index] for index in interval[:-1])
+        else:
+            side = tile_type.rsplit("_", 1)[1]
+
+            def score(entry):
+                location = entry[1].rsplit("_", 1)[1]
+                return int_scores[f"INT_{side}_{location}"]
+
+            ranges = zip(interval[:-1], interval[1:], strict=True)
+            subset = sorted(max(candidates[start:end], key=score) for start, end in ranges)
         result.extend((tile, left if (index + variant) % 2 else right)
                       for index, (_, tile, left, right) in enumerate(subset))
     return result
@@ -66,8 +101,8 @@ def verilog(pairs, size, variant, top, tap_offsets, cross_group=None, control_ta
     return "\n".join([*lines, "endmodule", ""])
 
 
-def mixed_probe(grid, size, variant, row_offset, tap_offsets, across_columns, control_taps):
-    placements_by_type = [placements(grid, size, variant, tile_type, row_offset) for tile_type in MIXED_TYPES]
+def mixed_probe(grid, size, variant, row_offset, tap_offsets, across_columns, control_taps, int_scores=None):
+    placements_by_type = [placements(grid, size, variant, tile_type, row_offset, int_scores) for tile_type in MIXED_TYPES]
     pairs = [pair for selected in placements_by_type for pair in selected]
     if across_columns:
         groups = defaultdict(list)
@@ -106,6 +141,8 @@ def main():
                         help="Drive two LUT inputs from the nearest column of a different CLB type in the same clock row")
     parser.add_argument("--control-taps", type=int, nargs=2, metavar=("ENABLE", "RESET"),
                         help="Drive the flip-flop enables and resets from these two offsets within each group")
+    parser.add_argument("--device-positions", type=Path, metavar="LEDGER_TSV_GZ",
+                        help="Prefer rows beside interconnect with more candidate positions awaiting independent checks")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     if len(set(args.tap_offsets)) != 6 or any(not 0 < offset < args.per_group for offset in args.tap_offsets):
@@ -116,11 +153,12 @@ def main():
                                          any(not 0 < offset < args.per_group for offset in args.control_taps)):
         parser.error("enable and reset offsets must be distinct and between 1 and the group size minus one")
     grid = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART).grid()
+    int_scores = int_candidate_scores(grid, args.device_positions) if args.device_positions else None
     if args.tile_type == "all":
         pairs, source = mixed_probe(grid, args.per_group, args.variant, args.row_offset, args.tap_offsets,
-                                    args.across_columns, args.control_taps)
+                                    args.across_columns, args.control_taps, int_scores)
     else:
-        pairs = placements(grid, args.per_group, args.variant, args.tile_type, args.row_offset)
+        pairs = placements(grid, args.per_group, args.variant, args.tile_type, args.row_offset, int_scores)
         source = verilog(pairs, args.per_group, args.variant, TOPS[args.tile_type], args.tap_offsets,
                          control_taps=args.control_taps)
     args.output.mkdir()

@@ -1,0 +1,53 @@
+{
+  "builds": {
+    "original": {
+      "candidate_positions_without_independent_evidence": 33837,
+      "native_replay": "pending",
+      "open_bitstream_sha256": "6e15e909f3e696eaba2ada4301c9cc63ac4d7097d56a8bf03698c01933f32f71",
+      "open_fasm_sha256": "11726ab7189250bfed1108b35e33f0ff47e6f48a6e80be1c27e62ccdd2362ab8",
+      "open_feature_ledger_sha256": "3dc1b63dc37f5646b46fa6cebcfdb2cdab204cc955bb715d53dfc8b0c4ee9b42",
+      "placement_sha256": "7aca1fe9456849205c4a9337b478a016f5b53e824551abdcd3e412d17c7e4670",
+      "project_encoder_payload_sha256": "eb533f35b884c975d876ca7f14c914a13775c907551c5c4b1c4c3827f045b81d",
+      "source_sha256": "2c3bef96408adb5ec70a17eb1e8339074af1f7579158ef4b26624af564457896"
+    },
+    "ranked": {
+      "candidate_positions_without_independent_evidence": 41138,
+      "native_replay": "pending",
+      "open_bitstream_sha256": "6236173c5994efedf1113bfe5a2ff24dfc737cbb3acb698562e900c2481358f5",
+      "open_fasm_sha256": "2164012576827f92042926be2418580f2ff2eeb192e45ccac4ba65b042565046",
+      "open_feature_ledger_sha256": "ed9b86abaa22de66f9b3d0354245c8c116f26b00550341800615fe410f32631b",
+      "placement_sha256": "5f845dc27f926fe568bedbdb89923e0da35dd69d0c22c6095a7aef6323d03a4f",
+      "project_encoder_payload_sha256": "538a7039d89f63c8b6f3c2382d42b376c3f830c351ef87acf24257077ac03b69",
+      "source_sha256": "ea1414beb5ce84eae056c5c639e0a7f76c3ca5325c4bca4c4aac45de28398c29"
+    }
+  },
+  "default_placement_regression": {
+    "placement_sha256": "aa62d206e0a211979a997977b7ece330516f1d409be52cba5d40ef6f3fcc53c9",
+    "seed": 214,
+    "source_sha256": "a61d32c30599fcdeb5f85dd532c3720a47c0cbfc5d3cab147fa7254038c10d6b"
+  },
+  "device_positions_sha256": "6930bd16d1c2d19e2bff9adc123a3cda63ec94ed698125a7404a3bc650c4666d",
+  "generator": {
+    "across_columns": true,
+    "control_taps": [
+      4,
+      9
+    ],
+    "nextpnr_seed": 218,
+    "per_group": 12,
+    "row_offset": 31,
+    "tap_offsets": [
+      1,
+      2,
+      6,
+      8,
+      10,
+      11
+    ],
+    "tile_type": "all",
+    "variant": 218
+  },
+  "generator_sha256": "e82119ff0ac0151aebf1e9db68c472ab335c59144135060abbee2f6d0ecf1ec3",
+  "part": "xc7a35tcpg236-1",
+  "status": "ledger-ranked-mixed-clb-placement-candidates-measured"
+}
