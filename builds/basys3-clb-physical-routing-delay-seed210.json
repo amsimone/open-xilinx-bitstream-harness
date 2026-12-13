@@ -1,0 +1,51 @@
+{
+  "definitions_model_sha256": "cbf09b5fa45eae14dee017cb70294915882fe915a99db0fbab0653d2ba20a87e",
+  "hardware": "pending",
+  "metric_reproduction_sha256": "bd1bc548a0d274d3fec1175dc029e47726369264c59b3ecf761a5d1e4acc8435",
+  "metrics": {
+    "hold": {
+      "calibrated": {
+        "max_abs_ps": 151.15625623907,
+        "median_abs_ps": 50.73016522135765,
+        "median_signed_ps": 3.1124630949811944,
+        "p95_abs_ps": 115.52453594461913,
+        "paths": 97
+      },
+      "physical": {
+        "max_abs_ps": 202.0,
+        "median_abs_ps": 55.0,
+        "median_signed_ps": -38.0,
+        "p95_abs_ps": 151.4,
+        "paths": 97
+      }
+    },
+    "setup": {
+      "calibrated": {
+        "max_abs_ps": 359.6098599451841,
+        "median_abs_ps": 159.2868635055479,
+        "median_signed_ps": -16.555232450426956,
+        "p95_abs_ps": 308.8466024479191,
+        "paths": 97
+      },
+      "physical": {
+        "max_abs_ps": 532.0,
+        "median_abs_ps": 266.0,
+        "median_signed_ps": -266.0,
+        "p95_abs_ps": 490.2,
+        "paths": 97
+      }
+    }
+  },
+  "model_sha256": "83f12060409b818bfc91d86bb026db7ae2521b2cec691426844d3cc7bf24f1c3",
+  "native_paths_sha256": "0a53b7d10cd5624aa16a61ebbe80a63b920ad0947cb4b6b467e22c6ca27c5bf3",
+  "native_switches_sha256": "d6f07a55c9891b00aac3f5a9a256185258358033424391add86227f7bcfb0121",
+  "part": "xc7a35tcpg236-1",
+  "physical_sdf_sha256": "2507ac7a003cf24d5309f1f5a1768b60f3fbce55f33d62982302277054cd343a",
+  "predictions_sha256": "dda7f75afbad114b2634900a61dfc6a9faab41794e18f2b417ae0d60403a4146",
+  "request_sha256": "0ba27a856a9bb1c345c7ffc558273ae8b213c78c87b59e505e97349d19becce7",
+  "scope": "Ninety-seven fixed CLB data paths compared on the same physical switches at both native corners",
+  "sealed_prediction_method_sha256": "3deabcf0498cd299b64bd0694763268e2cb6143e0f822353483cbc48dd19445f",
+  "seed": 210,
+  "status": "fixed-route-physical-corner-calibration-evaluated",
+  "timing_scope": "Routing delay for the tested data paths"
+}
