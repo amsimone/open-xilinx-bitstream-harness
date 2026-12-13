@@ -1,0 +1,60 @@
+diff --git a/xilinx/arch.cc b/xilinx/arch.cc
+index 3090d52..5667876 100644
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -2511,6 +2511,7 @@ bool Arch::dsp48e1IsTimedOutput(IdString base) const
+ 
+ bool Arch::getCellDelay(const CellInfo *cell, IdString fromPort, IdString toPort, DelayInfo &delay) const
+ {
++    delay = DelayInfo();
+     int tt_id = -1, inst_id = -1;
+     if (cell->bel != BelId()) {
+         tt_id = locInfo(cell->bel).timing_index;
+@@ -2731,6 +2732,7 @@ bool Arch::xc7_cell_timing_lookup(int tt_id, int inst_id, IdString variant, IdSt
+     if (!found_delay)
+         return false;
+     delay.delay = found_delay->max_delay;
++    delay.min_delay = found_delay->min_delay;
+     return true;
+ }
+ 
+diff --git a/xilinx/archdefs.h b/xilinx/archdefs.h
+index 70a15aa..db1346a 100644
+--- a/xilinx/archdefs.h
++++ b/xilinx/archdefs.h
+@@ -21,6 +21,8 @@
+ #error Include "archdefs.h" via "nextpnr.h" only.
+ #endif
+ 
++#include <limits>
++
+ NEXTPNR_NAMESPACE_BEGIN
+ 
+ typedef int delay_t;
+@@ -28,20 +30,22 @@ typedef int delay_t;
+ struct DelayInfo
+ {
+     delay_t delay = 0;
++    delay_t min_delay = std::numeric_limits<delay_t>::max();
+ 
+-    delay_t minRaiseDelay() const { return delay; }
++    delay_t minRaiseDelay() const { return minDelay(); }
+     delay_t maxRaiseDelay() const { return delay; }
+ 
+-    delay_t minFallDelay() const { return delay; }
++    delay_t minFallDelay() const { return minDelay(); }
+     delay_t maxFallDelay() const { return delay; }
+ 
+-    delay_t minDelay() const { return delay; }
++    delay_t minDelay() const { return min_delay == std::numeric_limits<delay_t>::max() ? delay : min_delay; }
+     delay_t maxDelay() const { return delay; }
+ 
+     DelayInfo operator+(const DelayInfo &other) const
+     {
+         DelayInfo ret;
+-        ret.delay = this->delay + other.delay;
++        ret.delay = maxDelay() + other.maxDelay();
++        ret.min_delay = minDelay() + other.minDelay();
+         return ret;
+     }
+ };

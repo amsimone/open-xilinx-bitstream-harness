@@ -1,0 +1,98 @@
+{
+  "baseline_nextpnr": "bc9b234634cf80756b04ad4ea5f8e7a83293c425",
+  "baseline_nextpnr_binary_sha256": "9356a018cd2f5a8ebf76db9af74f32e91887c6be290015e45d516338bc3ce1e4",
+  "builds": {
+    "1": {
+      "fasm_sha256": "5985e580fafbdfcf8380e907c127c49639cf4906351e32d9cd14b80656d3c45e",
+      "lut_examples_ps": {
+        "probe_lut:A1:O6": {
+          "original": [
+            [
+              124.0,
+              124.0,
+              124.0
+            ],
+            [
+              124.0,
+              124.0,
+              124.0
+            ]
+          ],
+          "range_export": [
+            [
+              45.0,
+              84.0,
+              124.0
+            ],
+            [
+              45.0,
+              84.0,
+              124.0
+            ]
+          ]
+        },
+        "probe_lut:A4:O6": {
+          "original": [
+            [
+              124.0,
+              124.0,
+              124.0
+            ],
+            [
+              124.0,
+              124.0,
+              124.0
+            ]
+          ],
+          "range_export": [
+            [
+              45.0,
+              84.0,
+              124.0
+            ],
+            [
+              45.0,
+              84.0,
+              124.0
+            ]
+          ]
+        }
+      },
+      "part": "xc7a35tcpg236-1",
+      "patched_routed_sha256": "b3706e44633ca5aca01a72e67c6e8f7ac0569af1168617c767d4d1b42af2a8ac",
+      "patched_sdf_sha256": "fc769f38ebe8d46b9a3375d73de2eb8e29456739b8b959566688f196760f1ad4",
+      "ranges_recovered": 2,
+      "stock_routed_sha256": "b3706e44633ca5aca01a72e67c6e8f7ac0569af1168617c767d4d1b42af2a8ac",
+      "stock_sdf_sha256": "e63a543c44e2128ddacc50c8c31154fbe04fd3eddc1b5fc59f6123726661de82",
+      "timing_arcs": 29,
+      "timing_summary_sha256": "30a327c0f569aa1bf9db58b885ee0d150ca54839e4adf43d5049f7f37432c45f"
+    },
+    "195": {
+      "fasm_sha256": "0c5608af8ce7997cb891d68685110a714584c94e0bf507f52845ce4ff97348b4",
+      "holdout_early_bound": {
+        "early_bound_median_distance_ps": 719.0,
+        "paths": 108,
+        "prior_median_distance_ps": 798.0,
+        "reference_sha256": "985b44b96475bf01bd3be2c768d7162db2cc5a8ce2b36eb23ac4e561f5413367",
+        "scope": "Distance from Vivado fast-corner data path delay"
+      },
+      "lut_examples_ps": {},
+      "part": "xc7a35tcpg236-1",
+      "patched_routed_sha256": "bbb294abd7c437cbb8dd7d91a2c0dbaee7b1c0e8b2b893b4c9980f228510952e",
+      "patched_sdf_sha256": "a6bc9b1fcdc0569dedd4b5a6c5cc14d4e8b7363322053fbcbc0d35550f3caea6",
+      "ranges_recovered": 5903,
+      "stock_routed_sha256": "bbb294abd7c437cbb8dd7d91a2c0dbaee7b1c0e8b2b893b4c9980f228510952e",
+      "stock_sdf_sha256": "b06f4dd6a5738c9234b97534e0b3a66c717e7980396bf94276c92d7fd4d0bc56",
+      "timing_arcs": 16387,
+      "timing_summary_sha256": "f44b9230ad6e143a300aefeb85605527c329c70e90254ca2594566e37a431cc6"
+    }
+  },
+  "chipdb_sha256": "ca3a95cd1061bc49c9c789417362191d6c9a4bbb660634e3672f7c82ab45e937",
+  "part": "xc7a35tcpg236-1",
+  "patch_nextpnr_binary_sha256": "523ee1da53e1767af614bf83f08d4840a94f848eaee34f01785ae7c7116a635b",
+  "patch_sha256": "21375823281c5c79274f319af9c312eb1d2c90ad7affecb5c4268f4c291be893",
+  "republished_bounds_are_statistical_slack_limits": false,
+  "scope": "Preserve the chip database cell delay limits in SDF and replay existing open builds",
+  "status": "isolated-cell-delay-range-export-verified",
+  "verification_code_sha256": "ebf481eaa9d8902cf3a8a5a981e42dd0f9febdac1d371a488a5740c9646af042"
+}
