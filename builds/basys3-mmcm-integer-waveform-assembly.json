@@ -1,0 +1,114 @@
+{
+  "cases": {
+    "base": {
+      "changes_outside_cmt": 0,
+      "native_bitstream_sha256": "18df806da05aec629a7a94b0c7a16030d2652205e68c4e01d9178e2a2d2eee09",
+      "open_bitstream_sha256": "f557abca5105d9f65a95f7e4baa8696d59b18ad50fd47305d66513078a28c1df",
+      "routed_sha256": "d48008d6ca5f3beb12d3ea2a950c3130d1a778a9026cffb5f6aec3fdd93a7510",
+      "rust_payload_sha256": "259ce7c05180c2ed66fb01674c4019e2c7bd680b3ec640fdf943358f314bb785",
+      "scoped_signed_delta": {}
+    },
+    "duty1_short": {
+      "changes_outside_cmt": 0,
+      "native_bitstream_sha256": "dbc6285212037774602eed4d4f3771a648c8bea05a3876ead38eb3f89ea00f95",
+      "open_bitstream_sha256": "78bfe9526a26145b1c99ace7ad6ee1bd0b3c2c450bcf10c3f232ee883dd904bd",
+      "routed_sha256": "f271ef60adeeefb4d9583fb3a088e3dc595907b88f7131b18ca93d8220e16aa7",
+      "rust_payload_sha256": "9f41b03da252d010fe826b3530e373ec4adcc124c073a2350847c48d393d6fb8",
+      "scoped_signed_delta": {
+        "0040151c_029_11": 0,
+        "0040151c_029_12": 0,
+        "0040151c_029_14": 0,
+        "0040151d_029_12": 1,
+        "0040151d_029_13": 1,
+        "0040151d_029_15": 1
+      }
+    },
+    "duty_mixed": {
+      "changes_outside_cmt": 360,
+      "native_bitstream_sha256": "18811f8f8aa6df3c40ca17b758d277781bc6c140d3f2787992505a7dc9d0bc5e",
+      "open_bitstream_sha256": "7136df7dddf92323866b93975c8674f1e6564337c1f2a0a5ea840ea1a4362bda",
+      "routed_sha256": "47b836582e3e4a1852a3bdbeddafebd196ef90a9e8e4fdd17e0fa7e68fb4137e",
+      "rust_payload_sha256": "97a04bfe40494ae9e7c121574b02be5ab33050abc427b19e9a0e3062a2784cb3",
+      "scoped_signed_delta": {
+        "0040151c_028_04": 1,
+        "0040151c_028_11": 1,
+        "0040151c_028_12": 1,
+        "0040151c_028_14": 1,
+        "0040151c_028_15": 1,
+        "0040151c_028_28": 1,
+        "0040151c_028_31": 1,
+        "0040151c_029_11": 0,
+        "0040151c_029_15": 0,
+        "0040151d_028_10": 0,
+        "0040151d_028_14": 0,
+        "0040151d_028_27": 0,
+        "0040151d_029_11": 1,
+        "0040151d_029_12": 1,
+        "0040151d_029_14": 1,
+        "0040151d_029_15": 1
+      }
+    },
+    "phase_memory": {
+      "changes_outside_cmt": 216,
+      "native_bitstream_sha256": "c9f52ed62d3c430bfc9dc9185f6029fb23b8ec13c96617c7d6d1b756d5b732b2",
+      "open_bitstream_sha256": "516483cbf84588d7822976bd7222b2e9ea1cd945f0d87a652e8f5cc50e5a5d6c",
+      "routed_sha256": "cbae878727ab84c8cd2c8b882791e75086325d44c3e6ec9bfa8976212b84ee04",
+      "rust_payload_sha256": "fed497ab080befec4582cc1677e30b0d24509de03eeca7274d35c360920f9075",
+      "scoped_signed_delta": {
+        "0040151c_021_24": 1,
+        "0040151c_021_26": 1,
+        "0040151c_026_24": 1,
+        "0040151c_027_01": 1,
+        "0040151c_029_25": 1,
+        "0040151c_030_02": 1,
+        "0040151d_021_25": 1,
+        "0040151d_026_24": 1,
+        "0040151d_027_01": 1,
+        "0040151d_029_24": 1,
+        "0040151d_030_01": 1
+      }
+    },
+    "phase_mixed": {
+      "changes_outside_cmt": 360,
+      "native_bitstream_sha256": "aa4eb76c0da1221a7e4f9904746d58c30b09a95dab3339f0eb67acd66f56946e",
+      "open_bitstream_sha256": "4e2002f6feeaf519ea32640dc5d1f69131bbbebc17ffb100467f1c1ad03492d6",
+      "routed_sha256": "6737f1078373d164c7d336df205402f12b5fa46313f969a6f3e6b6fddf8ac9fe",
+      "rust_payload_sha256": "6d4f7e2d9ae292d0514baa0729cde15725c91e6e57df566266b898bafc3974d9",
+      "scoped_signed_delta": {
+        "0040151c_021_24": 1,
+        "0040151c_021_26": 1,
+        "0040151c_028_05": 1,
+        "0040151c_028_08": 1,
+        "0040151c_028_23": 1,
+        "0040151c_028_25": 1,
+        "0040151c_029_08": 1,
+        "0040151d_021_25": 1,
+        "0040151d_028_06": 1,
+        "0040151d_028_07": 1,
+        "0040151d_028_23": 1,
+        "0040151d_029_05": 1,
+        "0040151d_029_07": 1
+      }
+    }
+  },
+  "fractional_regressions": {
+    "fb_odd_middle": {
+      "patched_rust_payload_sha256": "3304045a15608890d7606a39c710e24f51c9d05f0be57b46ea080fe83fca9679",
+      "stock_and_patched_frames_sha256": "fc085b87f52f18fe318a501234e4ee7e2f1f3f6d84cdd65dc3dd2c1413fa2692"
+    },
+    "lower_boundary": {
+      "patched_rust_payload_sha256": "5e88aee7778aa4297b5b3efd3a0ff210b3cd97e812b8b283801743bd6a82a85a",
+      "stock_and_patched_frames_sha256": "7e5e05a637ced46ad0c4f1a9c8318b6c7ccc64b32da44fa93a90cb0faf2e8b35"
+    }
+  },
+  "hardware": "pending",
+  "native_verification_sha256": "27a016256b3e7b61907bba04f49c6153b07e1897e22d3fbbce742962de731889",
+  "nextpnr_patch_sha256": "8899f7757633674de8e35d62be0ab333846f13fca8ba14971ba35abd03d93939",
+  "nextpnr_revision": "bc9b234634cf80756b04ad4ea5f8e7a83293c425",
+  "part": "xc7a35tcpg236-1",
+  "status": "exact-cmt-field-deltas-and-rust-payloads",
+  "stock_baseline_frames_sha256": "627b054622a3828bb8b966935ae3dccf0304a4e04696c5d70bac12db3351bbe2",
+  "tile": "CMT_TOP_L_LOWER_B_X106Y9",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}

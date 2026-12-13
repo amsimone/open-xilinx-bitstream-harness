@@ -1,8 +1,9 @@
-if {$argc ni {1 2} || ($argc == 2 && [lindex $argv 1] ne "reset") ||
+set mode [lindex $argv 1]
+if {$argc ni {1 2} || $mode ni {{} reset intermediate} ||
         [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
-    error "Expected pinned Vivado, Basys 3 constraints and optional reset mode"
+    error "Expected pinned Vivado, Basys 3 constraints and optional reset or intermediate mode"
 }
-set sink_pin [expr {$argc == 2 ? "R" : "C"}]
+set sink_pin [expr {$mode eq "reset" ? "R" : "C"}]
 if {[file normalize [info script]] ne [file normalize baseline-driver.tcl]} {
     file copy -force [info script] baseline-driver.tcl
 }
@@ -28,6 +29,7 @@ close $locations
 set choices [open choices.tsv r]
 if {[gets $choices] ne "net\tdriver\tsink\ttile\tmux\tsource"} {error "Unexpected choices.tsv header"}
 set starts [open fabric-starts.tsv w]
+if {$mode eq "intermediate"} {set tails [open fabric-tails.tsv w]}
 while {[gets $choices row] >= 0} {
     lassign [split $row \t] logical driver sink tile mux source
     set cells [list [get_cells $driver] [get_cells $sink]]
@@ -40,9 +42,17 @@ while {[gets $choices row] >= 0} {
     set from [lsearch -inline -glob $route */*LOGIC_OUTS*]
     if {$from eq "" || "$tile/$mux" ni $route} {error "Unexpected fabric clock route for $logical: $route"}
     puts $starts [join [list $logical $from] \t]
+    if {$mode eq "intermediate"} {
+        set active [lsearch -inline [get_pips -of_objects $net] "$tile/INT_*.*->>$mux"]
+        if {![regexp {^[^/]+/[^.]+\.([^>]+)->>([^>]+)$} $active -> previous selector]} {
+            error "Failed to locate the original input to $tile/$mux"
+        }
+        puts $tails [join [list $logical "$tile/$previous"] \t]
+    }
 }
 close $choices
 close $starts
+if {$mode eq "intermediate"} {close $tails}
 
 report_route_status -file route-status.rpt
 write_checkpoint baseline.dcp

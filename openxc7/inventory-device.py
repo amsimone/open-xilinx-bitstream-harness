@@ -333,6 +333,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-mmcm-compensation-verified",
                 "controlled-mmcm-fractional-power-verified",
                 "controlled-mmcm-fractional-counter-verified",
+                "controlled-mmcm-integer-waveforms-verified",
                 "controlled-mmcm-performance-clock-verified",
                 "controlled-mmcm-performance-clock-enables-verified",
                 "controlled-config-center-verified",
@@ -366,7 +367,8 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                             inventory.mark("controlled", frame, int(word), int(mask, 16))
             if data["status"] == "controlled-routing-verified":
                 record_controlled_routes(database, data, controlled_sites)
-            if data["status"] == "controlled-routing-implicit-verified":
+            if data["status"] == "controlled-routing-implicit-verified" or (
+                    data["status"] == "controlled-routing-verified" and data.get("implicit_mux_choices")):
                 if data["verification"] != "exact-decoded-frame-data-match" or not data["native_pips_sha256"]:
                     raise ValueError(f"Implicit choices lack native route evidence in {path}")
                 for choice in data["implicit_mux_choices"]:

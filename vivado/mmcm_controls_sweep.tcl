@@ -1,10 +1,12 @@
-if {$argc != 2 || [version -short] ne "2026.2" ||
+if {$argc ni {2 3} || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {error "Expected the pinned Vivado, checkpoint and controls"}
-lassign $argv checkpoint table
+lassign $argv checkpoint table site
+if {$site eq {}} {set site MMCME2_ADV_X1Y0}
+if {$site ni {MMCME2_ADV_X1Y0 MMCME2_ADV_X1Y1}} {error "Unexpected MMCM site $site"}
 open_checkpoint $checkpoint
 if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected target part"}
 set mmcm [get_cells -hierarchical -filter {REF_NAME == MMCME2_ADV}]
-if {[llength $mmcm] != 1 || [get_property LOC $mmcm] ne "MMCME2_ADV_X1Y0"} {error "Unexpected MMCM placement"}
+if {[llength $mmcm] != 1 || [get_property LOC $mmcm] ne $site} {error "Unexpected MMCM placement"}
 set nets [lsort [get_nets -hierarchical]]
 set cells [lsort [get_cells -hierarchical]]
 set layout [list [get_property LOC $cells] [get_property BEL $cells] [get_property ROUTE $nets]]

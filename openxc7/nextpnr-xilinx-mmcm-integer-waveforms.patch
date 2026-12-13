@@ -1,0 +1,87 @@
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -2854,9 +2854,8 @@
+         pop(2);
+     }
+ 
+-    void write_mmcm_clkout(const std::string &name, CellInfo *ci)
++    bool write_mmcm_clkout(const std::string &name, CellInfo *ci)
+     {
+-        // FIXME: variable duty cycle
+         int high = 1, low = 1, phasemux = 0, delaytime = 0, frac = 0;
+         bool no_count = false, edge = false;
+         double divide = float_or_default(ci, name + ((name == "CLKFBOUT") ? "_MULT_F" :
+@@ -2877,8 +2876,19 @@
+                 edge = true;
+             if (name == "CLKOUT0" || name == "CLKFBOUT")
+                 frac = floor(divide * 8) - floor(divide) * 8;
+-            int phase_eights = floor((phase / 360) * divide * 8);
++            if (frac == 0 && phase < 0)
++                phase -= 360.0 * floor(phase / 360.0);
++            int phase_eights = floor((phase / 360) * divide * 8 + (frac == 0 ? 1e-9 : 0));
+             phasemux = phase_eights % 8;
++
++            if (frac == 0 && name != "DIVCLK") {
++                const int cycles = int(divide);
++                const double duty_cycle = float_or_default(ci, name + "_DUTY_CYCLE", 0.5);
++                const int half_cycles = std::clamp(int(std::lround(2 * cycles * duty_cycle)), 2, 2 * cycles - 1);
++                high = half_cycles / 2;
++                low = cycles - high;
++                edge = (half_cycles % 2) != 0;
++            }
+             delaytime = phase_eights / 8;
+         }
+         bool used = false;
+@@ -2917,6 +2927,10 @@
+ 
+             auto phase_mux_feature = name + (is_clkout_5_or_6 ? "_CLKOUT2_FRACTIONAL_PHASE_MUX_F[0]" : "_CLKOUT2_PHASE_MUX[0]");
+             write_int_vector(name + "_CLKOUT1_PHASE_MUX[2:0]", phasemux, 3);
++            if ((is_clkout0 || is_clkfbout) && frac == 0 && phasemux != 0) {
++                const std::string mirror = is_clkout0 ? "CLKOUT5" : "CLKOUT6";
++                write_int_vector(mirror + "_CLKOUT2_FRACTIONAL_PHASE_MUX_F[2:0]", phasemux, 3);
++            }
+ 
+             auto edge_feature = name + (is_clkout_5_or_6 ? "_CLKOUT2_FRACTIONAL_EDGE[0]" : "_CLKOUT2_EDGE[0]");
+             write_bit(edge_feature, edge);
+@@ -2942,6 +2956,7 @@
+             auto no_count_feature = name + (is_clkout_5_or_6 ? "_CLKOUT2_FRACTIONAL_NO_COUNT[0]" : "_CLKOUT2_NO_COUNT[0]");
+             write_bit(no_count_feature, true);
+         }
++        return used && name != "DIVCLK" && frac == 0 && (phasemux % 4) != 0;
+     }
+ 
+     void write_mmcm(CellInfo *ci)
+@@ -2955,15 +2970,10 @@
+         write_bit("ZINV_PSEN", bool_or_default(ci->params, id_IS_PSEN_INVERTED, false));
+         write_bit("ZINV_PSINCDEC", bool_or_default(ci->params, id_IS_PSINCDEC_INVERTED, false));
+         write_bit("INV_CLKINSEL", bool_or_default(ci->params, id_IS_CLKINSEL_INVERTED, false));
+-        write_mmcm_clkout("DIVCLK", ci);
+-        write_mmcm_clkout("CLKFBOUT", ci);
+-        write_mmcm_clkout("CLKOUT0", ci);
+-        write_mmcm_clkout("CLKOUT1", ci);
+-        write_mmcm_clkout("CLKOUT2", ci);
+-        write_mmcm_clkout("CLKOUT3", ci);
+-        write_mmcm_clkout("CLKOUT4", ci);
+-        write_mmcm_clkout("CLKOUT5", ci);
+-        write_mmcm_clkout("CLKOUT6", ci);
++        bool needs_phase_power = false;
++        for (const char *counter : {"DIVCLK", "CLKFBOUT", "CLKOUT0", "CLKOUT1", "CLKOUT2",
++                                          "CLKOUT3", "CLKOUT4", "CLKOUT5", "CLKOUT6"})
++            needs_phase_power |= write_mmcm_clkout(counter, ci);
+ 
+         std::string comp = str_or_default(ci->params, id_COMPENSATION, "INTERNAL");
+         push("COMP");
+@@ -3347,10 +3357,9 @@
+         // which wants FILTREG1=0x8 and TABLE=filter_lookup[mult-1].)
+         write_int_vector("FILTREG1_RESERVED[11:0]", 0x8, 12);
+ 
+-        // Vivado uses 0x100 (integer counters) for non-fractional configs;
+-        // golden bitstreams confirm.  0xffff (the old value) is the XAPP888
+-        // "enable everything" setting and does not match Vivado output.
+-        write_int_vector("POWER_REG_POWER_REG_POWER_REG[15:0]", 0x100, 16);
++        // Vivado enables the additional phase circuitry when an active
++        // integer counter selects a phase other than 0 or half a VCO cycle.
++        write_int_vector("POWER_REG_POWER_REG_POWER_REG[15:0]", needs_phase_power ? 0x9900 : 0x100, 16);
+         write_bit("LOCKREG3_RESERVED[0]");
+         write_int_vector("TABLE[9:0]", filter_lookup[clkfbout_mult - 1], 10);
+         pop(2);

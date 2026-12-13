@@ -6,7 +6,7 @@ from collections import defaultdict
 import csv
 from functools import cache
 from heapq import heappop, heappush
-from itertools import count
+from itertools import count, product
 import json
 from pathlib import Path
 
@@ -77,10 +77,25 @@ def path(grid, aliases, pips, start, finish, penalties):
     return ()
 
 
+def route_variants(grid, aliases, pips, start, end, attempts):
+    penalties = defaultdict(int)
+    seen = set()
+    for _ in range(attempts):
+        route = path(grid, aliases, pips, start, end, penalties)
+        if not route or route in seen:
+            break
+        seen.add(route)
+        yield route
+        for before, after in zip(route, route[1:]):
+            if before.tile == after.tile:
+                penalties[before, after] += 3
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("output", type=Path, help="Candidate path table consumed by the Vivado route driver")
+    parser.add_argument("--intermediate", action="store_true", help="Route through a designated fabric switch")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     root = args.openxc7 / "share/prjxray-db/artix7"
@@ -93,25 +108,30 @@ def main():
         return topology(root, kind)
 
     starts = dict(line.split("\t") for line in (args.baseline / "fabric-starts.tsv").read_text().splitlines())
-    with (args.baseline / "choices.tsv").open() as source:
+    table = "intermediate.tsv" if args.intermediate else "choices.tsv"
+    if args.intermediate:
+        ends = dict(line.split("\t") for line in (args.baseline / "fabric-tails.tsv").read_text().splitlines())
+    with (args.baseline / table).open() as source:
         choices = list(csv.DictReader(source, delimiter="\t"))
     with args.output.open("x") as output:
         for choice in choices:
             net = choice["net"]
             start = physical_wire(grid, starts[net])
             end = physical_wire(grid, f"{choice['tile']}/{choice['source']}")
-            penalties = defaultdict(int)
-            seen = set()
-            for _ in range(8):
-                route = path(grid, aliases, pips, start, end, penalties)
-                if not route or route in seen:
-                    break
-                seen.add(route)
+            if args.intermediate:
+                outgoing = physical_wire(grid, f"{choice['tile']}/{choice['destination']}")
+                tail = physical_wire(grid, ends[net])
+                incoming_routes = route_variants(grid, aliases, pips, start, end, 6)
+                outgoing_routes = route_variants(grid, aliases, pips, outgoing, tail, 6)
+                candidates = (before + after for before, after in product(incoming_routes, outgoing_routes)
+                              if not set(before).intersection(after))
+            else:
+                candidates = route_variants(grid, aliases, pips, start, end, 8)
+            count_paths = 0
+            for route in candidates:
                 output.write(f"{net}\t" + " ".join(f"{wire.tile}/{wire.wire}" for wire in route) + "\n")
-                for before, after in zip(route, route[1:]):
-                    if before.tile == after.tile:
-                        penalties[before, after] += 3
-            print(f"{net}: {len(seen)} candidate paths from the recorded LUT output")
+                count_paths += 1
+            print(f"{net}: {count_paths} candidate paths from the recorded LUT output")
 
 
 if __name__ == "__main__":
