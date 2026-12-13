@@ -1,0 +1,53 @@
+{
+  "artifacts_sha256": {
+    "control-clock-pips.txt": "098c2d62bf2065a7947e54f460436cd63acc66e2eb76c8af9156a075823e685b",
+    "control.bit": "276286bfcfb43f5831497234689cda275f8adba5e2c5de505a54e7398c3f69bd",
+    "control.dcp": "f59e4c1c69d60b19e4613e568452eba21c611883c604d318bc91ed4e2b0cc13d",
+    "edits.tsv": "590c6afb3ee1177adcc10722a5dbdc51d915f791215484101c238de9b5238362",
+    "low-clock-pips.txt": "55b1c08cddbb50b86de6753367c440bfa2b8b8aafa4af322254d278401fb9c3a",
+    "low-route-status.rpt": "396624e72c84e22e46aa8f3ae6f47d2e463d01fecf5a3dcfa234a78e7bbe9ddf",
+    "low.dcp": "7e7cbc1fd4a0121cafc6b80de12f5482939baf4c68dff921ab8da717e89ebf6e",
+    "original-clock-pips.txt": "098c2d62bf2065a7947e54f460436cd63acc66e2eb76c8af9156a075823e685b",
+    "original.bit": "8ac3055868cb196f8f3d05255955f3a9c0ef40b625f065d2252d94ab3fdc9976",
+    "predictions.json": "ac2f2f0247bddceb159bc6e960f70ecff6ff8d9c8394570895fbd25b6ddf3449",
+    "verification.log": "014740be39ffbfeca8a09461f3c1675c20ae8a34dc96171a114c182aa8ecc71a"
+  },
+  "endpoint_downhill_pips": {
+    "CLK_BUFG_REBUF_X60Y13/CLK_BUFG_REBUF_R_CK_GCLK0_BOT": [
+      [
+        "CLK_BUFG_REBUF_X60Y13/CLK_BUFG_REBUF.CLK_BUFG_REBUF_R_CK_GCLK0_BOT->>GCLK0_1_DN_TEST_RING_IN",
+        "CLK_BUFG_REBUF_X60Y13/GCLK0_1_DN_TEST_RING_IN"
+      ],
+      [
+        "CLK_BUFG_REBUF_X60Y13/CLK_BUFG_REBUF.CLK_BUFG_REBUF_R_CK_GCLK0_BOT<<->>CLK_BUFG_REBUF_R_CK_GCLK0_TOP",
+        "CLK_BUFG_REBUF_X60Y38/CLK_BUFG_REBUF_R_CK_GCLK0_BOT"
+      ]
+    ],
+    "CLK_BUFG_REBUF_X60Y142/CLK_BUFG_REBUF_R_CK_GCLK0_TOP": [
+      [
+        "CLK_BUFG_REBUF_X60Y142/CLK_BUFG_REBUF.CLK_BUFG_REBUF_R_CK_GCLK0_BOT<<->>CLK_BUFG_REBUF_R_CK_GCLK0_TOP",
+        "CLK_BUFG_REBUF_X60Y142/CLK_BUFG_REBUF_R_CK_GCLK0_TOP"
+      ]
+    ]
+  },
+  "hardware": "pending",
+  "lowest_terminal": {
+    "added_pip": "CLK_BUFG_REBUF_X60Y13/CLK_BUFG_REBUF.CLK_BUFG_REBUF_R_CK_GCLK0_BOT<<->>CLK_BUFG_REBUF_R_CK_GCLK0_TOP",
+    "control_verified": "exact-decoded-frame-data-match",
+    "end_node": "CLK_BUFG_REBUF_X60Y13/CLK_BUFG_REBUF_R_CK_GCLK0_BOT",
+    "failure": "RTSTAT-5 partial antenna",
+    "net": "CLK_BUFG_BOT_R_X60Y48_BUFGCTRL_X0Y0_O[0]",
+    "start_node": "CLK_BUFG_REBUF_X60Y38/CLK_BUFG_REBUF_R_CK_GCLK0_BOT"
+  },
+  "original_replay_sha256": "b82ebfca179e67613398373b0b6340821594c45654dcd83fea6e7285219c9f42",
+  "part": "xc7a35tcpg236-1",
+  "positions_awaiting_role_verification": [
+    "00020b9b_073_01",
+    "00400b9b_024_03"
+  ],
+  "rapidwright_endpoint_graph_sha256": "4d15609a5fdb894f01d64adf834e1fadca81470ee68ba38944c4b8768bcfc231",
+  "scope": "GCLK0 spine terminal nodes on the Basys 3 part",
+  "status": "terminal-clock-branch-rejected-by-vivado",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}
