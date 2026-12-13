@@ -42,6 +42,23 @@
     }
   },
   "conversion_clock_evidence_sha256": "35ef3f27043fb2a41605c2449db36880687c8b94913c0b0a886823caa3674c18",
+  "fixed_route_init_transfer": {
+    "baseline_bitstream_sha256": "cb57b167eceaad59ec1016cc67c8b98a386025ce052ff42bb27a81759d688967",
+    "feature_ledger_sha256": "871cbcc578bbce4b7c79783ac2fd24dc08b91d00f87e64d454d8a9890df7150e",
+    "native_definitions_sha256": {
+      "basys3-xadc-init-config-words.json": "2cdf4a5e20f1e3fa03bcd250436836dd03ac89ce90a8a4327a3edf39748d9e37",
+      "basys3-xadc-init-threshold-words.json": "b1e46502f27810de14e45bc56921a55f421547f324fadbbd5560b9af5117f30c"
+    },
+    "open_bitstream_sha256": "64f92ea2d2e9df45921b40681f25982d697fd3ad2a7e459d316bca797030b1b8",
+    "part": "xc7a35tcpg236-1",
+    "positions": 217,
+    "project_payload_sha256": "cc632a40d6e048ac2fa2b856594dae06b0459df8f150a0a734c5a36845587e98",
+    "scope": "Complete open frames with only the XADC INIT FASM assignments changed",
+    "signed_delta_sha256": "667e4778ec59abddee2248aa17721fd540818674bd565d3128915ce45236aceb",
+    "status": "full-open-xadc-init-delta-verified",
+    "verification_sha256": "3431bbc5b7c9c92edb18d42732ac68eeb865c584a5c05439046714f354bfe646",
+    "verifier_sha256": "a12bc1e4071b303a83ec6f59d48a854ffdda630968a04d918a955ad0096822a1"
+  },
   "hardware": "pending",
   "monitor_route_evidence_sha256": "f5f4e653fb4c1dd3c37278a97648b5c0131880cc4c1ee3dac26aa786542b85ce",
   "non_xadc_blinky_seed_3": {
