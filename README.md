@@ -215,6 +215,8 @@ Pass `--registers INIT_50 INIT_51 INIT_52 INIT_53 INIT_54 INIT_55 INIT_56 INIT_5
 
 Add `--first-bit 0` to both phases to test the full threshold bank. Repeat with `INIT_40` through `INIT_4F` in a separate run for the configuration bank. Both banks matched all 12 sealed comparisons, verifying 512 distinct positions in total. The configuration bank starts with `INIT_42[11]` set and includes cases that clear it. The definitions records are `basys3-xadc-init-threshold-words.json` and `basys3-xadc-init-config-words.json`.
 
+Run `vivado/verify_xadc_init_assembly.py <new-run> <definitions-device-directory> <config-heldout.bit> <threshold-heldout.bit>` with the two native held-out images. The isolated assembler reproduced the absolute register fields for all 512 positions and all 217 signed changes in the combined profile. [XADC initialization assembly](builds/basys3-xadc-init-assembly.json)
+
 Use `vivado/verify_xadc_clock_inversion.py predict <run>` and the same native attribute sweep to test `IS_DCLK_INVERTED`. The `verify` phase confirmed that inversion clears exactly one frame bit while keeping placement and routing fixed. The definitions record is `basys3-xadc-dclk-inversion.json`.
 
 For the conversion clock, drive `CONVSTCLK` from `divider[0]` in an independent probe and add `--pin CONVSTCLK` to both verifier phases. Inversion cleared one distinct frame position on the fixed route. The definitions record is `basys3-xadc-convstclk-inversion.json`.

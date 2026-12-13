@@ -1,0 +1,24 @@
+{
+  "field_definitions_sha256": {
+    "basys3-xadc-init-config-words.json": "2cdf4a5e20f1e3fa03bcd250436836dd03ac89ce90a8a4327a3edf39748d9e37",
+    "basys3-xadc-init-threshold-words.json": "b1e46502f27810de14e45bc56921a55f421547f324fadbbd5560b9af5117f30c"
+  },
+  "native_bitstreams_sha256": {
+    "config": "c2269e843405a059eb26d8fb4a38c4d2eabef84f9fe15f58935b90561899aa15",
+    "threshold": "ec9ee34597fbec8be17a3ba8b3f4a645a4c6907bf6327114bfa8a2d9c2539a0e"
+  },
+  "open_bitstreams_sha256": {
+    "base": "5228a01f7eca38e044323bd8482ee098f2c1d8c3e45b9685e3644035f33b4a47",
+    "heldout": "310fb584e93f8e300565bab98c7814d3190621f337cae724b1bf1383b5134747"
+  },
+  "part": "xc7a35tcpg236-1",
+  "positions_checked": 512,
+  "predictions_sha256": "667e4778ec59abddee2248aa17721fd540818674bd565d3128915ce45236aceb",
+  "scope": "Isolated INIT_40 through INIT_5F assembly and complete signed delta",
+  "segbits_sha256": "8fb419cc2dcfef3d34879350e244985a62b1956d713ac0b08904d0aefc1ce668",
+  "signed_delta_positions": 217,
+  "status": "xadc-init-frame-assembly-matches-native-fields",
+  "verifier_sha256": "fac66087bfdae99af8323b898a0ff777aa859a196cd8a8ba6b7427add903fe78",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}
