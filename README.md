@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `d0cf5e6d60116de1823d0ed927e11ccb2f99b040`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `ff814754f670d6c31c95b15cd1680580a9efefa7`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -133,9 +133,13 @@ The generated `int-routing-templates.tsv` lists the directed INT_L and INT_R cho
 
 All 2,304 named input-mux templates have either a fixed-route replay match or a complete signed frame comparison at one or more physical tiles. The final transfer fixtures exercised 16 O6 feedback paths, 16 paths from secondary flip-flops and three cross-slice paths. The catalog also records 96 implicit input-mux choices from Project X-Ray.
 
+Use `vivado/verify_default_imux.py prepare <run> --tiles INT_L_X24Y41 INT_R_X31Y41` for the default VCC input routes. Run `predict <run> --reference <replay.bit>`, then source `vivado/default_imux_baseline.tcl` with the associated `replay.dcp` from the run directory. Use `verify` with the same prediction arguments. The receiver LUTs cover every IMUX of the selected tile orientations. The proof includes the physical PIPs and attributes the complete frame change to LUT INIT. Use separate tiles in another clock row for a transfer.
+
 Use `vivado/logic_output_routes.py <int-routing-templates.tsv> <baseline-directory> --source-output O6` to select unchecked diagonal fabric switches driven by CLB outputs. Source `vivado/imux_local_baseline.tcl` in the baseline directory with the Basys 3 XDC followed by `outgoing`. From a fresh route directory, source `vivado/logic_output_routes.tcl` with the baseline directory as its argument. The driver keeps the routed nodes from the driver BEL to the selected switch's input and finds a suffix to the existing receiver. Run the same prediction, bitstream generation and verification phases, using `--record-mux-choices` when verifying. The O6 pilot compared 16 switches, and the `--source-output 5Q` transfer compared 24 switches, with coverage in both interconnect tile orientations.
 
 Pass `--direction` once per wire family to select targets such as `NN`, `SS`, `EE`, `WW`, `NR` and `SR`. The driver checks the selected switch's destination and the suffix against nodes occupied by other nets. The cardinal fixture verified 28 choices, and the larger diagonal O6 fixture verified 41. Separate held-out routes covered switches already present in their original routes and switches moved to independent tiles after a resource conflict.
+
+Use `--occupy-mux-output` for O6 fixtures when the baseline uses a side-mux output. A secondary flip-flop consumes that output so the tested LUT uses its direct wire. Use `--fan-bypass` to select the `FAN_ALT` and `BYP_ALT` switch families.
 
 Use `vivado/reverse_logic_output_routes.py <outgoing-baseline> <control-directory>` when Vivado already chose some of the requested switches. Source `vivado/logic_output_routes.tcl` with the generated control directory and verify the new bitstream with `--record-baseline-mux-choices`. The reverse controls leave the LUTs and receiver pins fixed and measure the bits cleared or set by choosing another first switch. The latest cardinal round covers 35 directed selections and six original-route selections.
 
@@ -158,6 +162,8 @@ Run `vivado/gfan_bounce_routes.py <routed-gfan-bank> <int-routing-templates.tsv>
 Use `vivado/verify_gfan_ground.py prepare <new-run> pilot` or `transfer` to place three ground-fed LUT1 inputs in either of two clock rows. Use `predict <run> <profile> --reference <replay.bit>` with the seed-1 timing-probe replay. From the new directory, source `vivado/gfan_ground_baseline.tcl` with the corresponding `replay.dcp`. Then run `verify` with the same arguments as `predict` to check the physical PIPs and the complete signed frame changes. Both fixtures reproduced 108 changes and covered the three remaining named ground-to-GFAN choices.
 
 Run `vivado/inventory_routing.tcl` with a routed checkpoint and selected tile names, then pass its `vivado-pips.tsv` to `openxc7/inventory-routing.py` in the OpenXC7 Python environment. The [routing sample](builds/basys3-routing-sample.json) records the six tested tile instances. Choices without a named X-Ray assignment are candidates for a routing experiment, since a separate feature or implicit connection can account for the choice.
+
+Use `vivado/verify_implicit_interconnect.py prepare <run> --tiles <tile> ...` to derive the physical queries for a set of X-Ray implicit switches. Source `vivado/inventory_implicit_interconnect.tcl` from that run directory with a routed checkpoint, then run `verify`. The evidence for three clock rows confirms all 216 switch names, comprising 128 defaults and 88 always-present assignments in Project X-Ray. A controlled frame comparison tests the encoding of each use.
 
 Use `vivado/write_essential_bits.tcl` with a routed checkpoint to export Vivado's essential-bit files. `vivado/audit_essential_bits.py <essential.bit> <device-positions.tsv.gz> <new-output-directory>` checks the EBC contents against the decoded CLB, I/O and clock frames before applying the EBD mask. The report identifies positions marked essential without a named or controlled role, including positions that are clear in the reference. Include the report directory with `--essential-audit` when updating the device ledger. [AMD essential-bit file generation](https://docs.amd.com/r/en-US/pg036_sem/Creating-the-External-Memory-Programming-File-for-SSI-Devices)
 
@@ -364,6 +370,8 @@ Copy `paths-request.tsv` from that verified timing transfer into two fresh run d
 The same constraints on seed 186 reduced missed Vivado setup failures from 25 to 4 and missed hold failures from 54 to 23 after applying the data-delay calibration. The per-design counts are recorded in `devices/xc7a35tcpg236-1/basys3-clb-slack-benchmark-seed186.json`.
 
 Run `openxc7/fit-clb-slack-residual.py fit <calibration-json> --training <seed> <timing-run> --output <new-model>` with NumPy installed. Repeat `--training` for the six recorded builds and pass `--calibration-only 111` to use only that fixture's designated training cohort. To evaluate the correction, run `predict <held-out-cases> <model> --setup-period 1850 --setup-uncertainty 35 --hold-uncertainty 575 --output <new-predictions>` before generating the Vivado timing reports. After the established setup and hold comparisons, run `verify <held-out-cases> <predictions> <setup-run> <hold-run> --output <new-comparison>` to reproduce the timing metrics. On 98 seed-188 paths, median slack error fell from 133 ps to 47 ps for setup and from 54 ps to 27 ps for hold. Missed hold failures increased from seven to eight, so the model has advisory scope. [Held-out seed 188 timing evidence](builds/basys3-clb-slack-residual-seed188.json)
+
+The `--physical-lut-pins` experiment used all six placed LUT inputs. In separate held-out comparisons for seeds 188 and 191, median setup slack error rose from 43 to 120 ps and from 51 to 115.5 ps, respectively. Use the established fit for the reference-check workflow.
 
 ## Local tools
 
