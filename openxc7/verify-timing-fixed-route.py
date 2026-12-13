@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from statistics import median
 
+from fixed_route_timing import picoseconds, reference_delays, sdf_delays
 from prjxray_corrections import PART, digest
 
 
@@ -18,8 +19,6 @@ VIVADO_PINS = {
 }
 VIVADO_CAPTURE = "CLBLL_L_X2Y2_SLICE_X0Y2_A_FDRE"
 VIVADO_LUT = "CLBLL_L_X2Y2_SLICE_X0Y2_ALUT/LUT6"
-DELAY_LINE = re.compile(r"\((IOPATH|INTERCONNECT) ([^ ()]+) ([^ ()]+) \(([^ ()]+)\) \(([^ ()]+)\)\)")
-DATA_PATH = re.compile(r"Data Path Delay:\s+([\d.]+)ns\s+\(logic ([\d.]+)ns.*?route ([\d.]+)ns")
 
 
 def metadata(path):
@@ -33,26 +32,6 @@ def timing_rows(path):
     if len(rows) != 4 or result.keys() != {(cell, check) for cell in VIVADO_PINS for check in ("setup", "hold")}:
         raise ValueError("Expected one setup and hold measurement for each launch register")
     return result
-
-
-def sdf_delays(path):
-    """Read the unconditional scalar IOPATH and INTERCONNECT lines from these STA exports."""
-    text = path.read_text()
-    if not re.search(r"\(TIMESCALE\s+1\s*ps\s*\)", text):
-        raise ValueError(f"Expected a picosecond SDF export in {path}")
-    delays = {}
-    instance = ""
-    for line in text.splitlines():
-        line = line.strip()
-        if (match := re.fullmatch(r"\(INSTANCE\s*([^ ()]*)\)", line)):
-            instance = match[1]
-        elif (match := DELAY_LINE.fullmatch(line)):
-            kind, start, end, rise, fall = match.groups()
-            key = (instance if kind == "IOPATH" else "", start, end)
-            if key in delays:
-                raise ValueError(f"Duplicate delay arc {key} in {path}")
-            delays[key] = [[float(value) for value in edge.split(":")] for edge in (rise, fall)]
-    return delays
 
 
 def open_data_path(delays, cells, launch, native_lut_pin):
@@ -109,23 +88,6 @@ def checked_data_switches(replay, run):
     if any(not switches or len(set(switches)) != len(switches) for switches in connections.values()):
         raise ValueError("Missing or repeated data switches in the timing evidence")
     return {name: sorted(switches) for name, switches in connections.items()}
-
-
-def picoseconds(value):
-    return round(float(value) * 1000)
-
-
-def reference_delays(content, lut_pin, check):
-    (total, logic, route), = DATA_PATH.findall(content)
-    arcs = {"launch_clock_to_q": "Prop_fdre_C_Q", "lut_input_to_output": f"Prop_lut6_{lut_pin}_O",
-            "capture_constraint": f"{check.capitalize()}_fdre_C_D"}
-    result = {name: picoseconds(value) for name, value in zip(("data", "logic", "routing"), (total, logic, route))}
-    for name, arc in arcs.items():
-        value, = re.findall(rf"\({arc}\)\s+(-?[\d.]+)\s", content)
-        result[name] = picoseconds(value)
-    skew, = re.findall(r"Clock Path Skew:\s+(-?[\d.]+)ns", content)
-    result["clock_path_skew"] = picoseconds(skew)
-    return result
 
 
 def data_error_summary(paths, check):

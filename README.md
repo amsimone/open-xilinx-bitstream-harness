@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `e79069fc8b5c6b866ad2d59c1eaebacb99c8578e`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `9bc0770eb5e28db41bd5866042142f12d34aab63`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -254,6 +254,8 @@ Run `python3 vivado/verify_lut_init_matrix.py <sweep-run-directory> <accepted-ma
 Run `./vivado/run-timing-probe.sh` for the Basys 3 register-to-LUT-to-register fixture at 100 MHz. The run includes the routed checkpoint, detailed setup and hold reports, per-path delay and slack in `paths.tsv`, and slow/fast SDF exports for comparison against the same routing in an open timing model.
 
 Run `./vivado/run-timing-fixed-route.sh <seed-1-timing-build> <verified-vivado-replay>` to compare the two register-to-LUT-to-register paths on the same routed design. The script reproduces the open placement, routing, and FASM before using the nextpnr SDF. It checks the physical data switches against the replay ledger and stores Vivado's slow setup and fast hold data delays and slack. The record measures data-only error by corner. Slack false-pass counts require comparable setup and hold timing reports and a fixture that violates a reference constraint. [Fixed-route timing baseline](builds/basys3-timing-fixed-route.json)
+
+Run `openxc7/calibrate-clb-timing.py prepare <new-run> <seed-111-build> <verified-replay>` in the OpenXC7 Python environment to select the right-side CLB timing paths. Source `vivado/timing_right_clb_bank.tcl` in the run directory with `replay.dcp` from the verified replay and send the Vivado console output to `native.log`. Rerun nextpnr with the original synthesized design, XDC and seed 111, using `--write repeated-routed.json --fasm repeated.fasm --report repeated-timing.json --sdf open.sdf`. Run the Python command's `predict` phase with the same directories to fit the calibration columns and save predictions, then run `verify` to score the other columns. The fitted values cover propagation delay for the tested `CLBLL_R` paths at the slow and fast corners. The companion definitions repository stores `devices/xc7a35tcpg236-1/basys3-clb-timing-calibration.json`.
 
 ## Local tools
 
