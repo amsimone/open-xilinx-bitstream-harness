@@ -10,6 +10,7 @@ import re
 import subprocess
 
 from prjxray.db import Database
+from prjxray.grid_types import BlockType
 
 from compare_fasm_replay import coordinate, position, route_counts
 from lut_bank import PART, digest
@@ -104,6 +105,19 @@ def routing_assignment(grid, pip):
     mapper = grid.get_tile_segbits_at_tilename(tile)
     return key, {(f"{bit.word_column:08x}", bit.word_bit // 32, bit.word_bit % 32): bit.isset
                  for _, bit in mapper.feature_to_bits(info.bits, name)}
+
+
+def implicit_choices(database, before, after):
+    choices = set()
+    for pip in before ^ after:
+        if not pip.startswith(("INT_L_", "INT_R_")):
+            continue
+        tile, kind, source, destination = PIP.fullmatch(pip).groups()
+        feature = f"{kind}.{destination}.{source}"
+        mapper = database.get_tile_segbits(kind)
+        if feature in mapper.ppips and feature not in mapper.segbits.get(BlockType.CLB_IO_CLK, {}):
+            choices.add((tile, feature))
+    return choices
 
 
 def changed_fields(grid, baseline, old_pips, new_pips):
@@ -230,10 +244,13 @@ def main():
                         help="include the selected interconnect switches in the verification report")
     parser.add_argument("--record-baseline-mux-choices", action="store_true",
                         help="also record baseline mux choices whose own fields changed")
+    parser.add_argument("--record-implicit-mux-choices", action="store_true",
+                        help="include changed implicit switches from the verified native route snapshots")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
-    grid = Database(str(part.parent.parent), PART).grid()
+    database = Database(str(part.parent.parent), PART)
+    grid = database.grid()
     baseline = read_stream(args.openxc7, part, args.source / "baseline.bit")
     plan = predictions(grid, baseline, args.source, args.run)
     plan["part_yaml_sha256"] = digest(part)
@@ -308,6 +325,19 @@ def main():
                 tile, kind, source, destination = PIP.fullmatch(choice).groups()
                 feature = f"{kind}.{destination}.{source}"
                 case.setdefault(group, []).append({"tile": tile, "feature": feature})
+    if args.record_implicit_mux_choices:
+        directed = "routing_normalization" in report
+        baseline_pips = args.run / "baseline-pips.txt"
+        before, baseline_normalization = snapshot(baseline_pips, directed)
+        native = {"baseline": {"pips_sha256": digest(baseline_pips), **baseline_normalization}}
+        implicit = set()
+        for name in plan["cases"]:
+            case_pips = args.run / f"{name}-pips.txt"
+            after, case_normalization = snapshot(case_pips, directed)
+            implicit.update(implicit_choices(database, before, after))
+            native[name] = {"pips_sha256": digest(case_pips), **case_normalization}
+        report["implicit_mux_choices"] = [{"tile": tile, "feature": feature} for tile, feature in sorted(implicit)]
+        report["native_pips_sha256"] = native
     (args.run / "imux-verification.json").write_text(json_text(report))
     print(f"Verified {len(plan['cases'])} grouped route variants at {len(mask)} positions, "
           f"including {len(muxes)} positions for the selected switches")

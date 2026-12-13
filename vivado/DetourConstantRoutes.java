@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -33,12 +34,13 @@ class DetourConstantRoutes {
                 || !route.getLast().getEndNode().equals(original.getEndNode())) {
             throw new IllegalArgumentException("Detour does not preserve endpoint nodes: " + route);
         }
+        var seen = new HashSet<>(List.of(original.getStartNode(), original.getEndNode()));
         for (int index = 0; index < route.size() - 1; index++) {
             Node intermediate = route.get(index).getEndNode();
             if (!intermediate.equals(route.get(index + 1).getStartNode())) {
                 throw new IllegalArgumentException("Disconnected detour: " + route);
             }
-            if (owners.containsKey(intermediate)) return false;
+            if (owners.containsKey(intermediate) || !seen.add(intermediate)) return false;
         }
         return true;
     }
@@ -61,20 +63,31 @@ class DetourConstantRoutes {
         }
         design.writeCheckpoint(directory.resolve("control.dcp"));
         var plan = Files.readAllLines(Path.of(args[1]));
-        if (!plan.removeFirst().equals("tile\tdetour_wires\tcandidate_sinks")) {
+        String header = plan.removeFirst();
+        boolean explicit = header.equals("tile\tdetour_pips\tterminal_source\tcandidate_sinks");
+        if (!explicit && !header.equals("tile\tdetour_wires\tcandidate_sinks")) {
             throw new IllegalArgumentException("Invalid route plan header");
         }
         var report = new ArrayList<String>();
         report.add("tile\tdetour_wires\toriginal\treplacement");
         for (String line : plan) {
             var fields = line.split("\t");
+            if (fields.length != (explicit ? 4 : 3)) throw new IllegalArgumentException("Invalid route plan row: " + line);
             String tile = fields[0];
-            var wires = fields[1].split(",");
-            for (String input : fields[2].split(",")) {
+            for (String input : fields[fields.length - 1].split(",")) {
                 var original = pip(device, tile, "VCC_WIRE", input);
                 var owner = owners.get(original);
                 if (owner == null || !owner.isVCCNet() || nodes.get(original.getEndNode()) != owner) continue;
-                var changed = detour(device, tile, input, wires);
+                List<PIP> changed;
+                if (explicit) {
+                    changed = new ArrayList<>();
+                    for (String key : fields[1].split(" ")) {
+                        changed.add(Objects.requireNonNull(device.getPIP(key), key));
+                    }
+                    changed.add(pip(device, tile, fields[2], input));
+                } else {
+                    changed = detour(device, tile, input, fields[1].split(","));
+                }
                 if (!available(changed, original, nodes)) continue;
                 var pips = new ArrayList<>(owner.getPIPs());
                 boolean fixed = pips.remove(pips.indexOf(original)).isPIPFixed();
