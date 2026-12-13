@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `009766ddc190b7877f3b2c0c43c0c411c34d998b`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `6bed9b81b55a2529528262fe284e931414a1efd5`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -138,6 +138,8 @@ The two swaps verified 36 named GCLK-to-GFAN choices. The leaf checks verified t
 Add `--clock-pins` to the bank generator to use fixed flip-flop clock pins instead of LUT inputs. Pass `clock` after the baseline directory or XDC when sourcing the three clock drivers. The swap and B6/B7 leaf checks completed the 48 named GCLK-to-CLK choices in the two INT orientations.
 
 Run `vivado/gfan_bounce_routes.py <routed-gfan-bank> <int-routing-templates.tsv> <new-run>` to select unchecked GFAN continuations through FAN_ALT and BYP_ALT. Source `vivado/logic_output_routes.tcl` from a fresh route directory with the prepared run as its argument. Predict and verify the complete frame changes with `vivado/verify_imux_bank.py`. The two banks verified 13 named continuation switches while preserving the LUT pins and clock sources.
+
+Use `vivado/verify_gfan_ground.py prepare <new-run> pilot` or `transfer` to place three ground-fed LUT1 inputs in either of two clock rows. Use `predict <run> <profile> --reference <replay.bit>` with the seed-1 timing-probe replay. From the new directory, source `vivado/gfan_ground_baseline.tcl` with the corresponding `replay.dcp`. Then run `verify` with the same arguments as `predict` to check the physical PIPs and the complete signed frame changes. Both fixtures reproduced 108 changes and covered the three remaining named ground-to-GFAN choices.
 
 Run `vivado/inventory_routing.tcl` with a routed checkpoint and selected tile names, then pass its `vivado-pips.tsv` to `openxc7/inventory-routing.py` in the OpenXC7 Python environment. The [routing sample](builds/basys3-routing-sample.json) records the six tested tile instances. Choices without a named X-Ray assignment are candidates for a routing experiment, since a separate feature or implicit connection can account for the choice.
 
