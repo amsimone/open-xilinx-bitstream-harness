@@ -1,0 +1,168 @@
+{
+  "checkpoint_sha256": "da153a554fc4a75fb3b1e1f9e382c77350db9f07117c5bf6c3b7c2f9f33e81c9",
+  "data_error_by_check": {
+    "hold": {
+      "max_absolute_error_ps": 530.0,
+      "median_absolute_error_ps": 298.5,
+      "p95_absolute_error_ps_nearest_rank": 530.0,
+      "paths": 2
+    },
+    "setup": {
+      "max_absolute_error_ps": 854.0,
+      "median_absolute_error_ps": 739.5,
+      "p95_absolute_error_ps_nearest_rank": 854.0,
+      "paths": 2
+    }
+  },
+  "data_switches": {
+    "launch0_to_lut": [
+      "CLBLL_L_X2Y14.CLBLL_LOGIC_OUTS22.CLBLL_LL_CMUX",
+      "CLBLL_L_X2Y2.CLBLL_LL_A1.CLBLL_IMUX7",
+      "INT_L_X2Y14.SS6BEG0.LOGIC_OUTS_L22",
+      "INT_L_X2Y2.IMUX_L7.SR1END3",
+      "INT_L_X2Y2.SS6BEG0.SS6END0",
+      "INT_L_X2Y3.SR1BEG3.NN6END3",
+      "INT_L_X2Y8.SS6BEG0.SS6END0"
+    ],
+    "launch1_to_lut": [
+      "CLBLL_L_X2Y2.CLBLL_LL_A4.CLBLL_IMUX11",
+      "CLBLL_L_X2Y2.CLBLL_LOGIC_OUTS1.CLBLL_L_BQ",
+      "INT_L_X2Y2.IMUX_L11.LOGIC_OUTS_L1"
+    ],
+    "lut_to_capture": [
+      "CLBLL_L_X2Y2.SLICEL_X0.AFFMUX.O6"
+    ]
+  },
+  "false_passes_against_vivado": null,
+  "false_passes_missing_evidence": "Comparable nextpnr setup and hold slack and a violating reference path",
+  "hardware": "pending",
+  "nextpnr": "\"nextpnr-xilinx\" -- Next Generation Place and Route (Version bc9b234)",
+  "nextpnr_has_distinct_data_corners_for_fixture": false,
+  "open_routed_sha256": "b3706e44633ca5aca01a72e67c6e8f7ac0569af1168617c767d4d1b42af2a8ac",
+  "part": "xc7a35tcpg236-1",
+  "paths": [
+    {
+      "check": "hold",
+      "launch": "launch0",
+      "nextpnr_data_error_ps": 530.0,
+      "nextpnr_ps": {
+        "arcs": {
+          "launch_clock_to_q": 100.0,
+          "launch_to_lut_net": 1056.0,
+          "lut_input_to_output": 124.0,
+          "lut_to_capture_net": 25.0
+        },
+        "data": 1305.0
+      },
+      "vivado_corner": "fast",
+      "vivado_ps": {
+        "capture_constraint": 91,
+        "clock_path_skew": 21,
+        "data": 775,
+        "launch_clock_to_q": 128,
+        "logic": 226,
+        "lut_input_to_output": 98,
+        "routing": 549,
+        "slack": 663
+      }
+    },
+    {
+      "check": "setup",
+      "launch": "launch0",
+      "nextpnr_data_error_ps": -854.0,
+      "nextpnr_ps": {
+        "arcs": {
+          "launch_clock_to_q": 100.0,
+          "launch_to_lut_net": 1056.0,
+          "lut_input_to_output": 124.0,
+          "lut_to_capture_net": 25.0
+        },
+        "data": 1305.0
+      },
+      "vivado_corner": "slow",
+      "vivado_ps": {
+        "capture_constraint": 29,
+        "clock_path_skew": -19,
+        "data": 2159,
+        "launch_clock_to_q": 419,
+        "logic": 716,
+        "lut_input_to_output": 297,
+        "routing": 1443,
+        "slack": 7816
+      }
+    },
+    {
+      "check": "hold",
+      "launch": "launch1",
+      "nextpnr_data_error_ps": 67.0,
+      "nextpnr_ps": {
+        "arcs": {
+          "launch_clock_to_q": 100.0,
+          "launch_to_lut_net": 150.0,
+          "lut_input_to_output": 124.0,
+          "lut_to_capture_net": 25.0
+        },
+        "data": 399.0
+      },
+      "vivado_corner": "fast",
+      "vivado_ps": {
+        "capture_constraint": 91,
+        "clock_path_skew": 13,
+        "data": 332,
+        "launch_clock_to_q": 141,
+        "logic": 186,
+        "lut_input_to_output": 45,
+        "routing": 146,
+        "slack": 228
+      }
+    },
+    {
+      "check": "setup",
+      "launch": "launch1",
+      "nextpnr_data_error_ps": -625.0,
+      "nextpnr_ps": {
+        "arcs": {
+          "launch_clock_to_q": 100.0,
+          "launch_to_lut_net": 150.0,
+          "lut_input_to_output": 124.0,
+          "lut_to_capture_net": 25.0
+        },
+        "data": 399.0
+      },
+      "vivado_corner": "slow",
+      "vivado_ps": {
+        "capture_constraint": 29,
+        "clock_path_skew": -22,
+        "data": 1024,
+        "launch_clock_to_q": 456,
+        "logic": 580,
+        "lut_input_to_output": 124,
+        "routing": 444,
+        "slack": 8947
+      }
+    }
+  ],
+  "replay_routes": {
+    "fully routed nets": 10,
+    "nets with fixed routing": 10,
+    "nets with routing errors": 0,
+    "routable nets": 10
+  },
+  "replay_verification_sha256": "db87d129cd7c3e7560496f9c205ea99c1e52e639194b28a1a647a998623dd367",
+  "scope": "Data path delay on a single fixed-route replay, with reference setup and hold checks",
+  "status": "fixed-route-timing-baseline",
+  "timing_artifacts_sha256": {
+    "fast.sdf": "3c46c979100b6f03342cabbfa89b22515053b46542bd9524172c0b8e6035486a",
+    "launch0-hold.rpt": "ad01ad941cacd2b5e216ac9a82bcc7ea79777f8b50be23b932572885c0ee012d",
+    "launch0-setup.rpt": "6e2d16adb7c21058923de0efe1e17d3f7d0ce1ba145c799ea01cd8c36a0803b4",
+    "launch1-hold.rpt": "614c81066815e54d5378e5580c1f35627c7cde4a75541f370a6ba269ae378d2c",
+    "launch1-setup.rpt": "c8b1d1117865692b59fccf400b8ff0081436f366fa1f0194c65bce6164bb3cb5",
+    "open.sdf": "e63a543c44e2128ddacc50c8c31154fbe04fd3eddc1b5fc59f6123726661de82",
+    "paths.tsv": "305f90a8f048c2a6e7c4faeab750f0b37284a356d53bde270a5c92bdfc4b497c",
+    "route-pips.tsv": "7cf2561d03281d643d8510a1d9864ccb2f4fd26b51940dd48a6cb154250d6bb7",
+    "slow.sdf": "8eeaa37919a592ec29e7e9bcfce89a2b54acfe56be31b56f50e875b4e05b1f6a"
+  },
+  "vivado_build": 6713330,
+  "vivado_driver_sha256": "df5fb87c354d3b98b0387d1c83b3facf1184dfae66ad34f9a01ee63e0ad99f52",
+  "vivado_version": "2026.2"
+}

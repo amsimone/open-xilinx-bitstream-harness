@@ -251,6 +251,8 @@ Run `python3 vivado/verify_lut_init_matrix.py <sweep-run-directory> <accepted-ma
 
 Run `./vivado/run-timing-probe.sh` for the Basys 3 register-to-LUT-to-register fixture at 100 MHz. The run includes the routed checkpoint, detailed setup and hold reports, per-path delay and slack in `paths.tsv`, and slow/fast SDF exports for comparison against the same routing in an open timing model.
 
+Run `./vivado/run-timing-fixed-route.sh <seed-1-timing-build> <verified-vivado-replay>` to compare the two register-to-LUT-to-register paths on the same routed design. The script reproduces the open placement, routing, and FASM before using the nextpnr SDF. It checks the physical data switches against the replay ledger and stores Vivado's slow setup and fast hold data delays and slack. The record measures data-only error by corner. Slack false-pass counts require comparable setup and hold timing reports and a fixture that violates a reference constraint. [Fixed-route timing baseline](builds/basys3-timing-fixed-route.json)
+
 ## Local tools
 
 | Tool | Use |
