@@ -1,0 +1,176 @@
+{
+  "build_feature_counts": {
+    "assignment_conflicts": 0,
+    "bit_mapping": 28173,
+    "by_tile_type": {
+      "BRKH_INT": {
+        "no_direct_bits": 1
+      },
+      "CLBLL_R": {
+        "bit_mapping": 18349,
+        "no_direct_bits": 3896
+      },
+      "CLBLM_L": {
+        "bit_mapping": 66,
+        "no_direct_bits": 12
+      },
+      "CLK_BUFG_BOT_R": {
+        "bit_mapping": 36,
+        "no_direct_bits": 6
+      },
+      "CLK_BUFG_REBUF": {
+        "bit_mapping": 16
+      },
+      "CLK_HROW_BOT_R": {
+        "bit_mapping": 9,
+        "no_direct_bits": 6
+      },
+      "CLK_HROW_TOP_R": {
+        "bit_mapping": 14,
+        "no_direct_bits": 12
+      },
+      "HCLK_CMT": {
+        "bit_mapping": 3
+      },
+      "HCLK_CMT_L": {
+        "bit_mapping": 5
+      },
+      "HCLK_R": {
+        "bit_mapping": 36
+      },
+      "INT_L": {
+        "bit_mapping": 421
+      },
+      "INT_R": {
+        "bit_mapping": 9170,
+        "no_direct_bits": 879
+      },
+      "IO_INT_INTERFACE_L": {
+        "no_direct_bits": 2
+      },
+      "LIOB33": {
+        "bit_mapping": 18
+      },
+      "LIOI3": {
+        "bit_mapping": 13,
+        "no_direct_bits": 8
+      },
+      "LIOI3_TBYTESRC": {
+        "bit_mapping": 9,
+        "no_direct_bits": 6
+      },
+      "RIOB33": {
+        "bit_mapping": 3
+      },
+      "RIOI3": {
+        "bit_mapping": 5,
+        "no_direct_bits": 3
+      }
+    },
+    "missing_mapping": 0,
+    "nextpnr_enabled_feature_instances": 33004,
+    "no_direct_bits": 4831,
+    "part_required_feature_instances": 0,
+    "unique_feature_instances": 33004
+  },
+  "build_sources_sha256": {
+    "build.tsv": "541771af61429404701ad9a33f766b34358d234af6da0a3e2482dd1bbcb1224a",
+    "design.bit": "0b7511bb1cc43bacc0d9171dddc7dbec2f98eb0a1dd5b4ca61227060a47a7425",
+    "design.fasm": "3325468addb19d9b4266096ce4d2a5c2a8ceedd0ddd533a8fd81ab8086a7add5",
+    "design.frames": "bb2771c0610f875ab708bf7757b006695a89bba8d15f26e492df225bb868aa24",
+    "routed.json": "ac64c2d7c039e460e58b77221322cd9778f386abe5e9e9bb59b5a643848960ee",
+    "synthesized.json": "81c076e694cbf4687f4531776a10157c558eae165145e5df093ba9a3d2796384",
+    "timing.json": "7f705813487fb469ebabf61da9014a5ccc58900bfcb90757d7a1cd9c96c547b9"
+  },
+  "frame_audit": {
+    "assembled_frame_count": 4974,
+    "assigned_bits_in_missing_frames": 0,
+    "expected_set_bits_missing": 0,
+    "observed_set_bits": 42318,
+    "scope": "Frame data before bitstream headers and integrity fields",
+    "set_bits_without_direct_attribution": 0
+  },
+  "generator": {
+    "nextpnr_seed": 103,
+    "per_group": 40,
+    "placed_lut_and_flip_flop_pairs": 480,
+    "placement_scope": "CLBLL_R",
+    "placements_sha256": "402a9f941df6f11d6a7dc13355545c6bc0ed294f0f179e082ce88306757ed4e7",
+    "script_sha256": "3d19728fd4155294bcb925dac6148bb90012697371cc1e349bb0ac81aa95d8a4",
+    "source_sha256": "e47ca6ce89f4a48ed0982e5f0245cabc7938987d71a9798a99fa2dd8e53a44cc",
+    "variant": 4
+  },
+  "hardware": "pending",
+  "initial_ranking_candidates": 33194,
+  "initial_ranking_sha256": "47602d557c2f35318bff15dc2b21a229594c3b7ed33504026813bab0c3bcfbfe",
+  "part": "xc7a35tcpg236-1",
+  "project_encoder_payload_sha256": "707a5c2bb57eb24cd3f9bf10ca582021264c215ebcb2ff2d7af48aebfa0833dd",
+  "status": "fixed-route-replay-with-clock-controls",
+  "verified_device_positions_added": 28092,
+  "vivado_replay": {
+    "assigned_positions": 51052,
+    "build_feature_ledger_sha256": "05fa46cfcd71ac7f9e0ba9cc743eb00a8c09945f49e04e5a3af2a658d6ff6cbd",
+    "build_seed": 103,
+    "build_top": "right_clb_probe",
+    "fasm2bels_local_patch_sha256": "bcb841e8c74dbc2e73816aa7acdf370ed76c650de4ba143726cad9286e1de3dd",
+    "feature_instances_by_evidence": {
+      "documented_no_direct_bits_always": 4819,
+      "documented_no_direct_bits_default": 12,
+      "fixed_route_vivado_replay_matched": 28171,
+      "open_policy_sets_clock_spine_terminal": 2
+    },
+    "frame_decoder_part_yaml_sha256": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+    "hardware": "pending",
+    "open_bitstream_sha256": "0b7511bb1cc43bacc0d9171dddc7dbec2f98eb0a1dd5b4ca61227060a47a7425",
+    "open_only_clock_spine_terminal_positions": [
+      "00020b9b_073_01",
+      "00400b9b_024_03"
+    ],
+    "open_only_positions_seen_with_expanded_clock_load": [],
+    "open_only_positions_seen_with_pll_load": [],
+    "open_set_positions": 42318,
+    "pudc_control_fasm_sha256": "d1a44eb97b0307468fe26debe61896dc30ff545d5369ab67e1af296aa672fff7",
+    "pudc_control_only_positions": [],
+    "reference_set_positions": 42325,
+    "replay_constraints_sha256": "f58141230915fc84cc24dafa5a4d398381b5ba39c59ddc4c0b6921b8b6436a6c",
+    "replay_feature_evidence_sha256": "eb666208ac49383d20c55753b3568d871051545ae9e883f4267fb57fab3b4d76",
+    "replay_netlist_sha256": "685c71bd0d3542cb4ce484f1a9afe43cabd7a9005bac20e5f3a6b7b91d197976",
+    "replay_only_positions_explained_by_pudc_b_pullup": [
+      "00400026_089_22",
+      "00400026_089_30",
+      "00400026_090_22",
+      "00400027_089_21",
+      "00400027_089_23",
+      "00400027_089_29",
+      "00400027_090_17",
+      "00400027_090_23",
+      "00400027_090_29"
+    ],
+    "scope": "Routed Basys 3 build, FASM replay and controlled default/clock comparisons",
+    "unresolved_open_only_positions": [],
+    "unresolved_replay_only_positions": [],
+    "vivado_clock_spine_sha256": "e49cd0db4c1e8adb8516ad5ddc222edd5be5bd9ab8bfa2037221e22ebca4dfcc",
+    "vivado_cmt_clock_bitstream_sha256": "513eb97900ca2a4132112d7adb72cea410f4c339950b89a62c8fd054eaba8be7",
+    "vivado_cmt_clock_driver_sha256": "02b6bc9556ff8c0e8e246e78495af4eac383cdaa0f6e7621fd0d97bfd8e9e8b5",
+    "vivado_cmt_clock_pips_sha256": "4f1f999676897b433293132e8ed2ca31d5a45859e0644e8e90b8a0a1fcfe2a7f",
+    "vivado_cmt_clock_transfers": [
+      {
+        "bitstream_sha256": "8c0e0423ae58f8d692584292ca0d2ca80eda82d3f2085926896ad207f30e62d7",
+        "clock_spine_sha256": "e49cd0db4c1e8adb8516ad5ddc222edd5be5bd9ab8bfa2037221e22ebca4dfcc",
+        "driver_sha256": "2adfdc2165c9172aed026598a0f373a918b85ff92cdde12d0d9598908a138ec5",
+        "pips_sha256": "4ab0decddec4d8f7ecbfd857eac2b2964f3c77f251bdff27bddbe593a50c4556",
+        "position": "0000151b_050_25"
+      }
+    ],
+    "vivado_expanded_clock_bitstream_sha256": "7540533bed8134a0ccf89955215b8028699bd8e4b40f7a6b21851eceaa49c8da",
+    "vivado_expanded_clock_driver_sha256": "11048c1f43ee29974771c38ba1d16cb937b8450b4d07ed6da0752bdd8486eca4",
+    "vivado_replay_bitstream_sha256": "4c2099d3d641d10faeca700dfd2149fa4456bf730c1af69aee81866c657135d9",
+    "vivado_replay_routes": {
+      "fully routed nets": 497,
+      "nets with fixed routing": 497,
+      "nets with routing errors": 0,
+      "routable nets": 497
+    },
+    "vivado_route_status_sha256": "9bfa6a22cb5e1f084781b0aec289e8e1913afaea5829fb6c736b9dcce14a5538"
+  }
+}
