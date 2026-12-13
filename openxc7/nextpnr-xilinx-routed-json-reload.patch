@@ -1,0 +1,53 @@
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -298,13 +298,37 @@
+         auto sp3 = split_identifier_name(sp2.second);
+         IdString belname = id(sp3.first), pinname = id(sp3.second);
+         for (int i = 0; i < tile_info.num_pips; i++) {
+-            if (tile_info.pip_data[i].site == site && tile_info.pip_data[i].bel == belname.index &&
+-                tile_info.pip_data[i].extra_data == pinname.index) {
+-                ret.tile = tile;
+-                ret.index = i;
++            const auto &data = tile_info.pip_data[i];
++            if (data.site != site || data.bel != belname.index)
++                continue;
++            const PipId candidate{tile, i};
++            if (getPipName(candidate) == name) {
++                ret = candidate;
+                 break;
+             }
++            if (data.extra_data == pinname.index && ret == PipId())
++                ret = candidate;
+         }
++    } else if (auto arrow = s.find("->"); arrow != std::string::npos) {
++        const auto src = getWireByName(id(s.substr(0, arrow)));
++        const auto dst = getWireByName(id(s.substr(arrow + 2)));
++        if (src == WireId() || dst == WireId())
++            log_error("Unknown wire in saved PIP '%s'.\n", s.c_str());
++        const auto canonical_src = canonicalWireId(chip_info, src.tile, src.index);
++        const auto canonical_dst = canonicalWireId(chip_info, dst.tile, dst.index);
++        auto collect = [&](PipId candidate) {
++            if (ret != PipId() && ret != candidate)
++                log_error("Ambiguous saved PIP '%s'.\n", s.c_str());
++            ret = candidate;
++        };
++        for (auto candidate : getPipsDownhill(canonical_src))
++            if (getPipDstWire(candidate) == canonical_dst)
++                collect(candidate);
++        for (auto candidate : getPipsUphill(canonical_dst))
++            if (getPipSrcWire(candidate) == canonical_src)
++                collect(candidate);
++        if (ret == PipId())
++            log_error("Unknown saved PIP '%s'.\n", s.c_str());
+     } else {
+         auto sp = split_identifier_name(s);
+         int tile = tile_by_name.at(sp.first);
+@@ -323,6 +347,8 @@
+         }
+     }
+
++    if (ret == PipId())
++        log_error("Unknown internal or indexed PIP '%s'.\n", s.c_str());
+     pip_by_name_cache[name] = ret;
+
+     return ret;
