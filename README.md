@@ -139,6 +139,8 @@ For single-site networking widths, run `vivado/verify_io_iserdes_width.py prepar
 
 Use `vivado/verify_io_iserdes_width.py prepare-open <DDR-or-SDR> <new-run> --width <width>` for the OpenXC7 delayed-input fixture. Build its `probe.v` and `pins.xdc` with top `iserdes_probe` and nextpnr seed 1. Generate its ledger and Rust payload, then run `verify-open <DDR-or-SDR> <verified-width-run> --width <width> --build <open-build>` to check each of the 30 named width fields. [Serializer assembly record](builds/basys3-io-iserdes-width-assembly.json)
 
+Pass `--direct-input` to both commands to select the IOB-to-ISERDESE2 D connection. The generated HDL leaves the unused ports disconnected. The verifier checks the effective input connections, the 30 width fields, and four input mux and inversion settings. All three DDR widths and seven SDR widths in the single-site fixture passed. Use `--field-report <output.json>` to record the matched positions for device coverage. [Direct-input serializer assembly](builds/basys3-io-iserdes-direct-width-assembly.json)
+
 To screen differential outputs, build `vivado/io_differential_output_probe.v` with `vivado/hardblock_probe.tcl`, `vivado/io_differential_output_pins.xdc`, and top `differential_output_probe`. From that directory, source `vivado/io_differential_output_mode.tcl` in a fresh Vivado session for each standard. Use `MINI_LVDS_25` and `TMDS_33` to reproduce the two fixed-placement, fixed-route comparisons against the LVDS_25 reference.
 
 ### RAM and DSP probes
