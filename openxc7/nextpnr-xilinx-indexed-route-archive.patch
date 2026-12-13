@@ -1,0 +1,91 @@
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -290,7 +290,17 @@
+     setup_byname();
+
+     const std::string &s = name.str(this);
+-    if (s.substr(0, 8) == "SITEPIP/") {
++    if (s.substr(0, 11) == "ARCHIVEPIP/") {
++        const auto entry = split_identifier_name(s.substr(11));
++        const auto tile = tile_by_name.find(entry.first);
++        if (tile == tile_by_name.end())
++            log_error("Unknown tile in archived PIP '%s'.\n", s.c_str());
++        const auto index = std::stoi(entry.second);
++        auto &tile_info = chip_info->tile_types[chip_info->tile_insts[tile->second].type];
++        if (index < 0 || index >= tile_info.num_pips)
++            log_error("Invalid archived PIP index '%s'.\n", s.c_str());
++        ret = PipId{tile->second, index};
++    } else if (s.substr(0, 8) == "SITEPIP/") {
+         auto sp2 = split_identifier_name(s.substr(8));
+         int tile, site;
+         std::tie(tile, site) = site_by_name.at(sp2.first);
+--- a/common/nextpnr.cc
++++ b/common/nextpnr.cc
+@@ -583,6 +583,9 @@
+     for (auto &net : getCtx()->nets) {
+         auto ni = net.second.get();
+         std::string routing;
++#ifdef ARCH_XILINX
++        std::string archive_pips;
++#endif
+         bool first = true;
+         for (auto &item : ni->wires) {
+             if (!first)
+@@ -592,9 +595,20 @@
+             if (item.second.pip != PipId())
+                 routing += getCtx()->getPipName(item.second.pip).c_str(this);
+             routing += ";" + std::to_string(item.second.strength);
++#ifdef ARCH_XILINX
++            if (!first)
++                archive_pips += ";";
++            const auto pip = item.second.pip;
++            if (pip != PipId())
++                archive_pips += std::string(getCtx()->chip_info->tile_insts[pip.tile].name.get()) +
++                                "/" + std::to_string(pip.index);
++#endif
+             first = false;
+         }
+         ni->attrs[id("ROUTING")] = routing;
++#ifdef ARCH_XILINX
++        ni->attrs[id("ROUTING_PIP_IDS")] = archive_pips;
++#endif
+     }
+ }
+
+@@ -662,14 +676,34 @@
+             std::vector<std::string> strs;
+             auto routing = val->second.as_string();
+             boost::split(strs, routing, boost::is_any_of(";"));
++#ifdef ARCH_XILINX
++            std::vector<std::string> archive_pips;
++            const auto archive = ni->attrs.find(id("ROUTING_PIP_IDS"));
++            if (archive != ni->attrs.end() && !routing.empty()) {
++                boost::split(archive_pips, archive->second.as_string(), boost::is_any_of(";"));
++                if (archive_pips.size() * 3 != strs.size())
++                    log_error("Archived PIP count differs from wire count on net '%s'.\n", ni->name.c_str(this));
++            }
++#endif
+             for (size_t i = 0; i < strs.size() / 3; i++) {
+                 std::string wire = strs[i * 3];
+                 std::string pip = strs[i * 3 + 1];
+                 PlaceStrength strength = (PlaceStrength)std::stoi(strs[i * 3 + 2]);
+                 if (pip.empty())
+                     getCtx()->bindWire(getCtx()->getWireByName(id(wire)), ni, strength);
+-                else
+-                    getCtx()->bindPip(getCtx()->getPipByName(id(pip)), ni, strength);
++                else {
++                    PipId selected;
++#ifdef ARCH_XILINX
++                    if (!archive_pips.empty()) {
++                        selected = getCtx()->getPipByName(id("ARCHIVEPIP/" + archive_pips.at(i)));
++                        if (getCtx()->getPipName(selected) != id(pip))
++                            log_error("Archived PIP does not match '%s' on net '%s'.\n", pip.c_str(),
++                                      ni->name.c_str(this));
++                    } else
++#endif
++                        selected = getCtx()->getPipByName(id(pip));
++                    getCtx()->bindPip(selected, ni, strength);
++                }
+             }
+         }
+     }

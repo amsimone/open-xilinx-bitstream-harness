@@ -1,0 +1,30 @@
+{
+  "nets": 1936,
+  "nextpnr": "bc9b234634cf80756b04ad4ea5f8e7a83293c425",
+  "part": "xc7a35tcpg236-1",
+  "patches_sha256": {
+    "nextpnr-xilinx-indexed-route-archive.patch": "2213a706c1734771ae4f1ae34b7b41c38f40f620548cac1b92e0ba64869a8067",
+    "nextpnr-xilinx-routed-json-reload.patch": "49b5eabb8effeb290cbef528a4068237673a030140b68e59accab67cd939cc8a"
+  },
+  "placed_cells": 1940,
+  "previous_ambiguous_pip": {
+    "archive_id": "INT_R_X27Y0/3436",
+    "net": "state[740]",
+    "pip_name": "INT_L_X28Y0/WL1BEG_N3->INT_R_X27Y0/IMUX16"
+  },
+  "routing_records": 59374,
+  "scope": "Mixed CLB seed 195 exact placement, routing and frame round trip",
+  "sources_sha256": {
+    "original": {
+      "design.fasm": "0c5608af8ce7997cb891d68685110a714584c94e0bf507f52845ce4ff97348b4",
+      "design.frames": "afa6ebf4a9e2eff04fb409610761077ca45501fe3fe8cd551cc6f1de0c82a287",
+      "routed.json": "f6f4a5b67a390774ee8222e2e8b9c0b7a4e98a2ee4a84553abd2becaeff98789"
+    },
+    "reloaded": {
+      "design.fasm": "9a7a046651440c95d32181f93b9058402fcae85de15134dfd240e3ac4b7dfacc",
+      "design.frames": "afa6ebf4a9e2eff04fb409610761077ca45501fe3fe8cd551cc6f1de0c82a287",
+      "routed.json": "8a38a9d181598f3f6856849fdb5595e4bc51504f49180e9b2c92a49869ff74b8"
+    }
+  },
+  "status": "indexed-routed-json-roundtrip-verified"
+}
