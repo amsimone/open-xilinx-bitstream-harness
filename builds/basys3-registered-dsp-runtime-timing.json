@@ -228,7 +228,90 @@
       }
     }
   },
-  "heldout_native_paths": "pending",
+  "heldout_native_paths": {
+    "instance": "lane.kernel",
+    "native_bitstream_sha256": "30232f7bc13f0416cdb3a2c17597ec0a8d815d5f995ceab8ed7a08fb0bec4184",
+    "native_checkpoint_sha256": "972e2cfe472736abfb5dfc02a7ac682f2bcaaf13d9a3807489a230fd5de3ad46",
+    "native_inventory_sha256": "ce482a1ad6d3d3221fee8ed9fc82badaaeacdff936d81ca13cfd40aa1fcf8cf6",
+    "native_paths": [
+      {
+        "check": "setup",
+        "corner": "Slow",
+        "datapath_ns": "0.933",
+        "endpoint": "lane/kernel/A[0]",
+        "path": "input_a",
+        "slack_ns": "8.721",
+        "startpoint": "launch_a_reg/C"
+      },
+      {
+        "check": "hold",
+        "corner": "Fast",
+        "datapath_ns": "0.375",
+        "endpoint": "lane/kernel/A[0]",
+        "path": "input_a",
+        "slack_ns": "0.184",
+        "startpoint": "launch_a_reg/C"
+      },
+      {
+        "check": "setup",
+        "corner": "Slow",
+        "datapath_ns": "0.974",
+        "endpoint": "lane/kernel/B[0]",
+        "path": "input_b",
+        "slack_ns": "8.606",
+        "startpoint": "launch_b_reg/C"
+      },
+      {
+        "check": "hold",
+        "corner": "Fast",
+        "datapath_ns": "0.386",
+        "endpoint": "lane/kernel/B[0]",
+        "path": "input_b",
+        "slack_ns": "0.198",
+        "startpoint": "launch_b_reg/C"
+      },
+      {
+        "check": "setup",
+        "corner": "Slow",
+        "datapath_ns": "1.120",
+        "endpoint": "capture_reg/D",
+        "path": "output_p",
+        "slack_ns": "8.685",
+        "startpoint": "lane/kernel/CLK"
+      },
+      {
+        "check": "hold",
+        "corner": "Fast",
+        "datapath_ns": "0.377",
+        "endpoint": "capture_reg/D",
+        "path": "output_p",
+        "slack_ns": "0.372",
+        "startpoint": "lane/kernel/CLK"
+      }
+    ],
+    "native_paths_sha256": "f9e3f3ca4c985a66bdab0dcb50423561f98df6c19d8f0f06a23f9aacfcd30d8c",
+    "native_timing_driver_sha256": "bd18184ecd6cf7334f298b6a693aa8ce1b0d2203389486263e1a2f01024f6a74",
+    "open_path_endpoints": {
+      "input_a": {
+        "cell": "$iopadmap$dsp_registered_timing_probe.switch0$intcell$IBUF",
+        "type": "IOB33_INBUF_EN"
+      },
+      "input_b": {
+        "cell": "$auto$ff.cc:266:slice$1688",
+        "type": "SLICE_FFX"
+      },
+      "output_p": {
+        "cell": "$auto$ff.cc:266:slice$1689",
+        "type": "SLICE_FFX"
+      }
+    },
+    "scope": "Matched primitive timing at the same DSP site. The open input A has an I/O buffer source and the native input A has a launch register.",
+    "sdf_sha256": {
+      "fast": "f3106a49e6f4997e19d916b368a7ec54af825086986c2afeb902d5042fd8a089",
+      "slow": "145e5b3ad4c7eb69fd8845a4895c35761b3f4c7e0d9fde465485d785cafc415e"
+    },
+    "site": "DSP48_X0Y2"
+  },
   "heldout_open_assembly": {
     "bitstream_sha256": "b96d770cdd4dec1f55c62970d5e837035f5c3eaf98b3d97f64c9b8112c12b5a5",
     "feature_ledger_sha256": "fc240add0617d52b8b4f719035cebe28b53747b3d5f7fecf43b6121e41b55aef",
@@ -252,5 +335,5 @@
   },
   "scope": "Direct A and B input registers and the registered P output on the tested DSP48E1 configurations",
   "status": "isolated-registered-dsp-timing-verified",
-  "verifier_sha256": "12f189aebf185707bb7f55c43a9c5c5e0db93e8df78ee6a01c43315660a0ff54"
+  "verifier_sha256": "1c52e27fffb89106daaa76d66dd8714008f0a3cea0511bd34f92704ab7f5f99a"
 }
