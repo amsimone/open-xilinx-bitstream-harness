@@ -5,6 +5,15 @@ proc snapshot {label} {
     close $output
     report_route_status -file "$label-route.rpt"
 }
+proc lut_inputs {cell} {
+    set result {}
+    foreach pin [get_pins -leaf -of_objects $cell -filter {DIRECTION == IN}] {
+        set physical [get_bel_pins -of_objects $pin]
+        if {[llength $physical] != 1} {error "Expected a unique physical LUT pin for $pin"}
+        lappend result "[file tail $pin]:[file tail $physical]"
+    }
+    return [lsort $result]
+}
 set cases [open cases.txt w]
 set endpoints [open endpoints.tsv w]
 puts $endpoints "case\tmonitor_input\tnet"
@@ -28,11 +37,24 @@ foreach port $inputs {
     set placement [list [get_property LOC $cells] [get_property BEL $cells]]
     set unchanged [get_nets -hierarchical -filter [format {NAME != "%s"} $net]]
     set routes [get_property ROUTE $unchanged]
+    set locked {}
+    foreach sink [get_pins -quiet -leaf -of_objects $net -filter {DIRECTION == IN}] {
+        set cell [get_cells -of_objects $sink]
+        if {![string match LUT* [get_property REF_NAME $cell]] || [dict exists $locked $cell]} {continue}
+        set pins [lut_inputs $cell]
+        dict set locked $cell [list $pins [get_property INIT $cell]]
+        set_property LOCK_PINS $pins $cell
+    }
     route_design -unroute -nets $net
     disconnect_net -net $net -objects $input
     if {[llength [get_pins -quiet -leaf -of_objects $net -filter {DIRECTION == IN}]]} {route_design -nets $net}
     if {$placement ne [list [get_property LOC $cells] [get_property BEL $cells]] ||
             [get_property ROUTE $unchanged] ne $routes} {error "Placement or non-target routes changed"}
+    dict for {cell settings} $locked {
+        if {[list [lut_inputs $cell] [get_property INIT $cell]] ne $settings} {
+            error "Effective LUT inputs or initialization changed"
+        }
+    }
     set label [format "round-%02d" [incr index]]
     snapshot $label
     write_checkpoint "$label.dcp"
