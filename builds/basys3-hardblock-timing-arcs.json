@@ -1,0 +1,287 @@
+{
+  "auditor_sha256": "80ada2bed5157884a9f94f1a6546a58a640150612d26bb11960d27eb8de2d6b1",
+  "fixtures": {
+    "dsp": {
+      "build_metadata_sha256": "115fc3b3956b327a7bf6dd5c42834eadf8c226b33c8a902dfa3b57282c4c025c",
+      "matched_configuration": {
+        "native_inventory_sha256": "4a4f3c5d70b57d3a73a6730ff3df1a4cf4768e540e80d4cf8b528500cc2a1340",
+        "open_routed_sha256": "8faa909c2b2f506c064e993629487959b9c4c94bcfe80c7ea1544480c763b1e7",
+        "placements": {
+          "lane0.kernel": {
+            "parameters": {
+              "ACASCREG": "1",
+              "ADREG": "0",
+              "AREG": "1",
+              "A_INPUT": "DIRECT",
+              "BCASCREG": "1",
+              "BREG": "2",
+              "B_INPUT": "DIRECT",
+              "DREG": "0",
+              "MREG": "1",
+              "PREG": "0",
+              "USE_DPORT": "0",
+              "USE_MULT": "MULTIPLY",
+              "USE_PATTERN_DETECT": "PATDET"
+            },
+            "site": "DSP48_X0Y6"
+          },
+          "lane1.kernel": {
+            "parameters": {
+              "ACASCREG": "2",
+              "ADREG": "0",
+              "AREG": "2",
+              "A_INPUT": "DIRECT",
+              "BCASCREG": "1",
+              "BREG": "1",
+              "B_INPUT": "DIRECT",
+              "DREG": "0",
+              "MREG": "0",
+              "PREG": "1",
+              "USE_DPORT": "0",
+              "USE_MULT": "MULTIPLY",
+              "USE_PATTERN_DETECT": "PATDET"
+            },
+            "site": "DSP48_X0Y8"
+          },
+          "lane2.kernel": {
+            "parameters": {
+              "ACASCREG": "1",
+              "ADREG": "0",
+              "AREG": "2",
+              "A_INPUT": "DIRECT",
+              "BCASCREG": "0",
+              "BREG": "0",
+              "B_INPUT": "DIRECT",
+              "DREG": "0",
+              "MREG": "1",
+              "PREG": "1",
+              "USE_DPORT": "0",
+              "USE_MULT": "MULTIPLY",
+              "USE_PATTERN_DETECT": "PATDET"
+            },
+            "site": "DSP48_X0Y2"
+          },
+          "lane3.kernel": {
+            "parameters": {
+              "ACASCREG": "0",
+              "ADREG": "0",
+              "AREG": "0",
+              "A_INPUT": "DIRECT",
+              "BCASCREG": "2",
+              "BREG": "2",
+              "B_INPUT": "DIRECT",
+              "DREG": "0",
+              "MREG": "0",
+              "PREG": "0",
+              "USE_DPORT": "0",
+              "USE_MULT": "MULTIPLY",
+              "USE_PATTERN_DETECT": "PATDET"
+            },
+            "site": "DSP48_X0Y4"
+          }
+        }
+      },
+      "native-fast": {
+        "instances": {
+          "lane0/kernel": {
+            "IOPATH": 9,
+            "SETUPHOLD": 24
+          },
+          "lane1/kernel": {
+            "IOPATH": 1,
+            "SETUPHOLD": 38
+          },
+          "lane2/kernel": {
+            "IOPATH": 1,
+            "SETUPHOLD": 38
+          },
+          "lane3/kernel": {
+            "IOPATH": 11,
+            "SETUPHOLD": 8
+          }
+        },
+        "sdf_sha256": "b97d2fcea7eb29833a695588218df86bb0b52a2bc05dba5c19f4e95e88729db1"
+      },
+      "native-slow": {
+        "instances": {
+          "lane0/kernel": {
+            "IOPATH": 9,
+            "SETUPHOLD": 24
+          },
+          "lane1/kernel": {
+            "IOPATH": 1,
+            "SETUPHOLD": 38
+          },
+          "lane2/kernel": {
+            "IOPATH": 1,
+            "SETUPHOLD": 38
+          },
+          "lane3/kernel": {
+            "IOPATH": 11,
+            "SETUPHOLD": 8
+          }
+        },
+        "sdf_sha256": "cd71f9b3b7099abeb766c6487e4fad01f4ef38130b5a1d684a8500ab617e6ba7"
+      },
+      "native_checkpoint_sha256": "81eb7d5c8dfbe61fac852865787a5cbf480497010bbb23c3a81e3e29b4fac9ee",
+      "native_route_status_sha256": "97cb57ccaf82833b8b2c2002257fb139e4b72d1035e51854f0a9617ae37325ae",
+      "open": {
+        "instances": {
+          "lane0.kernel": {},
+          "lane1.kernel": {},
+          "lane2.kernel": {},
+          "lane3.kernel": {}
+        },
+        "sdf_sha256": "a6eddd38007552ef4d35c7fe52285fba136dadf4efb07f47b6c8a01072234dd8"
+      },
+      "open_reproduced_sha256": {
+        "design.fasm": "8de754000af60943e4b56aeb3f027a4cd171c67e80cfd00c67012efc0443a65b",
+        "routed.json": "8faa909c2b2f506c064e993629487959b9c4c94bcfe80c7ea1544480c763b1e7",
+        "timing.json": "2448c1a0e6d48d95d2d0171a29d99356571ca47fbd85490d864f89fb4730e91e"
+      }
+    },
+    "ram": {
+      "build_metadata_sha256": "92cda1fa17f69522e6866064a34cdcad14163f2e2e244a608dd29adef3cc6ee5",
+      "matched_configuration": {
+        "native_inventory_sha256": "25b52b85eb176951caab0e1ecb2f95ad5afcbc5ca8731e9dbef7d2d0e76755d8",
+        "open_routed_sha256": "90df9332366f8ff8dec974bedc0413114094ba96ab007aead5c305951660eab0",
+        "placements": {
+          "ram": {
+            "parameters": {
+              "DOA_REG": "1",
+              "DOB_REG": "1",
+              "RAM_MODE": "TDP",
+              "READ_WIDTH_A": "36",
+              "READ_WIDTH_B": "36",
+              "WRITE_WIDTH_A": "36",
+              "WRITE_WIDTH_B": "36"
+            },
+            "site": "RAMB36_X0Y3"
+          }
+        }
+      },
+      "native-fast": {
+        "instances": {
+          "ram": {
+            "IOPATH": 4,
+            "SETUPHOLD": 36
+          }
+        },
+        "sdf_sha256": "ef58db94161c31f989f21712c87f168bd11696e086751421233dc7aa0ad27cf8"
+      },
+      "native-slow": {
+        "instances": {
+          "ram": {
+            "IOPATH": 4,
+            "SETUPHOLD": 36
+          }
+        },
+        "sdf_sha256": "f6f17d125361f79394b66cfc4dfcc30c21702c42de6713fd159cb919f2007146"
+      },
+      "native_checkpoint_sha256": "deac7c2c942fc3ff6abf4abb97075ab32bcd02d3407e95d1668562d53bee5834",
+      "native_route_status_sha256": "76b9066d31592c82279e233308be655e4ebf6ad7159e80af96a0fb7ffa3d5cdb",
+      "open": {
+        "instances": {
+          "ram": {}
+        },
+        "sdf_sha256": "7a522880b13fadad2add9e2cfa725215ba8eda26919dd70aaffe05c3540734da"
+      },
+      "open_reproduced_sha256": {
+        "design.fasm": "708aed0f01c1e6d29f7c535b0028fb29a2ae7c39e5c87e2172aceaa9ea7e1c2f",
+        "routed.json": "90df9332366f8ff8dec974bedc0413114094ba96ab007aead5c305951660eab0",
+        "timing.json": "a20a18f5688ac3380e391a15e48a23ec90cbb8e9d3f9d269f9c15194a67bd0a3"
+      }
+    }
+  },
+  "native_driver_sha256": "b807360ba301a9ad930703b319c913e2a373482c9be12ba5797aabb91e3c30d1",
+  "nextpnr": "bc9b234634cf80756b04ad4ea5f8e7a83293c425",
+  "nextpnr_sdf_parser_sha256": "2d53ffc3d03e786526a08c71fa63bc84e83cdde231eb2bf5d76ccfb7cc00f2ef",
+  "part": "xc7a35tcpg236-1",
+  "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+  "scope": "Cell timing record coverage for the same sites and effective DSP and RAM parameters",
+  "source_tiles": {
+    "BRAM_L": {
+      "imported_cell_records": {
+        "IOPath": 42
+      },
+      "records": {
+        "HOLD": 47,
+        "IOPATH": 42,
+        "RECOVERY": 1,
+        "REMOVAL": 1,
+        "SETUP": 47
+      },
+      "sdf_sha256": "71fdc4268e7b5c7fa3884f2d71c7de077e7e46079b46d8fd1ac168735555302f",
+      "variants": 28
+    },
+    "BRAM_R": {
+      "imported_cell_records": {
+        "IOPath": 42
+      },
+      "records": {
+        "HOLD": 47,
+        "IOPATH": 42,
+        "RECOVERY": 1,
+        "REMOVAL": 1,
+        "SETUP": 47
+      },
+      "sdf_sha256": "71fdc4268e7b5c7fa3884f2d71c7de077e7e46079b46d8fd1ac168735555302f",
+      "variants": 28
+    },
+    "CLBLL_L": {
+      "imported_cell_records": {
+        "IOPath": 188
+      },
+      "records": {
+        "HOLD": 5,
+        "IOPATH": 188,
+        "RECOVERY": 4,
+        "REMOVAL": 4,
+        "SETUP": 5
+      },
+      "sdf_sha256": "64317dce36fb887f93b18c4020382cea2d94668f2ffe6417b6bd78787f80001e",
+      "variants": 36
+    },
+    "CLBLM_R": {
+      "imported_cell_records": {
+        "IOPath": 396
+      },
+      "records": {
+        "HOLD": 51,
+        "IOPATH": 396,
+        "RECOVERY": 8,
+        "REMOVAL": 8,
+        "SETUP": 51
+      },
+      "sdf_sha256": "9461f82cd0dbf257bc8efa85899bac3b187962cd3fe5dec44b252a6b37f6b9d9",
+      "variants": 84
+    },
+    "DSP_L": {
+      "imported_cell_records": {
+        "IOPath": 451
+      },
+      "records": {
+        "HOLD": 130,
+        "IOPATH": 451,
+        "SETUP": 130
+      },
+      "sdf_sha256": "3f9923d175379d32f859a8d3e07992c0174cabe3b260c14b69394009fa1d0569",
+      "variants": 168
+    },
+    "DSP_R": {
+      "imported_cell_records": {
+        "IOPath": 451
+      },
+      "records": {
+        "HOLD": 130,
+        "IOPATH": 451,
+        "SETUP": 130
+      },
+      "sdf_sha256": "3f9923d175379d32f859a8d3e07992c0174cabe3b260c14b69394009fa1d0569",
+      "variants": 168
+    }
+  },
+  "status": "hardblock-timing-coverage-audited",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}
