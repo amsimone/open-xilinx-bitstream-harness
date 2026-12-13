@@ -343,6 +343,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-phaser-divider-offset-transferred",
                 "controlled-phaser-dqs-fields-transferred",
                 "controlled-phaser-ref-polarity-transferred",
+                "controlled-phaser-ref-live-powerdown-verified",
                 "controlled-config-center-verified",
                 "controlled-xadc-init-verified",
                 "controlled-xadc-clock-inversion-verified",
