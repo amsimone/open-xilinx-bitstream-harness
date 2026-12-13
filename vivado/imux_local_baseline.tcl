@@ -9,8 +9,17 @@ gets $file
 set choices {}
 while {[gets $file line] >= 0} {
     lassign [split $line \t] driver source_site source_bel sink sink_site sink_bel pin tile mux wire feature
-    set_property LOCK_PINS "I0:$pin" [get_cells $sink]
-    lappend choices [list $driver $source_site $source_bel $sink $sink_site $sink_bel $pin $tile $mux $wire $feature]
+    set output_port [expr {[string match "*5FF" $source_bel] ? "Q" : "O"}]
+    set input_port I0
+    set lock "I0:$pin"
+    if {$driver eq $sink} {
+        set input_port I1
+        set other [expr {$pin eq "A1" ? "A2" : "A1"}]
+        set lock "I0:$other I1:$pin"
+        set_property ALLOW_COMBINATORIAL_LOOPS TRUE [get_nets -of_objects [get_pins "$driver/$output_port"]]
+    }
+    set_property LOCK_PINS $lock [get_cells $sink]
+    lappend choices [list $driver $source_site $source_bel $sink $sink_site $sink_bel $pin $tile $mux $wire $feature $input_port $output_port]
 }
 close $file
 set_property CFGBVS VCCO [current_design]
@@ -25,7 +34,7 @@ puts $data "net\tmux\tsource_node\tsink_node\tsource\tsink\torientation\trow\tmu
 set matches [open switch-observations.tsv w]
 puts $matches "feature\tmatching_pip\troute"
 foreach item $choices {
-    lassign $item driver source_site source_bel sink sink_site sink_bel pin tile mux wire feature
+    lassign $item driver source_site source_bel sink sink_site sink_bel pin tile mux wire feature input_port output_port
     set source [get_cells $driver]
     set destination [get_cells $sink]
     if {[get_property LOC $source] ne $source_site || [get_property LOC $destination] ne $sink_site ||
@@ -33,10 +42,10 @@ foreach item $choices {
         ![string match "*.$sink_bel" [get_property BEL $destination]]} {
         error "The local source or receiver moved in $feature"
     }
-    set input [get_pins "$sink/I0"]
+    set input [get_pins "$sink/$input_port"]
     if {[lindex [split [get_bel_pins -of_objects $input] /] end] ne $pin} {error "The sink LUT pin changed in $feature"}
-    set net [get_nets -of_objects [get_pins "$driver/O"]]
-    if {[llength $net] != 1 || $input ni [get_pins -leaf -of_objects $net -filter {DIRECTION == IN}]} {
+    set net [get_nets -of_objects [get_pins "$driver/$output_port"]]
+    if {[llength $net] != 1 || [get_pins -leaf -of_objects $net -filter {DIRECTION == IN}] ne [list $input]} {
         error "The local source does not exclusively drive its intended test net in $feature"
     }
     regexp {CLBLL_([LR])_(X[0-9]+Y([0-9]+))} $tile -> side xy y

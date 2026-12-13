@@ -20,18 +20,24 @@ def pending_features(ledger):
                 and ".IMUX" in row["feature"]]
 
 
-def select_sites(root, grid, features, output, same_slice, limit, excluded):
+def tile_connections(root, kind):
+    topology = json.loads((root / f"tile_type_{kind}.json").read_text())
+    pins = {item["wire"]: (site["x_coord"], pin) for site in topology["sites"]
+            for pin, item in site["site_pins"].items() if item["wire"]}
+    routing = (root / f"ppips_{kind.lower()}.db").read_text().splitlines()
+    fixed = dict(line.split()[0].split(".")[1:] for line in routing if line.endswith(" always"))
+    return pins, fixed
+
+
+def select_sites(root, grid, features, output, scope, limit, excluded):
     choices = []
     output_indices = range(8, 16) if output == "O6" else range(16, 24)
+    driver_bel = "5FF" if output == "5Q" else f"{output[1]}LUT"
     for side in ("L", "R"):
         kind = f"CLBLL_{side}"
         tiles = sorted(tile for tile in grid.tiles() if tile.startswith(f"{kind}_") and tile not in excluded)
         geometry = {tile: grid.loc_of_tilename(tile) for tile in tiles}
-        topology = json.loads((root / f"tile_type_{kind}.json").read_text())
-        pins = {item["wire"]: (site["x_coord"], pin) for site in topology["sites"]
-                for pin, item in site["site_pins"].items() if item["wire"]}
-        routing = (root / f"ppips_{kind.lower()}.db").read_text().splitlines()
-        fixed = dict(line.split()[0].split(".")[1:] for line in routing if line.endswith(" always"))
+        pins, fixed = tile_connections(root, kind)
         inputs = {wire: name for name, wire in fixed.items() if name in pins and wire.startswith("CLBLL_IMUX")}
         anchors = []
 
@@ -50,7 +56,10 @@ def select_sites(root, grid, features, output, same_slice, limit, excluded):
                 continue
             source_site, source_pin = pins[fixed[f"CLBLL_LOGIC_OUTS{output_index}"]]
             sink_site, sink_pin = pins[inputs[f"CLBLL_IMUX{destination[1]}"]]
-            if (source_site == sink_site) != same_slice or (same_slice and source_pin[0] == sink_pin[0]):
+            same_slice = source_site == sink_site
+            same_lut = same_slice and source_pin[0] == sink_pin[0] and output != "5Q"
+            placement = "self" if same_lut else "slice" if same_slice else "tile"
+            if scope != placement:
                 continue
             if not tiles:
                 raise ValueError(f"Insufficient unused {kind} tiles for {feature}")
@@ -63,8 +72,9 @@ def select_sites(root, grid, features, output, same_slice, limit, excluded):
             index = len(choices)
             choices.append({
                 "source": f"driver_{index:03d}", "source_site": sites[source_site],
-                "source_bel": f"{source_pin[0]}{output[1]}LUT",
-                "sink": f"sink_{index:03d}", "sink_site": sites[sink_site], "sink_bel": f"{sink_pin[0]}6LUT",
+                "source_bel": f"{source_pin[0]}{driver_bel}",
+                "sink": f"driver_{index:03d}" if same_lut else f"sink_{index:03d}",
+                "sink_site": sites[sink_site], "sink_bel": f"{sink_pin[0]}6LUT",
                 "sink_bel_pin": f"A{sink_pin[1]}", "tile": tile, "mux": mux, "wire": wire, "feature": feature,
             })
             if len(anchors) == limit:
@@ -72,7 +82,7 @@ def select_sites(root, grid, features, output, same_slice, limit, excluded):
     return choices
 
 
-def verilog(choices):
+def verilog(choices, output):
     lines = [
         "module imux_local_probe(input wire clk, switch0, switch1, output wire led);",
         f"    wire [{len(choices) - 1}:0] drivers, outputs;",
@@ -80,13 +90,34 @@ def verilog(choices):
         "    assign led = ^outputs ^ state;",
     ]
     for index, row in enumerate(choices):
-        init = (6, 9, 7, 11)[index % 4]
+        if output == "5Q":
+            driver = (f"    FDRE {row['source']} (.C(clk), .CE(1'b1), .R(1'b0), "
+                      f".D(switch{index % 2}), .Q(drivers[{index}]));")
+        else:
+            init = (6, 9, 7, 11)[index % 4]
+            driver = (f'    LUT2 #(.INIT(4\'h{init:x})) {row["source"]} '
+                      f"(.I0(switch0),.I1(switch1),.O(drivers[{index}]));")
         lines.extend((
             f'    (* LOC = "{row["source_site"]}", BEL = "{row["source_bel"]}", DONT_TOUCH = "TRUE" *)',
-            f'    LUT2 #(.INIT(4\'h{init:x})) {row["source"]} '
-            f"(.I0(switch0),.I1(switch1),.O(drivers[{index}]));",
+            driver,
             f'    (* LOC = "{row["sink_site"]}", BEL = "{row["sink_bel"]}", DONT_TOUCH = "TRUE" *)',
             f'    LUT1 #(.INIT(2\'h1)) {row["sink"]} (.I0(drivers[{index}]),.O(outputs[{index}]));',
+        ))
+    return "\n".join([*lines, "endmodule", ""])
+
+
+def feedback_verilog(choices):
+    lines = [
+        "module imux_local_probe(input wire clk, switch0, switch1, output wire led);",
+        f"    wire [{len(choices) - 1}:0] drivers;",
+        "    reg state = 1'b0; always @(posedge clk) state <= state ^ switch0;",
+        "    assign led = state;",
+    ]
+    for index, row in enumerate(choices):
+        lines.extend((
+            f'    (* LOC = "{row["source_site"]}", BEL = "{row["source_bel"]}", DONT_TOUCH = "TRUE" *)',
+            f'    LUT2 #(.INIT(4\'ha)) {row["source"]} '
+            f"(.I0(switch{index % 2}),.I1(drivers[{index}]),.O(drivers[{index}]));",
         ))
     return "\n".join([*lines, "endmodule", ""])
 
@@ -95,8 +126,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ledger", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--source-output", choices=("O5", "O6"), required=True)
-    parser.add_argument("--same-slice", action="store_true", help="Use different LUTs within one slice")
+    parser.add_argument("--source-output", choices=("O5", "O6", "5Q"), required=True)
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--same-slice", action="store_const", const="slice", dest="scope",
+                       help="Use different LUTs within one slice")
+    scope.add_argument("--self-feedback", action="store_const", const="self", dest="scope",
+                       help="Connect a LUT output to its own unused input")
+    parser.set_defaults(scope="tile")
     parser.add_argument("--per-side", type=int, default=8)
     parser.add_argument("--exclude", type=Path, action="append", default=[],
                         help="Previous choices.json files whose tiles must remain unused")
@@ -104,16 +140,19 @@ def main():
     args = parser.parse_args()
     if args.per_side < 1:
         parser.error("the number of targets per side must be positive")
+    if args.scope == "self" and args.source_output != "O6":
+        parser.error("self-feedback fixtures require --source-output O6")
     root = args.openxc7 / "share/prjxray-db/artix7"
     grid = Database(str(root), PART).grid()
     excluded = {row["tile"] for path in args.exclude for row in json.loads(path.read_text())}
-    choices = select_sites(root, grid, pending_features(args.ledger), args.source_output, args.same_slice,
+    choices = select_sites(root, grid, pending_features(args.ledger), args.source_output, args.scope,
                            args.per_side, excluded)
     if not choices:
         parser.error("the ledger has no remaining choices for this driver output")
     columns = tuple(choices[0])
     write_files(args.output, {
-        "probe.v": verilog(choices), "choices.json": json_text(choices),
+        "probe.v": feedback_verilog(choices) if args.scope == "self" else verilog(choices, args.source_output),
+        "choices.json": json_text(choices),
         "choices.tsv": "\t".join(columns) + "\n" + "".join(
             "\t".join(choice[field] for field in columns) + "\n" for choice in choices),
     })

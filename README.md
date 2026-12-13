@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `7a7fdb5c3b27703b75618334a56b60c7ab970460`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `db1bf9958dbca16d202fa5d1fc5f1bff8ca074be`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -34,6 +34,8 @@ When an alternate route changes a bidirectional PIP, run `vivado/normalize_routi
 The frame predictor derives the pass-through INIT from a route through an unused LUT. It maps the PIP from a LUT's `O6` output to its slice output mux to the corresponding `OUTMUX.O6` feature, including when the LUT drives logic.
 
 Use `vivado/imux_local.py <int-routing-templates.tsv> <baseline-directory> --source-output O6` to place LUT drivers and receivers in opposite slices of the same CLBLL tile. Choose `O5` for paths driven through the slice output mux. Add `--same-slice` to place the two LUTs in one slice at different BELs, and use `--exclude <choices.json>` to keep earlier tile placements out of a transfer fixture. Copy `vivado/imux_local_baseline.tcl` into the baseline directory as `baseline-driver.tcl` and source it with `vivado/basys3.xdc`. The resulting `targets.tsv` lists the requested switches Vivado actually used. Run the grouped route driver and verifier as above with `--record-baseline-mux-choices` during verification to record switches whose fields change when the route moves away from them.
+
+Use `--source-output 5Q --same-slice` to drive the slice output mux from a secondary flip-flop. Use `--source-output O6 --self-feedback` to wire a LUT's O6 output to one of its own input pins. The feedback fixture programs a truth table whose output depends only on the other input, while fixing the physical pin and routing the feedback net for the comparison.
 
 The two O6 pilot rounds exposed six additional `OUTMUX.O6` changes per round. The transfer placed 18 same-slice LUT pairs on independent tiles and predicted both full frame deltas, including eight `OUTMUX.O6` changes per round. The O5 pilot covered 12 input switches driven through the slice output mux, and its same-slice transfer covered another 20 switches. The companion definitions repository stores the verified local routing records and the ranked fabric-input record.
 
@@ -112,6 +114,8 @@ The device summary uses the union of physical frame positions. Its compressed wo
 The summary's `observations` counts cover set positions across the recorded builds and references. They identify which set positions still need independent verification and which also lack a Project X-Ray candidate. Use the essential-bit mask and unobserved-position count to track the remaining work on positions outside that observed set.
 
 The generated `int-routing-templates.tsv` lists the directed INT_L and INT_R choices in Project X-Ray and counts the physical tiles and clock rows where each choice passed a fixed-route replay or a controlled comparison. Use `vivado/rank_imux_choices.py --unverified-templates <int-routing-templates.tsv>` to focus candidate selection on named choices without either kind of evidence. Pass `ranked-only` after the priority table in `vivado/imux_bank_routes.tcl` to require a ranked choice. Run `vivado/verify_imux_bank.py verify` with `--record-mux-choices` to include the verified choices in the coverage catalog.
+
+All 2,304 named input-mux templates have either a fixed-route replay match or a complete signed frame comparison at one or more physical tiles. The final transfer fixtures exercised 16 O6 feedback paths, 16 paths from secondary flip-flops and three cross-slice paths. The catalog also records 96 implicit input-mux choices from Project X-Ray.
 
 Run `vivado/inventory_routing.tcl` with a routed checkpoint and selected tile names, then pass its `vivado-pips.tsv` to `openxc7/inventory-routing.py` in the OpenXC7 Python environment. The [routing sample](builds/basys3-routing-sample.json) records the six tested tile instances. Choices without a named X-Ray assignment are candidates for a routing experiment, since a separate feature or implicit connection can account for the choice.
 
