@@ -1,0 +1,145 @@
+{
+  "hardware": "pending",
+  "limits_sha256": "5766e06e1d9bda22d6074e3aafde085aae725957e7d7506771ce8c0323956a52",
+  "outside_empirical_bounds": {
+    "hold": {
+      "path_044": {
+        "classification": "reference-check",
+        "interval_ps": [
+          -205.0,
+          126.0
+        ],
+        "reference_slack_ps": -238
+      }
+    }
+  },
+  "part": "xc7a35tcpg236-1",
+  "presaved_interval_predictions_sha256": "d938285ed2f4e1696b76d5343c1515c2f8dc28d3f51f0f4d5bbc9e6a70b206ca",
+  "raw_and_calibrated_metrics": {
+    "hold": {
+      "benchmark_sha256": "4e854422c136a8fd5274fa0f846697cb412cee047b2621befc4cbe220fc56f87",
+      "metrics": {
+        "calibrated_data": {
+          "false_failures": 3,
+          "false_passes": 12,
+          "max_abs_ps": 309.0,
+          "median_abs_ps": 56.5,
+          "p95_abs_ps": 180.0
+        },
+        "raw": {
+          "false_failures": 0,
+          "false_passes": 41,
+          "max_abs_ps": 1332.0,
+          "median_abs_ps": 822.0,
+          "p95_abs_ps": 1234.0
+        }
+      }
+    },
+    "setup": {
+      "benchmark_sha256": "fb0c7d4faf5d473a8be1d41263520223989d745f232a55ac55cfe188c78dfeb1",
+      "metrics": {
+        "calibrated_data": {
+          "false_failures": 13,
+          "false_passes": 5,
+          "max_abs_ps": 587.0,
+          "median_abs_ps": 161.5,
+          "p95_abs_ps": 466.0
+        },
+        "raw": {
+          "false_failures": 0,
+          "false_passes": 32,
+          "max_abs_ps": 879.0,
+          "median_abs_ps": 361.0,
+          "p95_abs_ps": 677.0
+        }
+      }
+    }
+  },
+  "reference_interval_verification": {
+    "measurements": {
+      "hold": {
+        "classifications": {
+          "fail": 0,
+          "pass": 51,
+          "reference-check": 57
+        },
+        "false_failures": [],
+        "false_passes": [],
+        "native_benchmark_sha256": "4e854422c136a8fd5274fa0f846697cb412cee047b2621befc4cbe220fc56f87",
+        "outside_empirical_bounds": [
+          "path_044"
+        ],
+        "paths": 108,
+        "reference_failures": 42
+      },
+      "setup": {
+        "classifications": {
+          "fail": 54,
+          "pass": 19,
+          "reference-check": 35
+        },
+        "false_failures": [],
+        "false_passes": [],
+        "native_benchmark_sha256": "fb0c7d4faf5d473a8be1d41263520223989d745f232a55ac55cfe188c78dfeb1",
+        "outside_empirical_bounds": [],
+        "paths": 108,
+        "reference_failures": 68
+      }
+    },
+    "part": "xc7a35tcpg236-1",
+    "predictions_sha256": "d938285ed2f4e1696b76d5343c1515c2f8dc28d3f51f0f4d5bbc9e6a70b206ca"
+  },
+  "residual_verification": {
+    "heldout_predictions_sha256": "79cf1979e6e6f8fbfdf57bca97e66219e125c9af5346cf6e0271ada318f21c57",
+    "measurements": {
+      "hold": {
+        "metrics": {
+          "existing_fitted_slack_ps": {
+            "false_failures": 3,
+            "false_passes": 12,
+            "max_ps": 309.0,
+            "median_ps": 56.5,
+            "p95_ps": 180.0
+          },
+          "residual_adjusted_slack_ps": {
+            "false_failures": 3,
+            "false_passes": 5,
+            "max_ps": 202.0,
+            "median_ps": 28.0,
+            "p95_ps": 86.0
+          }
+        },
+        "native_benchmark_sha256": "4e854422c136a8fd5274fa0f846697cb412cee047b2621befc4cbe220fc56f87",
+        "paths": 108,
+        "reference_failures": 42
+      },
+      "setup": {
+        "metrics": {
+          "existing_fitted_slack_ps": {
+            "false_failures": 13,
+            "false_passes": 5,
+            "max_ps": 587.0,
+            "median_ps": 161.5,
+            "p95_ps": 466.0
+          },
+          "residual_adjusted_slack_ps": {
+            "false_failures": 5,
+            "false_passes": 4,
+            "max_ps": 248.0,
+            "median_ps": 59.0,
+            "p95_ps": 184.0
+          }
+        },
+        "native_benchmark_sha256": "fb0c7d4faf5d473a8be1d41263520223989d745f232a55ac55cfe188c78dfeb1",
+        "paths": 108,
+        "reference_failures": 68
+      }
+    }
+  },
+  "scope": "108 fixed CLB paths per timing corner with 1850 ps setup and 575 ps added hold uncertainty",
+  "seed": 195,
+  "status": "held-out-fixed-route-slack-benchmark-verified",
+  "timing_transfer_sha256": "985b44b96475bf01bd3be2c768d7162db2cc5a8ce2b36eb23ac4e561f5413367",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}
