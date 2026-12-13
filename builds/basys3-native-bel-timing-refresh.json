@@ -1,0 +1,67 @@
+{
+  "bram_metadata_preparation": "Ignore empty property entries and default-value metadata when parsing supported property values",
+  "native_timing_driver_sha256": "a3e5ed3557be6f716ae12bb78c2490c468fe68ab45698c5eb768d0c7aae47e9f",
+  "observations": 1055,
+  "part": "xc7a35tcpg236-1",
+  "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+  "raw_dump_sha256": "ea9ea3146986a9334d8ab1ccfab21a740bf53830b3455a3b7bb0579ff5b6be5c",
+  "raw_properties_sha256": "70f309abef0730227bb3a96ef9408bc0ebd4761abdc9b7e3a13ac1ce1c3be2a6",
+  "sample_tiles": {
+    "BRAM_L": "BRAM_L_X6Y0",
+    "CLBLL_L": "CLBLL_L_X2Y0",
+    "DSP_L": "DSP_L_X34Y0"
+  },
+  "scope": "Representative left-side CLB, DSP and BRAM BEL timing table records",
+  "status": "representative-native-bel-timing-refresh-verified",
+  "tiles": {
+    "BRAM_L": {
+      "changed_values": 0,
+      "equal_by_kind": {
+        "HOLD": 47,
+        "IOPATH": 42,
+        "RECOVERY": 1,
+        "REMOVAL": 1,
+        "SETUP": 47
+      },
+      "reference_only": 0,
+      "reference_records": 138,
+      "reference_sha256": "71fdc4268e7b5c7fa3884f2d71c7de077e7e46079b46d8fd1ac168735555302f",
+      "refreshed_only": 0,
+      "refreshed_records": 138,
+      "refreshed_sha256": "71fdc4268e7b5c7fa3884f2d71c7de077e7e46079b46d8fd1ac168735555302f"
+    },
+    "CLBLL_L": {
+      "changed_values": 0,
+      "equal_by_kind": {
+        "HOLD": 5,
+        "IOPATH": 188,
+        "RECOVERY": 4,
+        "REMOVAL": 4,
+        "SETUP": 5
+      },
+      "reference_only": 0,
+      "reference_records": 206,
+      "reference_sha256": "64317dce36fb887f93b18c4020382cea2d94668f2ffe6417b6bd78787f80001e",
+      "refreshed_only": 0,
+      "refreshed_records": 206,
+      "refreshed_sha256": "64317dce36fb887f93b18c4020382cea2d94668f2ffe6417b6bd78787f80001e"
+    },
+    "DSP_L": {
+      "changed_values": 0,
+      "equal_by_kind": {
+        "HOLD": 130,
+        "IOPATH": 451,
+        "SETUP": 130
+      },
+      "reference_only": 0,
+      "reference_records": 711,
+      "reference_sha256": "3f9923d175379d32f859a8d3e07992c0174cabe3b260c14b69394009fa1d0569",
+      "refreshed_only": 0,
+      "refreshed_records": 711,
+      "refreshed_sha256": "3f9923d175379d32f859a8d3e07992c0174cabe3b260c14b69394009fa1d0569"
+    }
+  },
+  "verifier_sha256": "6fa288223e4943ae904855bf58ee11f1b8d61708ffdcf68f82b4b2902c7d731f",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}
