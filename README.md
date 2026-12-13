@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `cdb09c6842138a4c4d4f99acb8411fdf9745ce42`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `33c711d4fb60310e662986def549e77ccc7e42f7`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -34,6 +34,8 @@ When an alternate route changes a bidirectional PIP, run `vivado/normalize_routi
 The frame predictor also handles routed paths through unused LUTs. It derives the pass-through INIT from the traversed LUT input and includes the `O6` selection when the path uses the slice output mux.
 
 Use `openxc7/generate-routing-probe.py <output.v>` to generate the larger routed fixture. The default generates six independent 128-lane groups for `routing_probe`. Set `--tap-seed` to generate different within-group connections before ranking candidate builds. The dense replay records include the seeds, the generated RTL digest, the fixed-route Vivado comparison, and the controls used for the clock fields. [Seed 21 build](builds/basys3-clustered-routing-probe-seed21.json) · [Seed 29 transfer](builds/basys3-clustered-routing-probe-seed29.json) · [Seed 31 1,024-lane build](builds/basys3-clustered-routing-probe-seed31.json)
+
+Generate the right-side CLBLL probe with `openxc7/generate-clb-routing-probe.py <new-run> --per-group 20 --variant 2`. Build its `probe.v` with `openxc7/basys3-hardblocks.xdc`, top `right_clb_probe`, and nextpnr seed 98. The placement table records the 240 LUT and flip-flop pairs used to extend replay coverage into those tile columns. [Placed right-side CLB replay](builds/basys3-right-clb-probe-seed98.json)
 
 Run `openxc7/rank-build-coverage.py <device-positions.tsv.gz> <open-build> ...` to prioritize compiled builds for replay. It ranks named frame positions against the current ledger and accounts for overlap between candidates. The fixed-route comparisons supply the matching Vivado evidence. The records include the selection scores and checked frame positions. [Seed 89 replay](builds/basys3-clustered-routing-probe-seed89.json) · [Seed 83 replay](builds/basys3-clustered-routing-probe-seed83.json) · [Seed 73 replay](builds/basys3-clustered-routing-probe-seed73.json) · [Seed 71 replay](builds/basys3-clustered-routing-probe-seed71.json) · [Seed 67 replay](builds/basys3-clustered-routing-probe-seed67.json) · [Seed 61 replay](builds/basys3-clustered-routing-probe-seed61.json) · [Seed 53 replay](builds/basys3-clustered-routing-probe-seed53.json) · [Seed 59 replay](builds/basys3-clustered-routing-probe-seed59.json) · [All build records](builds/)
 
