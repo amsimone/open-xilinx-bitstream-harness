@@ -1,0 +1,105 @@
+{
+  "definition_sha256": "3253a959209ff5c88a51d26ce8b67ef4ef553d83a4b9f94ecea92c812a481d03",
+  "hardware": "pending",
+  "nextpnr_patch_sha256": "149baeb1c1061c0a1a0a117a1cd82d4136d7cdb2c1286cb9a417c55e09dc21d5",
+  "part": "xc7a35tcpg236-1",
+  "receivers": {
+    "lvds": {
+      "absolute_bank_fields_checked": 20,
+      "complete_signed_delta": {
+        "00400026_050_23": 0,
+        "00400026_050_24": 0,
+        "00400026_050_25": 0,
+        "00400026_050_27": 0,
+        "00400027_050_23": 0,
+        "00400028_050_25": 0,
+        "00400028_050_27": 0,
+        "00400028_050_29": 0,
+        "00400028_050_30": 0,
+        "00400029_050_14": 0,
+        "00400029_050_15": 0,
+        "00400029_050_16": 0,
+        "00400029_050_17": 0,
+        "00400029_050_18": 0,
+        "00400029_050_27": 0,
+        "00400029_050_28": 0,
+        "00400029_050_29": 0,
+        "00400029_050_31": 0
+      },
+      "native_bitstream_sha256": [
+        "d9e2ffb7f68f7810b72edc870c65aaf3821536120a120c51325044b867da70f9"
+      ],
+      "open_baseline_sha256": "ef0db21ea66217a3396eab7ade2f369c951a30657db766f9042ae335cfe21a0f",
+      "open_corrected_sha256": "f4e6f8ed5b6ad775c6c7dade1324b8ce12a004c0e745b042e1bfd717bb796334",
+      "owners": [
+        "HCLK_IOI3_X1Y26"
+      ],
+      "part": "xc7a35tcpg236-1",
+      "receiver_tiles": [
+        "LIOB33_X0Y11"
+      ],
+      "standard": "LVDS_25",
+      "status": "exact-decoded-frame-delta-match"
+    },
+    "tmds": {
+      "absolute_bank_fields_checked": 40,
+      "complete_signed_delta": {
+        "00400026_050_27": 0,
+        "00400026_050_28": 0,
+        "00400027_050_23": 0,
+        "00400028_050_25": 0,
+        "00400028_050_27": 0,
+        "00400028_050_29": 0,
+        "00400028_050_30": 0,
+        "00400029_050_16": 0,
+        "00400029_050_19": 0,
+        "00400029_050_31": 0,
+        "004015a6_050_27": 0,
+        "004015a6_050_28": 0,
+        "004015a7_050_23": 0,
+        "004015a8_050_25": 0,
+        "004015a8_050_27": 0,
+        "004015a8_050_29": 0,
+        "004015a8_050_30": 0,
+        "004015a9_050_16": 0,
+        "004015a9_050_19": 0,
+        "004015a9_050_31": 0
+      },
+      "native_bitstream_sha256": [
+        "9897103e6cda86193f2ddfe7a8ea99d30a4bb428f80387f9251daf961341b7a1",
+        "2155a611b4330ba4e19e83a6d26fb2a81722ada645ef22c2614a9665f65785fe"
+      ],
+      "open_baseline_sha256": "ff62b746d4e08469b27e218d10660710d78eeb4f8f1502a014ec1d4ec556fa61",
+      "open_corrected_sha256": "1e4c1a3414a3f231f23ce0c05519af8bb55c06353b6564c1cdfabb936002845e",
+      "owners": [
+        "HCLK_IOI3_X113Y26",
+        "HCLK_IOI3_X1Y26"
+      ],
+      "part": "xc7a35tcpg236-1",
+      "receiver_tiles": [
+        "LIOB33_X0Y31",
+        "RIOB33_X43Y43"
+      ],
+      "standard": "TMDS_33",
+      "status": "exact-decoded-frame-delta-match"
+    }
+  },
+  "same_pin_mode_comparison": {
+    "pilot": {
+      "00400026_023_08": 0,
+      "00400027_024_23": 0
+    },
+    "transfer": {
+      "00400026_064_08": 0,
+      "00400027_065_23": 0,
+      "004015a6_088_08": 0,
+      "004015a7_089_23": 0
+    }
+  },
+  "scope": "Signed frame comparisons for the receiver bank correction and exact FASM and frame regression for an LVDS transmitter",
+  "status": "exact-decoded-frame-delta-match",
+  "transmitter_regression_sha256": {
+    "design.fasm": "96e8557cdad06cac0dc09e630be589c670185eff616929a0f1a36579f04af74f",
+    "design.frames": "8425416c68fc1c5476e7c1c0173b08054b9da44ce29ac81c863d6a034abed721"
+  }
+}

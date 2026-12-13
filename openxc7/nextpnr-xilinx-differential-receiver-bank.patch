@@ -1,0 +1,15 @@
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -1263,9 +1263,9 @@
+ 
+         int hclk = ctx->getHclkForIob(pad->bel);
+ 
+-        if (only_diff) ioconfig_by_hclk[hclk].only_diff = true;
+-        if (is_tmds33) ioconfig_by_hclk[hclk].tmds_33   = true;
+-        if (is_lvds25) ioconfig_by_hclk[hclk].lvds_25   = true;
++        if (is_output && only_diff) ioconfig_by_hclk[hclk].only_diff = true;
++        if (is_output && is_tmds33) ioconfig_by_hclk[hclk].tmds_33   = true;
++        if (is_output && is_lvds25) ioconfig_by_hclk[hclk].lvds_25   = true;
+ 
+         if (is_output) {
+             // DRIVE
