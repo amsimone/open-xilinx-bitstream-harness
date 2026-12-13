@@ -101,9 +101,9 @@
              // FIXME: min/max routing delay - or at least constructing DelayInfo here
 +#ifdef ARCH_XILINX
 +            const auto bounds = getNetinfoRouteDelayBounds(ni, usr);
-+            DelayInfo route;
-+            route.min_delay = bounds.first;
-+            route.delay = bounds.second;
++            // Keep the existing late-delay quantization in the SDF export.
++            DelayInfo route = getDelayFromNS(getDelayNS(bounds.second));
++            route.min_delay = std::min(route.delay, bounds.first);
 +            ic.delay = convert_delay(route);
 +#else
              ic.delay = convert_delay(getDelayFromNS(getDelayNS(getNetinfoRouteDelay(ni, usr))));

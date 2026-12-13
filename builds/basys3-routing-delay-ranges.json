@@ -52,10 +52,86 @@
       "range_sdf_sha256": "9d5c7459135063c6c056932d3d222b5de1bec64484b0752e971df7d3988b7b7e",
       "restored_earliest_values": 11,
       "tested_interconnects": 149
+    },
+    "mixed_clb_holdout": {
+      "archive_patch_sha256": "2213a706c1734771ae4f1ae34b7b41c38f40f620548cac1b92e0ba64869a8067",
+      "candidate_binary_sha256": "c414d2e4b9702e9ce3db01dfceaed0029008e0571f57f21314c1cf1099022c89",
+      "cohorts": {
+        "all": {
+          "early": {
+            "above_vivado_ps": 88,
+            "below_vivado_ps": 19,
+            "max_absolute_error_ps": 1262.0,
+            "median_absolute_error_ps": 710.0,
+            "median_signed_error_ps": 710.0,
+            "p95_absolute_error_ps": 1136.5
+          },
+          "paths": 108,
+          "scalar": {
+            "above_vivado_ps": 108,
+            "below_vivado_ps": 0,
+            "max_absolute_error_ps": 1262.0,
+            "median_absolute_error_ps": 769.5,
+            "median_signed_error_ps": 769.5,
+            "p95_absolute_error_ps": 1166.95
+          }
+        },
+        "cross_column": {
+          "early": {
+            "above_vivado_ps": 40,
+            "below_vivado_ps": 7,
+            "max_absolute_error_ps": 1262.0,
+            "median_absolute_error_ps": 781.0,
+            "median_signed_error_ps": 781.0,
+            "p95_absolute_error_ps": 1166.95
+          },
+          "paths": 48,
+          "scalar": {
+            "above_vivado_ps": 48,
+            "below_vivado_ps": 0,
+            "max_absolute_error_ps": 1262.0,
+            "median_absolute_error_ps": 866.0,
+            "median_signed_error_ps": 866.0,
+            "p95_absolute_error_ps": 1205.85
+          }
+        },
+        "within_column": {
+          "early": {
+            "above_vivado_ps": 48,
+            "below_vivado_ps": 12,
+            "max_absolute_error_ps": 1140.0,
+            "median_absolute_error_ps": 641.5,
+            "median_signed_error_ps": 641.5,
+            "p95_absolute_error_ps": 990.95
+          },
+          "paths": 60,
+          "scalar": {
+            "above_vivado_ps": 60,
+            "below_vivado_ps": 0,
+            "max_absolute_error_ps": 1140.0,
+            "median_absolute_error_ps": 678.5,
+            "median_signed_error_ps": 678.5,
+            "p95_absolute_error_ps": 990.95
+          }
+        }
+      },
+      "earlier_interconnect_bounds": 4976,
+      "fixed_route_reference_fasm_sha256": "0c5608af8ce7997cb891d68685110a714584c94e0bf507f52845ce4ff97348b4",
+      "identical_fasm_features": true,
+      "per_path_report_sha256": "a5553c718b8c0b2658d59d0447e9be3a6ee6de460c6e7c51d1431eeed1dbb594",
+      "ranged_sdf_sha256": "15f5e9fc4068ea48b13cf4add5a4d34e9e14ad51d457cf4fa959c0b14d2c7d38",
+      "routed_archive_sha256": "f6f4a5b67a390774ee8222e2e8b9c0b7a4e98a2ee4a84553abd2becaeff98789",
+      "routed_reload_sha256": "8a38a9d181598f3f6856849fdb5595e4bc51504f49180e9b2c92a49869ff74b8",
+      "scalar_sdf_sha256": "b06f4dd6a5738c9234b97534e0b3a66c717e7980396bf94276c92d7fd4d0bc56",
+      "scope": "Fast-corner routing alone on 108 fixed register-to-LUT-to-register data paths in seed 195",
+      "source_paths_sha256": "5c7d6fc0de8c24edf8d3ac68a949afb336642f2434362f535cbbec55c050524e",
+      "source_reference_sha256": "985b44b96475bf01bd3be2c768d7162db2cc5a8ce2b36eb23ac4e561f5413367",
+      "unchanged_late_bounds": 9570
     }
   },
   "part": "xc7a35tcpg236-1",
-  "patch_sha256": "edde662ec507b79a1449614a60496adbdd58663a295ff44f1d6de315179a612e",
+  "patch_sha256": "404a3f49854d022acd1bdeb98758a4bdbb203a38efa6a733c74f4c69126f658a",
+  "point_probes_patch_sha256": "edde662ec507b79a1449614a60496adbdd58663a295ff44f1d6de315179a612e",
   "scope": "Minimum and maximum SDF interconnect delays with the same open physical routes",
   "source_native_data_timing_sha256": "9254879818f38eaf137ac7b2cd36287a4e026cad0e510bc72df30cbee321143c",
   "status": "routed-interconnect-delay-ranges-evaluated"
