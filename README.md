@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `4ef8d56c87f3fe9d540a011e64c4c98b26be054e`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `1d12c5017d8dc6bfd4a5243797a7a1284970a9`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -340,6 +340,8 @@ The same model transferred to 100 paths in seed 186. Median absolute data-delay 
 Copy `paths-request.tsv` from that verified timing transfer into two fresh run directories. Run `python3 openxc7/compare-clb-slack.py predict <transfer-directory> <stress-directory> setup 1850` for the 1,850 ps setup period and use `hold 575` for the separate hold run with 575 ps of additional clock uncertainty. In each stress directory source `vivado/timing_right_clb_bank.tcl` with the same replay checkpoint and the matching check and value, and capture the console in `native.log`. Run `compare-clb-slack.py verify` with the original arguments to compare the saved estimates with Vivado. The estimates use open SDF clock and cell checks plus the reference fixture's clock uncertainty. The verifier checks the actual constraints, identical routing, and both false passes and false failures for the sampled paths. The definitions repository stores the reproduced results in `devices/xc7a35tcpg236-1/basys3-clb-slack-benchmark.json`.
 
 The same constraints on seed 186 reduced missed Vivado setup failures from 25 to 4 and missed hold failures from 54 to 23 after applying the data-delay calibration. The per-design counts are recorded in `devices/xc7a35tcpg236-1/basys3-clb-slack-benchmark-seed186.json`.
+
+Run `openxc7/fit-clb-slack-residual.py fit <calibration-json> --training <seed> <timing-run> --output <new-model>` with NumPy installed. Repeat `--training` for the six recorded builds and pass `--calibration-only 111` to use only that fixture's designated training cohort. To evaluate the correction, run `predict <held-out-cases> <model> --setup-period 1850 --setup-uncertainty 35 --hold-uncertainty 575 --output <new-predictions>` before generating the Vivado timing reports. After the established setup and hold comparisons, run `verify <held-out-cases> <predictions> <setup-run> <hold-run> --output <new-comparison>` to reproduce the timing metrics. On 98 seed-188 paths, the correction reduced average-sized errors and false alarms. Missed hold failures increased from seven to eight, so the model has advisory scope. [Held-out seed 188 timing evidence](builds/basys3-clb-slack-residual-seed188.json)
 
 ## Local tools
 
