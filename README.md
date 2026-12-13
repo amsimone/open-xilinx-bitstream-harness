@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `1d12c5017d8dc6bfd4a5243797a7a1284970a9`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `071047831caf9e38a24efab230771573093c709e`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -138,6 +138,8 @@ For the B4, B10 and B11 leaf checks, make a separate control directory for each 
 The two swaps verified 36 named GCLK-to-GFAN choices. The leaf checks verified the remaining 12, giving complete named clock-source coverage for both GFAN muxes and both interconnect orientations.
 
 Add `--clock-pins` to the bank generator to use fixed flip-flop clock pins instead of LUT inputs. Pass `clock` after the baseline directory or XDC when sourcing the three clock drivers. The swap and B6/B7 leaf checks completed the 48 named GCLK-to-CLK choices in the two INT orientations.
+
+Run `vivado/fabric_clock_fixture.py <baseline-directory>` and source `vivado/fabric_clock_baseline.tcl` there with the Basys 3 XDC. From a fresh route directory, run `vivado/fabric_clock_prefixes.py <baseline-directory> prefixes.tsv`, then source `vivado/fabric_clock_routes.tcl` with the baseline directory. These paths keep the original route from the selector to the fixed flip-flop clock pin. Use the grouped bitstream prediction and verification with `--record-baseline-mux-choices` to check both sides of each transition. The pilot and independent transfer complete the 16 named fabric sources at the local clock selectors.
 
 Run `vivado/gfan_bounce_routes.py <routed-gfan-bank> <int-routing-templates.tsv> <new-run>` to select unchecked GFAN continuations through FAN_ALT and BYP_ALT. Source `vivado/logic_output_routes.tcl` from a fresh route directory with the prepared run as its argument. Predict and verify the complete frame changes with `vivado/verify_imux_bank.py`. The two banks verified 13 named continuation switches while preserving the LUT pins and clock sources.
 
