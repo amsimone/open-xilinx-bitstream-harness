@@ -1,0 +1,18 @@
+--- a/xilinx/pack_io_xc7.cc
++++ b/xilinx/pack_io_xc7.cc
+@@ -1266,2 +1266,6 @@
+     cfg_rules[id_USR_ACCESSE2].new_type = id_USR_ACCESS_USR_ACCESS;
++    const auto phaser_input = ctx->id("PHASER_IN_PHY_PHASER_IN_PHY");
++    const auto phaser_reference = ctx->id("PHASER_REF_PHASER_REF");
++    cfg_rules[id_PHASER_IN_PHY].new_type = phaser_input;
++    cfg_rules[id_PHASER_REF].new_type = phaser_reference;
+     generic_xform(cfg_rules);
+@@ -1278,2 +1282,8 @@
+             log_info("    Constraining '%s' to site '%s'\n", ci->name.c_str(ctx), bel.c_str());
++        } else if (ci->type == phaser_input || ci->type == phaser_reference) {
++            auto loc = ci->attrs.find(ctx->id("LOC"));
++            if (loc != ci->attrs.end() && !ci->attrs.count(id_BEL)) {
++                auto bel = ci->type == phaser_input ? "PHASER_IN_PHY" : "PHASER_REF";
++                ci->attrs[id_BEL] = loc->second.as_string() + "/" + bel;
++            }
+         } else if (ci->type == id_STARTUP_STARTUP || ci->type == id_DCIRESET_DCIRESET ||

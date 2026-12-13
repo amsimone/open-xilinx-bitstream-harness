@@ -1,0 +1,42 @@
+{
+  "candidate_binary_sha256": "2003e0f71386ba2d818c36d89548bb034803c8763efcaa35571c02df0d7cda9e",
+  "hardware": "pending",
+  "isolated_chipdb_sha256": "5c8dbe62fd2cdfa64652f0e90c0c64319164ba2246a55d6b165c10191b96584c",
+  "nextpnr_revision": "bc9b234634cf80756b04ad4ea5f8e7a83293c425",
+  "non_phaser_blinky_seed_3": {
+    "changed_placements": {
+      "$PACKER_VCC_DRV": {
+        "after": "LIOB33_X0Y23/PSEUDO_VCC_BEL",
+        "before": "HCLK_IOB_X0Y26/PSEUDO_VCC_BEL"
+      }
+    },
+    "fasm_sha256": "00fb1eac689b14121e0bd70b649a918ed20e3163b74c555d313daed5d3b17bbb",
+    "frames_sha256": "eabe153417ecf3fa3f1333ac9057efee4d8e2ca1a1ee5720b6b64a41a4ab0f03",
+    "route_changes": 0
+  },
+  "part": "xc7a35tcpg236-1",
+  "placement_patch_sha256": "965deceae578a3e3163b1f12aa974f19172a7fec18e8ef34169407838602841a",
+  "placements": {
+    "lower": {
+      "bels": {
+        "phaser": "PHASER_IN_PHY_X1Y0/PHASER_IN_PHY",
+        "reference": "PHASER_REF_X1Y0/PHASER_REF"
+      },
+      "placed_json_sha256": "41911983acb56754710624805f552f0399cf3bbde8ceffd6bacb0e0c383738f6",
+      "source_sha256": "f44b3b7ca529a13ce88e7f0956be0ba4bc331c80b4d913cca9b5d62205fc75df"
+    },
+    "upper": {
+      "bels": {
+        "phaser": "PHASER_IN_PHY_X1Y4/PHASER_IN_PHY",
+        "reference": "PHASER_REF_X1Y1/PHASER_REF"
+      },
+      "placed_json_sha256": "7fa17c6a428e84f2f660d03a56605454241e484d092dc3719ebf12c852f0350b",
+      "source_sha256": "0f3e87024413006607603e3e7fb695a9f45c2e66c42edb9a922f36e8bb96e14f"
+    }
+  },
+  "routing_failure": "Failed to route arc 0 of net 'frequency_ref', from SITEWIRE/MMCME2_ADV_X1Y0/CLKOUT0 to SITEWIRE/PHASER_IN_PHY_X1Y0/FREQREFCLK.",
+  "routing_log_sha256": "336ce55fdd617fac272b7aa1e4107e9b0c93975dd923475f7a12a0195722ddb7",
+  "scope": "Open placement of PHASER_IN_PHY and PHASER_REF using independent lower and upper reference circuits",
+  "site_metadata_record_sha256": "fcdc0581b97f967a970a824e64f4f12b51f52c5c5620f61fbd03e8bccbdfe00e",
+  "status": "experimental-phaser-placement-verified"
+}
