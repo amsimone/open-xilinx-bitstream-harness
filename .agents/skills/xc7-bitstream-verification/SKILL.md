@@ -11,6 +11,7 @@ Use the Basys 3 part `xc7a35tcpg236-1` and the installed Vivado 2026.2 SW build 
 
 - Enumerate the relevant legal feature settings and interactions. Record the finite set being measured, including exclusions and the reason for each exclusion. Use positive and negative controls where they distinguish competing explanations.
 - Fix placement, effective physical pin mapping, routing, and bitstream options when changing a configuration feature. Record those controls from Vivado. When testing transfer, state which of those dimensions changes and keep the others comparable.
+- Preserve the physical PIP choice when multiple switches connect the same pair of routing nodes. Before accepting a replay with an explicit switch replacement, verify the unedited checkpoint round trip, the PIPs on each affected net, and the complete signed frame delta.
 - Derive rules from the designated extraction runs. Record transfer predictions before checking their results. Use independent settings, placements, or designs for verification. A Project X-Ray lookup used to translate frame addresses or select a test is a dependency of that result. Refer to it as a blind comparison only when the predicted behavior was derived independently.
 - Use `vivado/run.sh` and `vivado/run-lut-sweep.sh` for the LUT probe, then `vivado/verify_lut_sweep.py` to verify byte-exact round trips and the held-out combination. For other feature families, adapt the same controlled comparison.
 
