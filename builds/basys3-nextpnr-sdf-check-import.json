@@ -1,0 +1,220 @@
+{
+  "baseline_nextpnr": "bc9b234634cf80756b04ad4ea5f8e7a83293c425",
+  "baseline_project_xray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+  "files_with_checks": 41,
+  "part": "xc7a35tcpg236-1",
+  "patch_sha256": "c94cee8f452b526d9a387990db40b7fdf54a4d632ecb483e48da73f022fdc178",
+  "scope": "Artix-7 standalone positive-edge setup and hold records carried through the nextpnr chip database timing importer",
+  "source_sdf_sha256": {
+    "BRAM_L": "71fdc4268e7b5c7fa3884f2d71c7de077e7e46079b46d8fd1ac168735555302f",
+    "BRAM_R": "71fdc4268e7b5c7fa3884f2d71c7de077e7e46079b46d8fd1ac168735555302f",
+    "CFG_CENTER_MID": "120e57d254f8394507718098dd4fe299ede60d3228c3b4e90669577c9de64042",
+    "CFG_CENTER_TOP": "6dc7edd0792e8305dd8309933c264512fc6a22f45cf0386422edc219d5a3b20a",
+    "CLBLL_L": "64317dce36fb887f93b18c4020382cea2d94668f2ffe6417b6bd78787f80001e",
+    "CLBLL_R": "64317dce36fb887f93b18c4020382cea2d94668f2ffe6417b6bd78787f80001e",
+    "CLBLM_L": "9461f82cd0dbf257bc8efa85899bac3b187962cd3fe5dec44b252a6b37f6b9d9",
+    "CLBLM_R": "9461f82cd0dbf257bc8efa85899bac3b187962cd3fe5dec44b252a6b37f6b9d9",
+    "CLK_HROW_BOT_R": "c396e1f4aa219633ad558731183c49ec9e92659b79eeff85b42fdac0de7c2368",
+    "CLK_HROW_TOP_R": "c396e1f4aa219633ad558731183c49ec9e92659b79eeff85b42fdac0de7c2368",
+    "CMT_FIFO_L": "ff96f865bbd65952c73a8b8065c1ba6763ad61c94fe1ba40406dbdd850d4da04",
+    "CMT_FIFO_R": "ff96f865bbd65952c73a8b8065c1ba6763ad61c94fe1ba40406dbdd850d4da04",
+    "CMT_TOP_L_LOWER_B": "668be5d275b3b9522a2e02aa7789bd4df746ddf4eaf14ddb2c29d20ca8f5c751",
+    "CMT_TOP_L_LOWER_T": "bda848e132cf93158addf5db6e449dd5d79050155bd2ba52ccad7bd3c1607ec4",
+    "CMT_TOP_L_UPPER_B": "e56222b18e7fabf7473656f7446958e93373a3bf956ca75968d26f9c652fa14e",
+    "CMT_TOP_L_UPPER_T": "24408756edd72f9c82dc2badb3e94e372916c00c407e86a88db1274f8951d721",
+    "CMT_TOP_R_LOWER_B": "668be5d275b3b9522a2e02aa7789bd4df746ddf4eaf14ddb2c29d20ca8f5c751",
+    "CMT_TOP_R_LOWER_T": "bda848e132cf93158addf5db6e449dd5d79050155bd2ba52ccad7bd3c1607ec4",
+    "CMT_TOP_R_UPPER_B": "e56222b18e7fabf7473656f7446958e93373a3bf956ca75968d26f9c652fa14e",
+    "CMT_TOP_R_UPPER_T": "24408756edd72f9c82dc2badb3e94e372916c00c407e86a88db1274f8951d721",
+    "DSP_L": "3f9923d175379d32f859a8d3e07992c0174cabe3b260c14b69394009fa1d0569",
+    "DSP_R": "3f9923d175379d32f859a8d3e07992c0174cabe3b260c14b69394009fa1d0569",
+    "GTP_CHANNEL_0": "fd93513fb5389752c1f1716bf15c2d3d118666e9f968533bb50d845504deb5ff",
+    "GTP_CHANNEL_1": "fd93513fb5389752c1f1716bf15c2d3d118666e9f968533bb50d845504deb5ff",
+    "GTP_CHANNEL_2": "fd93513fb5389752c1f1716bf15c2d3d118666e9f968533bb50d845504deb5ff",
+    "GTP_CHANNEL_3": "fd93513fb5389752c1f1716bf15c2d3d118666e9f968533bb50d845504deb5ff",
+    "GTP_COMMON": "6176fa60f0ceb61a8e70dde3b96c137fa84ba09683d6deedb01486f653fa3552",
+    "HCLK_CMT": "2e60feee8ddc9e67946362378ff347e1fedd2dbabe346e745a2ea83a6abe0dbf",
+    "HCLK_CMT_L": "2e60feee8ddc9e67946362378ff347e1fedd2dbabe346e745a2ea83a6abe0dbf",
+    "LIOI3": "3bb5a39c36bcd83a540200072baa4c36057960fa1e35f5fcba875f2a755c34a1",
+    "LIOI3_SING": "4cd6468585cb94150403030132d9ba73b414875a93a3f87b8e5a8d56a64ef43f",
+    "LIOI3_TBYTESRC": "3bb5a39c36bcd83a540200072baa4c36057960fa1e35f5fcba875f2a755c34a1",
+    "LIOI3_TBYTETERM": "3bb5a39c36bcd83a540200072baa4c36057960fa1e35f5fcba875f2a755c34a1",
+    "MONITOR_BOT": "8adb21c5b19dc331cfeba427e65c1c15f33fbd7e43427acba206c109f5ce9985",
+    "PCIE_BOT": "5b91b2503c0c84b023463a712c13c61399b59765cce941e39676570cf93a7de6",
+    "RIOI3": "3bb5a39c36bcd83a540200072baa4c36057960fa1e35f5fcba875f2a755c34a1",
+    "RIOI3_SING": "3bb5a39c36bcd83a540200072baa4c36057960fa1e35f5fcba875f2a755c34a1",
+    "RIOI3_TBYTESRC": "3bb5a39c36bcd83a540200072baa4c36057960fa1e35f5fcba875f2a755c34a1",
+    "RIOI3_TBYTETERM": "3bb5a39c36bcd83a540200072baa4c36057960fa1e35f5fcba875f2a755c34a1",
+    "slicel": "fd31d66077f869d01f13d9fabbd0dcd38b4aab0322179ecf9ac190a3b70c5456",
+    "slicem": "3d2da5714d8c81165fa51403fb719b3ddd9e7ea7ab79280ae4e157d11a29172e"
+  },
+  "standalone_checks": 4704,
+  "status": "isolated-standalone-sdf-check-import-verified",
+  "tiles": {
+    "BRAM_L": {
+      "HOLD": 47,
+      "SETUP": 47
+    },
+    "BRAM_R": {
+      "HOLD": 47,
+      "SETUP": 47
+    },
+    "CFG_CENTER_MID": {
+      "HOLD": 4,
+      "SETUP": 4
+    },
+    "CFG_CENTER_TOP": {
+      "HOLD": 3,
+      "SETUP": 3
+    },
+    "CLBLL_L": {
+      "HOLD": 5,
+      "SETUP": 5
+    },
+    "CLBLL_R": {
+      "HOLD": 5,
+      "SETUP": 5
+    },
+    "CLBLM_L": {
+      "HOLD": 51,
+      "SETUP": 51
+    },
+    "CLBLM_R": {
+      "HOLD": 51,
+      "SETUP": 51
+    },
+    "CLK_HROW_BOT_R": {
+      "HOLD": 2,
+      "SETUP": 2
+    },
+    "CLK_HROW_TOP_R": {
+      "HOLD": 2,
+      "SETUP": 2
+    },
+    "CMT_FIFO_L": {
+      "HOLD": 24,
+      "SETUP": 24
+    },
+    "CMT_FIFO_R": {
+      "HOLD": 24,
+      "SETUP": 24
+    },
+    "CMT_TOP_L_LOWER_B": {
+      "HOLD": 6,
+      "SETUP": 6
+    },
+    "CMT_TOP_L_LOWER_T": {
+      "HOLD": 34,
+      "SETUP": 34
+    },
+    "CMT_TOP_L_UPPER_B": {
+      "HOLD": 40,
+      "SETUP": 40
+    },
+    "CMT_TOP_L_UPPER_T": {
+      "HOLD": 4,
+      "SETUP": 4
+    },
+    "CMT_TOP_R_LOWER_B": {
+      "HOLD": 6,
+      "SETUP": 6
+    },
+    "CMT_TOP_R_LOWER_T": {
+      "HOLD": 34,
+      "SETUP": 34
+    },
+    "CMT_TOP_R_UPPER_B": {
+      "HOLD": 40,
+      "SETUP": 40
+    },
+    "CMT_TOP_R_UPPER_T": {
+      "HOLD": 4,
+      "SETUP": 4
+    },
+    "DSP_L": {
+      "HOLD": 130,
+      "SETUP": 130
+    },
+    "DSP_R": {
+      "HOLD": 130,
+      "SETUP": 130
+    },
+    "GTP_CHANNEL_0": {
+      "HOLD": 56,
+      "SETUP": 56
+    },
+    "GTP_CHANNEL_1": {
+      "HOLD": 56,
+      "SETUP": 56
+    },
+    "GTP_CHANNEL_2": {
+      "HOLD": 56,
+      "SETUP": 56
+    },
+    "GTP_CHANNEL_3": {
+      "HOLD": 56,
+      "SETUP": 56
+    },
+    "GTP_COMMON": {
+      "HOLD": 4,
+      "SETUP": 4
+    },
+    "HCLK_CMT": {
+      "HOLD": 2,
+      "SETUP": 2
+    },
+    "HCLK_CMT_L": {
+      "HOLD": 2,
+      "SETUP": 2
+    },
+    "LIOI3": {
+      "HOLD": 37,
+      "SETUP": 36
+    },
+    "LIOI3_SING": {
+      "HOLD": 82,
+      "SETUP": 81
+    },
+    "LIOI3_TBYTESRC": {
+      "HOLD": 37,
+      "SETUP": 36
+    },
+    "LIOI3_TBYTETERM": {
+      "HOLD": 37,
+      "SETUP": 36
+    },
+    "MONITOR_BOT": {
+      "HOLD": 4,
+      "SETUP": 4
+    },
+    "PCIE_BOT": {
+      "HOLD": 1035,
+      "SETUP": 1035
+    },
+    "RIOI3": {
+      "HOLD": 37,
+      "SETUP": 36
+    },
+    "RIOI3_SING": {
+      "HOLD": 37,
+      "SETUP": 36
+    },
+    "RIOI3_TBYTESRC": {
+      "HOLD": 37,
+      "SETUP": 36
+    },
+    "RIOI3_TBYTETERM": {
+      "HOLD": 37,
+      "SETUP": 36
+    },
+    "slicel": {
+      "HOLD": 5,
+      "SETUP": 5
+    },
+    "slicem": {
+      "HOLD": 46,
+      "SETUP": 46
+    }
+  },
+  "verification_code_sha256": "826f54c1dbe6700d7310ffeeee34b0b36ad911832195ebf70977ba37b6f293e4"
+}

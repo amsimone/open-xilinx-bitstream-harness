@@ -1,0 +1,47 @@
+diff --git a/xilinx/python/nextpnr_structs.py b/xilinx/python/nextpnr_structs.py
+index ca20062..b3ab1cb 100644
+--- a/xilinx/python/nextpnr_structs.py
++++ b/xilinx/python/nextpnr_structs.py
+@@ -179,7 +179,10 @@ class NextpnrCellTiming:
+ 			if isinstance(entry, parse_sdf.IOPath):
+ 				cell.delays.append(NextpnrPropDelay.from_sdf_iopath(entry))
+ 			elif isinstance(entry, parse_sdf.SetupHoldCheck):
+-				cell.checks.append(NextpnrTimingCheck.from_sdf_setuphold(entry))
++				cell.checks.extend(NextpnrTimingCheck.from_sdf_setuphold(entry))
++			elif isinstance(entry, parse_sdf.StandaloneTimingCheck):
++				kind = NextpnrTmgChkType["TIMING_CHECK_" + entry.kind]
++				cell.checks.append(NextpnrTimingCheck(kind, entry.pin, entry.clock, entry.delay.minv, entry.delay.maxv))
+ 			elif isinstance(entry, parse_sdf.WidthCheck):
+ 				cell.checks.append(NextpnrTimingCheck.from_sdf_width(entry))
+ 			else:
+diff --git a/xilinx/python/parse_sdf.py b/xilinx/python/parse_sdf.py
+index 2eea49e..e849b44 100644
+--- a/xilinx/python/parse_sdf.py
++++ b/xilinx/python/parse_sdf.py
+@@ -31,6 +31,14 @@ class SetupHoldCheck:
+         self.hold = hold
+ 
+ 
++class StandaloneTimingCheck:
++    def __init__(self, kind, pin, clock, delay):
++        self.kind = kind
++        self.pin = pin
++        self.clock = clock
++        self.delay = delay
++
++
+ class WidthCheck:
+     def __init__(self, clock, width):
+         self.clock = clock
+@@ -128,6 +136,11 @@ def parse_sdf_file(filename):
+                     if check[0] == "SETUPHOLD":
+                         cell.entries.append(
+                             SetupHoldCheck(check[1], check[2], parse_delay(check[3][0]), parse_delay(check[4][0])))
++                    elif check[0] in ("SETUP", "HOLD") and len(check) == 4 and isinstance(check[1], str):
++                        # Project X-Ray emits unconditioned, positive-edge standalone checks.
++                        clock = check[2]
++                        if isinstance(clock, list) and len(clock) == 2 and clock[0] == "posedge" and isinstance(clock[1], str):
++                            cell.entries.append(StandaloneTimingCheck(check[0], check[1], clock[1], parse_delay(check[3][0])))
+                     elif check[0] == "WIDTH":
+                         cell.entries.append(WidthCheck(check[1], parse_delay(check[2][0])))
+         sdf.cells[(celltype, inst)] = cell
