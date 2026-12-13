@@ -9,6 +9,19 @@ set_property BITSTREAM.GENERAL.COMPRESS FALSE [current_design]
 set_property BITSTREAM.GENERAL.CRC DISABLE [current_design]
 set_property BITSTREAM.SEU.ESSENTIALBITS NO [current_design]
 place_design
+if {[file isfile wide-mux-placements.tsv]} {
+    set placements [open wide-mux-placements.tsv r]
+    if {[gets $placements] ne "cell\tsite\tbel"} {error "Unexpected wide mux placement table"}
+    while {[gets $placements row] >= 0} {
+        lassign [split $row \t] name site bel
+        set cell [get_cells -quiet -filter [format {NAME == "%s"} $name]]
+        if {[llength $cell] != 1 || [get_property LOC $cell] ne $site ||
+                ![string match "*.$bel" [get_property BEL $cell]]} {
+            error "Wide mux cell $name did not retain its placement at $site/$bel"
+        }
+    }
+    close $placements
+}
 route_design
 report_route_status -file route-status.rpt
 report_timing_summary -file timing.rpt

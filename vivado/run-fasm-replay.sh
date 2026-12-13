@@ -35,6 +35,7 @@ if grep '^// ERROR' fasm2bels.log | grep -vE 'CLK_BUFG_BOT_R_X60Y48(/CLK_BUFG_BU
     exit 1
 fi
 sed -i 's/^set_property FIXED_ROUTE \$route \$net$/if {[string trim $route] ne {}} { set_property FIXED_ROUTE $route $net }/' replay.tcl
+python3 "$project/vivado/prepare_wide_mux_replay.py"
 
 cat "$build/design.fasm" "$project/vivado/basys3-pudc-b.fasm" > pudc.fasm
 "$toolchain/bin/fasm2frames" --part "$part" --db-root "$database" pudc.fasm > pudc.frames 2> pudc.log
