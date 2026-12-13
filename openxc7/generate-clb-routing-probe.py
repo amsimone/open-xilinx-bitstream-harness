@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a Basys 3 fabric probe placed in one CLB tile type."""
+"""Generate a placed Basys 3 routing probe."""
 
 import argparse
 from collections import defaultdict
@@ -36,7 +36,7 @@ def placements(grid, size, variant, tile_type, row_offset):
     return result
 
 
-def verilog(pairs, size, variant, top, tap_offsets):
+def verilog(pairs, size, variant, top, tap_offsets, cross_group=None):
     rng = Random(9000 + variant)
     lines = [f"module {top}(input wire clk, switch0, switch1, output wire [3:0] led);",
              f"    wire [{len(pairs) - 1}:0] state, next_state;"]
@@ -45,6 +45,9 @@ def verilog(pairs, size, variant, top, tap_offsets):
         group, lane = divmod(index, size)
         start = group * size
         values = [f"state[{start + (lane + offset) % size}]" for offset in tap_offsets]
+        if cross_group is not None:
+            neighbor = cross_group[group] * size
+            values[-2:] = [f"state[{neighbor + (lane + offset) % size}]" for offset in tap_offsets[-2:]]
         if lane == 0:
             values[0] = "switch0"
         elif lane == 1:
@@ -60,13 +63,25 @@ def verilog(pairs, size, variant, top, tap_offsets):
     return "\n".join([*lines, "endmodule", ""])
 
 
-def mixed_probe(grid, size, variant, row_offset, tap_offsets):
-    modules, pairs = [], []
+def mixed_probe(grid, size, variant, row_offset, tap_offsets, across_columns):
+    placements_by_type = [placements(grid, size, variant, tile_type, row_offset) for tile_type in MIXED_TYPES]
+    pairs = [pair for selected in placements_by_type for pair in selected]
+    if across_columns:
+        groups = defaultdict(list)
+        for group, (tile, _) in enumerate(pairs[::size]):
+            kind, _, _ = tile.rpartition("_X")
+            where = grid.loc_of_tilename(tile)
+            row = int(tile.rsplit("Y", 1)[1]) // 50
+            groups[row].append((where.grid_x, kind, group))
+        neighbors = {}
+        for columns in groups.values():
+            for x, kind, group in columns:
+                _, neighbors[group] = min((abs(x - other), index) for other, family, index in columns if kind != family)
+        return pairs, verilog(pairs, size, variant, "mixed_clb_probe", tap_offsets, neighbors)
+    modules = [verilog(selected, size, variant, f"probe_{index}", tap_offsets)
+               for index, selected in enumerate(placements_by_type)]
     lines = ["module mixed_clb_probe(input wire clk, switch0, switch1, output wire [3:0] led);"]
-    for index, tile_type in enumerate(MIXED_TYPES):
-        placed = placements(grid, size, variant, tile_type, row_offset)
-        modules.append(verilog(placed, size, variant, f"probe_{index}", tap_offsets))
-        pairs.extend(placed)
+    for index in range(len(MIXED_TYPES)):
         lines.append(f"    wire [3:0] taps_{index};")
     for index in range(len(MIXED_TYPES)):
         lines.append(f"    probe_{index} group_{index}(clk, switch0, switch1, taps_{index});")
@@ -84,13 +99,18 @@ def main():
     parser.add_argument("--row-offset", type=int, default=0, help="rotate the sampled rows within each column group")
     parser.add_argument("--tap-offsets", type=int, nargs=6, default=DEFAULT_TAPS,
                         help="six distinct destination offsets within each group")
+    parser.add_argument("--across-columns", action="store_true",
+                        help="Drive two LUT inputs from the nearest column of a different CLB type in the same clock row")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     if len(set(args.tap_offsets)) != 6 or any(not 0 < offset < args.per_group for offset in args.tap_offsets):
         parser.error("tap offsets must be distinct and between 1 and the group size minus one")
+    if args.across_columns and args.tile_type != "all":
+        parser.error("cross-column taps require --tile-type all")
     grid = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART).grid()
     if args.tile_type == "all":
-        pairs, source = mixed_probe(grid, args.per_group, args.variant, args.row_offset, args.tap_offsets)
+        pairs, source = mixed_probe(grid, args.per_group, args.variant, args.row_offset, args.tap_offsets,
+                                    args.across_columns)
     else:
         pairs = placements(grid, args.per_group, args.variant, args.tile_type, args.row_offset)
         source = verilog(pairs, args.per_group, args.variant, TOPS[args.tile_type], args.tap_offsets)
