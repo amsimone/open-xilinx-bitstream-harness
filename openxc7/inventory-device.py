@@ -19,6 +19,7 @@ from differential_output_corrections import MANIFEST as DIFFERENTIAL_OVERLAY_MAN
 from dsp_arithmetic_corrections import MANIFEST as DSP_OVERLAY_MANIFEST
 from idelay_pipeline_corrections import MANIFEST as IDELAY_OVERLAY_MANIFEST
 from mmcm_compensation_corrections import MANIFEST as MMCM_OVERLAY_MANIFEST
+from mmcm_fractional_power_fasm import MANIFEST as MMCM_FRACTIONAL_POWER_MANIFEST
 from part_layout import BLOCK_TYPES, ECC_MASK, ECC_WORD, FRAME_WORDS, data_mask, read_part_layout
 from prjxray_corrections import MANIFEST as PRJXRAY_OVERLAY_MANIFEST
 
@@ -138,10 +139,11 @@ def build_evidence(inventory, build, replay, database_commit, routing_sites):
                           ("differential_overlay", DIFFERENTIAL_OVERLAY_MANIFEST),
                           ("dsp_overlay", DSP_OVERLAY_MANIFEST),
                           ("idelay_pipeline_overlay", IDELAY_OVERLAY_MANIFEST),
-                          ("mmcm_compensation_overlay", MMCM_OVERLAY_MANIFEST)):
+                          ("mmcm_compensation_overlay", MMCM_OVERLAY_MANIFEST),
+                          ("mmcm_fractional_power", MMCM_FRACTIONAL_POWER_MANIFEST)):
         if overlay := report["build"].get(key):
             if digest(build / manifest) != overlay:
-                raise ValueError(f"Project X-Ray correction evidence changed in {build}")
+                raise ValueError(f"Assembly correction evidence changed in {build}")
             sources[f"{key}_sha256"] = overlay
     if replay:
         evidence = replay / "replay-feature-evidence.tsv"
@@ -317,6 +319,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-mmcm-clock-divider-verified",
                 "controlled-mmcm-boolean-verified",
                 "controlled-mmcm-compensation-verified",
+                "controlled-mmcm-fractional-power-verified",
                 "controlled-idelay-variable-modes-verified",
                 "controlled-idelay-variable-modes-transferred",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",

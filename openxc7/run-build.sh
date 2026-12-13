@@ -56,6 +56,14 @@ if grep -Eq '"EN_ECC_(READ|WRITE)"[[:space:]]*:[[:space:]]*"TRUE"' routed.json; 
         printf 'ram36_ecc_fasm\t%s\n' "${hash%% *}" >> build.tsv
     fi
 fi
+if grep -Eq '^CMT_TOP_L_LOWER_B_X106Y9\.MMCME2_ADV\.(CLKOUT0|CLKFBOUT)_CLKOUT2_FRAC_EN\[0\]' design.fasm; then
+    "$toolchain/venv/bin/python" "$project_dir/openxc7/mmcm_fractional_power_fasm.py" \
+        "$run_dir" "$definitions/basys3-mmcm-fractional-power.json"
+    if [[ -f mmcm-fractional-power/manifest.json ]]; then
+        hash=$(sha256sum -- mmcm-fractional-power/manifest.json)
+        printf 'mmcm_fractional_power\t%s\n' "${hash%% *}" >> build.tsv
+    fi
+fi
 if grep -Eq '"IOSTANDARD"[[:space:]]*:[[:space:]]*"(LVDS_25|RSDS_25|PPDS_25|MINI_LVDS_25|DIFF_HSTL_I|DIFF_HSTL_II|DIFF_SSTL15|DIFF_SSTL15_R)"' routed.json; then
     assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/differential_output_corrections.py" \
         "$run_dir" "$assembly_database" "$definitions")

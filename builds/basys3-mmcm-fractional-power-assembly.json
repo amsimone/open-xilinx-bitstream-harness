@@ -1,0 +1,210 @@
+{
+  "cases": {
+    "both": {
+      "absolute_power_register": {
+        "0040151c_021_24": 1,
+        "0040151c_021_25": 0,
+        "0040151c_021_26": 1,
+        "0040151c_021_27": 0,
+        "0040151c_021_28": 0,
+        "0040151c_021_29": 0,
+        "0040151c_021_30": 0,
+        "0040151c_021_31": 0,
+        "0040151d_021_24": 0,
+        "0040151d_021_25": 1,
+        "0040151d_021_26": 0,
+        "0040151d_021_27": 1,
+        "0040151d_021_28": 0,
+        "0040151d_021_29": 0,
+        "0040151d_021_30": 0,
+        "0040151d_021_31": 0
+      },
+      "case": "both",
+      "complete_cmt_delta_matched": false,
+      "feature_ledger_sha256": "f23e1dd6e42526423544d87f034e7b0d6d8c87af0c70b0c347fb63bc0d2f0d8f",
+      "hardware": "pending",
+      "model_sha256": "9b171d4641feb08818b664b673f5db8d947cc4d0f68241f36fbf9b4336abe4a9",
+      "open_bitstream_sha256": "97888bcb5f64a52fd2be4965d033c1cafea4290b2d8aa5c6e2d50eb0b0b561a7",
+      "part": "xc7a35tcpg236-1",
+      "positions_checked": 16,
+      "project_encoder_payload_sha256": "d2a1796875006054593d3d433a81f6535358ddd41eda5970ad223f6960d16766",
+      "remaining_cmt_positions": {
+        "open_only": {
+          "0040151d_029_18": 1,
+          "0040151d_029_28": 0,
+          "0040151d_030_02": 1
+        },
+        "vivado_only": {
+          "0040151c_030_01": 1
+        }
+      },
+      "source_sha256": "366750007399582644afcbc47b7c5bbbf2dcd9f16208e90284fcd531286177f3",
+      "status": "absolute-mmcm-fractional-power-fields-match",
+      "uncorrected_open_bitstream_sha256": "5b00a9a74a8674d88717482ade4ab4d7385920253f2c1fd48d124e0c01bf55e4",
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "3cfc50c396724155335d51cbfa12abf5e47794742fe5c9be81b4a31e08eac834",
+      "vivado_build": "6713330",
+      "whole_open_frame_changes": {
+        "0040151c_021_24": 1,
+        "0040151c_021_26": 1,
+        "0040151d_021_25": 1
+      }
+    },
+    "fb125": {
+      "absolute_power_register": {
+        "0040151c_021_24": 1,
+        "0040151c_021_25": 0,
+        "0040151c_021_26": 1,
+        "0040151c_021_27": 0,
+        "0040151c_021_28": 0,
+        "0040151c_021_29": 0,
+        "0040151c_021_30": 0,
+        "0040151c_021_31": 0,
+        "0040151d_021_24": 0,
+        "0040151d_021_25": 1,
+        "0040151d_021_26": 0,
+        "0040151d_021_27": 1,
+        "0040151d_021_28": 0,
+        "0040151d_021_29": 0,
+        "0040151d_021_30": 0,
+        "0040151d_021_31": 0
+      },
+      "case": "fb125",
+      "complete_cmt_delta_matched": true,
+      "feature_ledger_sha256": "d6ce54d2010dbb6086380890e974553050c86a08acc759997b30e44bcb3dcf10",
+      "hardware": "pending",
+      "model_sha256": "9b171d4641feb08818b664b673f5db8d947cc4d0f68241f36fbf9b4336abe4a9",
+      "open_bitstream_sha256": "2da34f6218d2b036adccc140cf6b6dfec1393237daaa18985672769fff6e9f60",
+      "part": "xc7a35tcpg236-1",
+      "positions_checked": 16,
+      "project_encoder_payload_sha256": "02c69ef285b49f77d85ca877b3c3274efcb7953c46e597b010e0a54800b3551f",
+      "remaining_cmt_positions": {
+        "open_only": {},
+        "vivado_only": {}
+      },
+      "source_sha256": "8eedbdc913171e43118537aa3e76a1cf633d56e6a3275e5e985bd74c0ec8ef51",
+      "status": "absolute-mmcm-fractional-power-fields-match",
+      "uncorrected_open_bitstream_sha256": "bcdb01c37556a579e2e71a41a57b0403e86bca7e6db023a48192be3872494d05",
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "1086e46d1fe4f3b6894e4d5652095a67cdc01af33dece7b4c08693f42d39565a",
+      "vivado_build": "6713330",
+      "whole_open_frame_changes": {
+        "0040151c_021_24": 1,
+        "0040151c_021_26": 1,
+        "0040151d_021_25": 1
+      }
+    },
+    "out125": {
+      "absolute_power_register": {
+        "0040151c_021_24": 1,
+        "0040151c_021_25": 0,
+        "0040151c_021_26": 1,
+        "0040151c_021_27": 0,
+        "0040151c_021_28": 0,
+        "0040151c_021_29": 0,
+        "0040151c_021_30": 0,
+        "0040151c_021_31": 0,
+        "0040151d_021_24": 0,
+        "0040151d_021_25": 1,
+        "0040151d_021_26": 0,
+        "0040151d_021_27": 1,
+        "0040151d_021_28": 0,
+        "0040151d_021_29": 0,
+        "0040151d_021_30": 0,
+        "0040151d_021_31": 0
+      },
+      "case": "out125",
+      "complete_cmt_delta_matched": true,
+      "complete_cmt_frame_changes": {
+        "0040151c_021_24": 1,
+        "0040151c_021_26": 1,
+        "0040151c_029_18": 1,
+        "0040151d_021_25": 1,
+        "0040151d_029_17": 1,
+        "0040151d_029_18": 1,
+        "0040151d_029_28": 0,
+        "0040151d_029_31": 0
+      },
+      "feature_ledger_sha256": "dc78fd401b10527094ddae965bea0b3b5e943790224ce39850c40ad762963440",
+      "hardware": "pending",
+      "model_sha256": "9b171d4641feb08818b664b673f5db8d947cc4d0f68241f36fbf9b4336abe4a9",
+      "open_bitstream_sha256": "e081ec1e74f52298daa12754b57542cf131197b125c1d319bb4075cf2be1308f",
+      "part": "xc7a35tcpg236-1",
+      "positions_checked": 16,
+      "project_encoder_payload_sha256": "0737c0bfee1ba7ba3dcdbcaea4c5d7c766504c6aaf22826489fac4d45460a0ea",
+      "remaining_cmt_positions": {
+        "open_only": {},
+        "vivado_only": {}
+      },
+      "source_sha256": "d58e3b67f382ba08ce02b0e7e650573fb44fe8c0ffca2ca1870347b6485eb62d",
+      "status": "absolute-mmcm-fractional-power-fields-match",
+      "uncorrected_open_bitstream_sha256": "9e5bd42b764f9bd4c7c26e3b19377910adfdf13c9ca0b67afe158952bd33a32a",
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "62e991ce4d8f7b67800671d16dbbb163183e3410c7b63bfe110d00d7935964f4",
+      "vivado_build": "6713330",
+      "whole_open_frame_changes": {
+        "0040151c_021_24": 1,
+        "0040151c_021_26": 1,
+        "0040151d_021_25": 1
+      }
+    },
+    "out375": {
+      "absolute_power_register": {
+        "0040151c_021_24": 1,
+        "0040151c_021_25": 0,
+        "0040151c_021_26": 1,
+        "0040151c_021_27": 0,
+        "0040151c_021_28": 0,
+        "0040151c_021_29": 0,
+        "0040151c_021_30": 0,
+        "0040151c_021_31": 0,
+        "0040151d_021_24": 0,
+        "0040151d_021_25": 1,
+        "0040151d_021_26": 0,
+        "0040151d_021_27": 1,
+        "0040151d_021_28": 0,
+        "0040151d_021_29": 0,
+        "0040151d_021_30": 0,
+        "0040151d_021_31": 0
+      },
+      "case": "out375",
+      "complete_cmt_delta_matched": false,
+      "feature_ledger_sha256": "2a4bb7b20da31cb0ff1dad5924c79d7b81b664d95d5c48ec6f5ee24c727a6536",
+      "hardware": "pending",
+      "model_sha256": "9b171d4641feb08818b664b673f5db8d947cc4d0f68241f36fbf9b4336abe4a9",
+      "open_bitstream_sha256": "ca794042fa1fe7e35a19c089cace28eef067f051f817ff48632603e87c52cf72",
+      "part": "xc7a35tcpg236-1",
+      "positions_checked": 16,
+      "project_encoder_payload_sha256": "ce45cbef20526dfbab6e126e850d3e3fd6c28037e583ebe898211230047ec1d4",
+      "remaining_cmt_positions": {
+        "open_only": {
+          "0040151d_029_18": 1,
+          "0040151d_029_28": 0,
+          "0040151d_030_02": 1
+        },
+        "vivado_only": {
+          "0040151c_030_01": 1
+        }
+      },
+      "source_sha256": "3996e17714bc6e41a4cd1b61be821f6efb15a6f86400fda63b5c8f980d2c51c6",
+      "status": "absolute-mmcm-fractional-power-fields-match",
+      "uncorrected_open_bitstream_sha256": "98c915a1779a59073c8c9b3fd355961d6fa845cd5636908bf3c0b02e7581ff49",
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "13ad901d4cf7bdc2e0d6cd03f6a7e78e953b913ef1021249af1d3eac7075234f",
+      "vivado_build": "6713330",
+      "whole_open_frame_changes": {
+        "0040151c_021_24": 1,
+        "0040151c_021_26": 1,
+        "0040151d_021_25": 1
+      }
+    }
+  },
+  "hardware": "pending",
+  "integer_native_baseline_sha256": "64bf1fc18df3522b902ccc955a8c9ffe49eff462c1e78b28a530f5541658dd53",
+  "integer_open_baseline_sha256": "24addadf97f1c4650acbd83e1dae508f8eb6416a7c5c6e5d742d37c80fb5aa18",
+  "part": "xc7a35tcpg236-1",
+  "scope": "MMCME2_ADV_X1Y0",
+  "status": "fractional-power-register-and-rust-payloads-verified",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}

@@ -18,6 +18,7 @@ from dsp_arithmetic_corrections import database_for_run as dsp_database_for_run
 from idelay_pipeline_corrections import database_for_run as idelay_database_for_run
 from mmcm_compensation_corrections import ADDED as MMCM_COMPENSATION_FEATURE, FASM as MMCM_COMPENSATION_FASM
 from mmcm_compensation_corrections import database_for_run as mmcm_database_for_run
+from mmcm_fractional_power_fasm import verify_fragment as verify_fractional_power
 from prjxray_corrections import database_for_run
 from ram36_ecc_fasm import ADDED_FASM, routed_ecc_features
 
@@ -69,12 +70,13 @@ def assembler_stepdown_features(database, part, declared):
     return propagated - declared
 
 
-def inventory(run, database, part, ecc_digest, compensation):
+def inventory(run, database, part, ecc_digest, compensation, fractional_power):
     source = run / (MMCM_COMPENSATION_FASM if compensation else "design.fasm")
     explicit = set(enabled_features(fasm.parse_fasm_filename(str(source))))
     compensation_fields = {(name, index) for name, index in explicit
                            if compensation and name.endswith("." + MMCM_COMPENSATION_FEATURE)}
-    explicit -= compensation_fields
+    fractional_fields = verify_fractional_power(run, explicit, fractional_power)
+    explicit -= compensation_fields | fractional_fields
     ecc = set()
     if ecc_digest:
         fragment = (run / ADDED_FASM).read_bytes()
@@ -86,7 +88,8 @@ def inventory(run, database, part, ecc_digest, compensation):
     required = set(enabled_features(fasm.parse_fasm_string(
         "\n".join(sorted(database.get_required_fasm_features(part)))
     )))
-    implied = ecc | compensation_fields | assembler_stepdown_features(database, part, explicit | required | ecc)
+    implied = (ecc | compensation_fields | fractional_fields
+               | assembler_stepdown_features(database, part, explicit | required | ecc))
     grid = database.grid()
     rows = []
     assignments = {}
@@ -233,7 +236,8 @@ def main():
     compensation = metadata.get("mmcm_compensation_overlay")
     root = mmcm_database_for_run(run, root, compensation)
     database = Database(str(root), metadata["part"])
-    stats, assignments = inventory(run, database, metadata["part"], metadata.get("ram36_ecc_fasm"), compensation)
+    stats, assignments = inventory(run, database, metadata["part"], metadata.get("ram36_ecc_fasm"),
+                                   compensation, metadata.get("mmcm_fractional_power"))
     bitstream = run / "design.bit"
     frames = run / "design.frames"
     assembled = bitstream.is_file() and bitstream.stat().st_size > 0
