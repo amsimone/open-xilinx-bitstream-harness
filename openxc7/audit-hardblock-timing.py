@@ -109,11 +109,84 @@ def native_configuration(folder, primitive, fixture):
     return {"native_inventory_sha256": digest(path), "open_routed_sha256": digest(routed), "placements": effective}
 
 
+def native_measurements(parser, path, primitive, recorded):
+    tree = parser.parse_sexpr_file(path)
+    if [row for row in tree if row[0] == "TIMESCALE"] != [["TIMESCALE", "1ps"]]:
+        raise ValueError(f"Expected picosecond timing values in {path}")
+    measurements = {}
+    for cell in tree[1:]:
+        if cell[0] != "CELL" or cell[1][1] != primitive:
+            continue
+        name = cell[2][1]
+        rows = []
+        for section in cell[3:]:
+            if section[0] == "DELAY" and section[1][0] == "ABSOLUTE":
+                tuples = section[1][1:]
+            elif section[0] == "TIMINGCHECK":
+                tuples = section[1:]
+            else:
+                raise ValueError(f"Unexpected timing section for {name} in {path}")
+            for kind, source, sink, (first,), (second,) in tuples:
+                if kind not in ("IOPATH", "SETUPHOLD"):
+                    raise ValueError(f"Unsupported timing record {kind} for {name} in {path}")
+                values = [[float(value) for value in field.split(":")] for field in (first, second)]
+                if any(len(field) != 3 for field in values):
+                    raise ValueError(f"Expected minimum, typical and maximum timing values for {name} in {path}")
+                rows.append([kind, source, sink, *values])
+        if Counter(row[0] for row in rows) != recorded["instances"][name]:
+            raise ValueError(f"Timing records were lost for {name} in {path}")
+        measurements[name.replace("/", ".")] = rows
+    return measurements
+
+
+def xray_dsp_comparison(parser, repository, dsp):
+    path = repository / "artix7/timings/DSP_L.sdf"
+    types = {cell[1][1]: cell[3:] for cell in cells(parser, path)}
+    placed = dsp["matched_configuration"]["placements"]
+    native = dsp["measurements_ps"]
+    checks, propagation = [], []
+    for name, settings in placed.items():
+        parameters = settings["parameters"]
+        for port, width in (("A", 30), ("B", 18)):
+            depth = parameters[f"{port}REG"]
+            if depth not in ("1", "2") or parameters[f"{port}_INPUT"] != "DIRECT":
+                continue
+            variant = f"DSP48E1_{port}REG_{depth}_{port}_INPUT_DIRECT"
+            (section,) = types[variant]
+            source = {kind: [round(float(value) * 1000) for value in delay.split("::")]
+                      for kind, pin, clock, (delay,) in section[1:]
+                      if pin == port and clock == ["posedge", "CLK"]}
+            port_edge = ["posedge", f"{port}[{width - 1}:0]"]
+            (measured,) = (row for row in native["slow"][name]
+                           if row[:3] == ["SETUPHOLD", port_edge, ["posedge", "CLK"]])
+            setup, hold = measured[3:]
+            if source["SETUP"] != [setup[0], setup[2]] or source["HOLD"][1] != hold[2]:
+                raise ValueError(f"The inherited DSP setup range or hold upper endpoint differs at {name}/{port}")
+            checks.append({"cell": name, "port": port, "source_variant": variant,
+                           "slow_setup_range_ps": source["SETUP"], "slow_hold_upper_ps": source["HOLD"][1],
+                           "source_slow_hold_lower_ps": source["HOLD"][0], "vivado_slow_hold_lower_ps": hold[0]})
+        if parameters["PREG"] == "1":
+            variant = "DSP48E1_PREG_1"
+            (delay,) = (arc for section in types[variant] if section[0] == "DELAY"
+                        for arc in section[1][1:] if arc[:3] == ["IOPATH", "CLK", "P"])
+            # The X-Ray exporter writes the fast corner first and the slow corner second.
+            tested = {}
+            for corner, (bounds,) in zip(("fast", "slow"), delay[3:], strict=True):
+                predicted = [round(float(value) * 1000) for value in bounds.split("::")]
+                (measured,) = (row for row in native[corner][name] if row[:3] == ["IOPATH", "CLK", "P[47:0]"])
+                if any([group[0], group[2]] != predicted for group in measured[3:]):
+                    raise ValueError(f"The inherited DSP clock-to-P range differs at {name}/{corner}")
+                tested[corner] = predicted
+            propagation.append({"cell": name, "source_variant": variant, "clock_to_p_range_ps": tested})
+    return {"source_sdf_sha256": digest(path), "registered_ab_checks": checks, "registered_p_delays": propagation}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     parser.add_argument("--with-native", action="store_true", help="Require the slow and fast Vivado SDF exports")
+    parser.add_argument("--measurements", action="store_true", help="Export the matched native cell timing values")
     args = parser.parse_args()
     nextpnr = args.openxc7 / "src/nextpnr-xilinx"
     xray = args.openxc7 / "share/prjxray-db"
@@ -121,14 +194,21 @@ def main():
     fixtures = {}
     for name, (primitive, count) in FIXTURES.items():
         folder = args.run / name
-        sources = ("open", "native-slow", "native-fast") if args.with_native else ("open",)
+        sources = ("open", "native-slow", "native-fast") if args.with_native or args.measurements else ("open",)
         fixtures[name] = {source: fixture_inventory(sdf, folder / f"{source}.sdf", primitive, count)
                           for source in sources}
-        if args.with_native:
+        if args.with_native or args.measurements:
             fixtures[name]["matched_configuration"] = native_configuration(folder, primitive, fixtures[name])
+        if args.measurements:
+            fixtures[name]["measurements_ps"] = {
+                corner: native_measurements(sdf, folder / f"native-{corner}.sdf", primitive, fixtures[name][f"native-{corner}"])
+                for corner in ("slow", "fast")
+            }
     result = {"part": PART, "nextpnr": revision(nextpnr), "prjxray_db": revision(xray),
               "nextpnr_sdf_parser_sha256": parser_hash, "source_tiles": source_inventory(sdf, xray),
               "fixtures": fixtures}
+    if args.measurements:
+        result["dsp_source_comparison"] = xray_dsp_comparison(sdf, xray, fixtures["dsp"])
     print(json.dumps(result, indent=2, sort_keys=True))
 
 

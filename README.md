@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `000f15a3727c42b4c8fa2430d84eeb38c7aae685`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `d73acaad7421f850732d73726404402fb5a30198`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -398,6 +398,8 @@ Run `python3 vivado/verify_lut_init_matrix.py <sweep-run-directory> <accepted-ma
 ## Generate a clocked timing reference
 
 For the hard-block timing audit, repeat the DSP pipeline seed 11 and RAM36 output seed 23 builds in `dsp` and `ram` subdirectories with nextpnr's `--sdf open.sdf` option. Check the routed JSON, timing report and FASM against their original builds. Source `vivado/hardblock_timing_arcs.tcl` from the parent directory with the matching routed DSP and RAM checkpoints, then run `python3 openxc7/audit-hardblock-timing.py <run-directory> --with-native`. The audit checks placements and effective resource parameters across both tools. Vivado exported 26 propagation arcs and 144 setup/hold records per corner across the five primitives. The open exports had no timing records for those primitives. The pinned importer also skipped the standalone setup and hold constraints in the sampled Project X-Ray SDFs. [Hard-block timing evidence](builds/basys3-hardblock-timing-arcs.json)
+
+Use `--measurements` to retain the fast and slow cell timing values and compare the registered DSP candidates from Project X-Ray. The comparison matched six A/B slow-corner setup ranges and hold upper endpoints, plus the clock-to-P ranges at both corners for two configurations with `PREG=1`. The definitions record is `devices/xc7a35tcpg236-1/basys3-hardblock-cell-timing-observations.json`.
 
 Run `./vivado/run-timing-probe.sh` for the Basys 3 register-to-LUT-to-register fixture at 100 MHz. The run includes the routed checkpoint, detailed setup and hold reports, per-path delay and slack in `paths.tsv`, and slow/fast SDF exports for comparison against the same routing in an open timing model.
 
