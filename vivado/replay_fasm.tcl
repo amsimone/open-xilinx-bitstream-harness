@@ -27,3 +27,6 @@ report_route_status -file route-status.rpt
 report_timing_summary -file timing.rpt
 write_checkpoint replay.dcp
 write_bitstream -bin_file replay.bit
+if {$argv eq {readable-edif}} {
+    write_edif replay.edf
+}

@@ -37,10 +37,13 @@ class ReplaceParallelPips {
     }
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 5) {
-            throw new IllegalArgumentException("Expected the original DCP, replacement TSV, control DCP, edited DCP and edit log");
+        if (args.length != 5 && args.length != 6) {
+            throw new IllegalArgumentException("Expected the original DCP, replacement TSV, control DCP, edited DCP, edit log and optional EDIF");
         }
-        Design design = Design.readCheckpoint(Path.of(args[0]));
+        Path checkpoint = Path.of(args[0]);
+        Design design = args.length == 6
+                ? Design.readCheckpoint(checkpoint, Path.of(args[5]))
+                : Design.readCheckpoint(checkpoint);
         if (!design.getPartName().equals("xc7a35tcpg236-1")) {
             throw new IllegalArgumentException("Expected the Basys 3 part");
         }

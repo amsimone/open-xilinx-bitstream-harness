@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# != 1 ]]; then
-    printf 'Usage: %s <Basys 3 open build run>\n' "$0" >&2
+if [[ $# != 1 && ( $# != 2 || $2 != --readable-edif ) ]]; then
+    printf 'Usage: %s <Basys 3 open build run> [--readable-edif]\n' "$0" >&2
     exit 2
+fi
+replay_args=()
+if [[ $# == 2 ]]; then
+    replay_args+=(-tclargs readable-edif)
 fi
 build=$(realpath -e -- "$1")
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -41,5 +45,5 @@ cat "$build/design.fasm" "$project/vivado/basys3-pudc-b.fasm" > pudc.fasm
 "$toolchain/bin/fasm2frames" --part "$part" --db-root "$database" pudc.fasm > pudc.frames 2> pudc.log
 "$toolchain/bin/xc7frames2bit" --part_file "$database/$part/part.yaml" --part_name "$part" \
     --frm_file pudc.frames --output_file pudc.bit >> pudc.log 2>&1
-"$vivado" -mode batch -source "$project/vivado/replay_fasm.tcl" > vivado-console.log 2>&1
+"$vivado" -mode batch -source "$project/vivado/replay_fasm.tcl" "${replay_args[@]}" > vivado-console.log 2>&1
 printf 'Fixed-route replay complete in %s\n' "$output"
