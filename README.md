@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `8ba579e14f535dcfd881d019c21b1dabd7c65438`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `7e23fb43e7463a09495884be90f6a083b60688db`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -122,6 +122,12 @@ All 2,304 named input-mux templates have either a fixed-route replay match or a 
 Use `vivado/logic_output_routes.py <int-routing-templates.tsv> <baseline-directory> --source-output O6` to select unchecked diagonal fabric switches driven by CLB outputs. Source `vivado/imux_local_baseline.tcl` in the baseline directory with the Basys 3 XDC followed by `outgoing`. From a fresh route directory, source `vivado/logic_output_routes.tcl` with the baseline directory as its argument. The driver keeps the routed nodes from the driver BEL to the selected switch's input and finds a suffix to the existing receiver. Run the same prediction, bitstream generation and verification phases, using `--record-mux-choices` when verifying. The O6 pilot compared 16 switches, and the `--source-output 5Q` transfer compared 24 switches, with coverage in both interconnect tile orientations.
 
 Pass `--direction` once per wire family to select targets such as `NN`, `SS`, `EE`, `WW`, `NR` and `SR`. The driver checks the selected switch's destination and the suffix against nodes occupied by other nets. The cardinal fixture verified 28 choices, and the larger diagonal O6 fixture verified 41. Separate held-out routes covered switches already present in their original routes and switches moved to independent tiles after a resource conflict.
+
+Run `vivado/gfan_clock_bank.py <new-run>` to prepare two complementary banks of 12 BUFG outputs used as LUT inputs. In each bank directory, source `vivado/gfan_clock_bank_baseline.tcl` with the Basys 3 XDC. In a fresh route directory, source `vivado/gfan_clock_swap.tcl` with the bank directory as its argument. The driver reads the actual local HCLK leaf numbers and swaps neighboring clock sources between fixed LUT pins. Run prediction, bitstream generation and verification as for the grouped routing runs, using `--record-baseline-mux-choices` to record active choices on both sides of the transition.
+
+For the B4, B10 and B11 leaf checks, make a separate control directory for each bank with its `baseline.bit`, `baseline.dcp`, `baseline-driver.tcl`, `clock-routes.tsv`, `imux_bank.v` and `placements.tsv`. Source `vivado/gfan_clock_leaf_routes.tcl` from a fresh route subdirectory with the control directory as its argument. These cases change the HCLK leaf and GFAN source while keeping each buffer connected to its original LUT pin. Use `--record-mux-choices` during verification.
+
+The two swaps verified 36 named GCLK-to-GFAN choices. The leaf checks verified the remaining 12, giving complete named clock-source coverage for both GFAN muxes and both interconnect orientations.
 
 Run `vivado/inventory_routing.tcl` with a routed checkpoint and selected tile names, then pass its `vivado-pips.tsv` to `openxc7/inventory-routing.py` in the OpenXC7 Python environment. The [routing sample](builds/basys3-routing-sample.json) records the six tested tile instances. Choices without a named X-Ray assignment are candidates for a routing experiment, since a separate feature or implicit connection can account for the choice.
 
