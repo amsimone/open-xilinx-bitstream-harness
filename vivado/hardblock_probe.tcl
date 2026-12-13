@@ -1,6 +1,11 @@
 # Implement a hard-block fixture at the same hard-block site as the open build.
+set route_only [expr {[lindex $argv end] eq "--route-only"}]
+if {$route_only} {
+    set argv [lrange $argv 0 end-1]
+    set argc [llength $argv]
+}
 if {$argc ni {3 5 6}} {
-    error "Expected source, constraints, top and optionally a primitive reference, site and BEL"
+    error "Expected source, constraints, top and optionally a primitive reference, site, BEL or --route-only"
 }
 lassign $argv source constraints top reference site bel
 read_verilog $source
@@ -36,4 +41,6 @@ if {$argc >= 5} {
     close $out
 }
 write_checkpoint reference.dcp
-write_bitstream -bin_file reference.bit
+if {!$route_only} {
+    write_bitstream -bin_file reference.bit
+}

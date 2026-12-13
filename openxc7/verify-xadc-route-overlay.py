@@ -12,7 +12,8 @@ from prjxray_corrections import PART, digest, populate_overlay
 
 TABLE = "ppips_monitor_bot.db"
 PREFIX = "MONITOR_BOT."
-STATUSES = {"controlled-xadc-input-routes-verified", "controlled-xadc-output-routes-verified"}
+STATUSES = {"controlled-xadc-input-routes-verified", "controlled-xadc-output-routes-verified",
+            "controlled-xadc-input-profile-verified"}
 MISSING = re.compile(r"Segment DB MONITOR_BOT, key (MONITOR_BOT\.\S+) not found from line")
 
 
