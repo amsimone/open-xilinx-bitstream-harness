@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `f9299e6d0f2ed9ab2ef61c392b6ade2c327e4019`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `f9bd6084f1baf479725d4bba14264b501f9a4f57`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -52,6 +52,8 @@ Use `--tile-type all --per-group 25 --variant 23` and seed 179 for the denser ve
 Use `--row-offset` to rotate the selected rows within each column group and `--tap-offsets` to vary the six LUT input connections. Variants 33 and 34 use row offsets 7 and 11 and tap lists `1 4 7 11 14 17` and `2 4 6 8 13 16`, respectively. Build both with `--tile-type all --per-group 19` and rank their compiled designs with the current ledger before replay.
 
 The variant-33 build with seed 183 adds 83,862 verified frame positions. Its record includes an unedited checkpoint control and the exact four-bit change from selecting the original physical PIP between the same two routing nodes. [Seed 183 replay](builds/basys3-mixed-clb-probe-seed183.json)
+
+The variant-34 build with seed 184 adds another 60,991 verified frame positions. Its essential-bit export reproduced the full decoded frame data and flagged 212 unresolved positions that were already present in the device ledger. [Seed 184 replay](builds/basys3-mixed-clb-probe-seed184.json)
 
 Add `--across-columns` to drive two inputs of each LUT from the nearest column of a different CLB type in the same clock row. The seed-185 candidate uses `--tile-type all --per-group 19 --variant 35 --row-offset 3 --tap-offsets 1 4 7 11 13 17 --across-columns`.
 
@@ -117,7 +119,7 @@ The generated `int-routing-templates.tsv` lists the directed INT_L and INT_R cho
 
 All 2,304 named input-mux templates have either a fixed-route replay match or a complete signed frame comparison at one or more physical tiles. The final transfer fixtures exercised 16 O6 feedback paths, 16 paths from secondary flip-flops and three cross-slice paths. The catalog also records 96 implicit input-mux choices from Project X-Ray.
 
-Use `vivado/logic_output_routes.py <int-routing-templates.tsv> <baseline-directory> --source-output O6` to select unchecked diagonal fabric switches driven by CLB outputs. Source `vivado/imux_local_baseline.tcl` in the baseline directory with the Basys 3 XDC followed by `outgoing`. From a fresh route directory, source `vivado/logic_output_routes.tcl` with the baseline directory as its argument. The driver keeps the routed nodes from the driver BEL to the selected switch's input and finds a suffix to the existing receiver. Run the same prediction, bitstream generation and verification phases, using `--record-mux-choices` when verifying. The O6 pilot compared 16 switches across both interconnect tile orientations.
+Use `vivado/logic_output_routes.py <int-routing-templates.tsv> <baseline-directory> --source-output O6` to select unchecked diagonal fabric switches driven by CLB outputs. Source `vivado/imux_local_baseline.tcl` in the baseline directory with the Basys 3 XDC followed by `outgoing`. From a fresh route directory, source `vivado/logic_output_routes.tcl` with the baseline directory as its argument. The driver keeps the routed nodes from the driver BEL to the selected switch's input and finds a suffix to the existing receiver. Run the same prediction, bitstream generation and verification phases, using `--record-mux-choices` when verifying. The O6 pilot compared 16 switches, and the `--source-output 5Q` transfer compared 24 switches, with coverage in both interconnect tile orientations.
 
 Run `vivado/inventory_routing.tcl` with a routed checkpoint and selected tile names, then pass its `vivado-pips.tsv` to `openxc7/inventory-routing.py` in the OpenXC7 Python environment. The [routing sample](builds/basys3-routing-sample.json) records the six tested tile instances. Choices without a named X-Ray assignment are candidates for a routing experiment, since a separate feature or implicit connection can account for the choice.
 
