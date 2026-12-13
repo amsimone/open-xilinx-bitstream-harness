@@ -1,0 +1,91 @@
+{
+  "case_checkpoints_sha256": {
+    "absent": "da153a554fc4a75fb3b1e1f9e382c77350db9f07117c5bf6c3b7c2f9f33e81c9",
+    "lower": "ba843b3035caa3da8d21597ee86035752142c460b72df0aeb1ced5e7c11c1985",
+    "upper": "45615cb22be2d375a8a770e336731f53624e787e90b2f0cdd2e49b45007a765f"
+  },
+  "expected_essential_flags": {
+    "absent": {
+      "lower": 0,
+      "upper": 0
+    },
+    "lower": {
+      "lower": 3072,
+      "upper": 0
+    },
+    "upper": {
+      "lower": 0,
+      "upper": 3072
+    }
+  },
+  "frame_addresses": {
+    "lower": [
+      "0040151c",
+      "0040151d"
+    ],
+    "upper": [
+      "0000151c",
+      "0000151d"
+    ]
+  },
+  "part": "xc7a35tcpg236-1",
+  "pending_essential_in_preexisting_lower_window": 2529,
+  "predictions_sha256": "ae31e98e5b665de4e149d2273e7c14c878a7f93313782e7a3ceb2740b250f300",
+  "scope": "Vivado essential flags within two MMCM frame minors at either occupied site",
+  "status": "essential-mask-site-transfer-verified",
+  "verification": {
+    "absent": {
+      "artifacts_sha256": {
+        "bit": "76d24306d7eccbff15757f06e0d8a33bc11ac58b673e9e3d471e579bf86f6b89",
+        "ebc": "8610834858d0a9cf01403250cc16b54f9789d8db8e9c377cafc9af0ea5a016ae",
+        "ebd": "9b26901fbb703b325892938d6e0ffb99ed102e1e4083ef7dfc5b2cf9c9705258"
+      },
+      "cases": {
+        "lower": {
+          "configured_ones": 0,
+          "essential_flags": 0
+        },
+        "upper": {
+          "configured_ones": 0,
+          "essential_flags": 0
+        }
+      }
+    },
+    "lower": {
+      "artifacts_sha256": {
+        "bit": "f66ad6a04112acaeedf9811a40d944134f34a1296b6c2cd497c53d58c7c8cd40",
+        "ebc": "1c7b5904f701c6e449b50bd2dea0ad3de49b598a5b8db809aaafa95541599a1e",
+        "ebd": "0b8fffb1d2e4ee36f986c250b37c1f38d1cd2766e90050db5897c4ef8eeaea54"
+      },
+      "cases": {
+        "lower": {
+          "configured_ones": 207,
+          "essential_flags": 3072
+        },
+        "upper": {
+          "configured_ones": 0,
+          "essential_flags": 0
+        }
+      }
+    },
+    "upper": {
+      "artifacts_sha256": {
+        "bit": "58b41dc8e6c9cb88b6304577ccee1c0266038ae0dc05543ea2462dc1573e5943",
+        "ebc": "87a0f83e7279f3e1b6ae9f01f7d7201f956aebf4df506f2e33a135666178c652",
+        "ebd": "c635c15e6121f2b2682c9a3ed7a5ade7c0867acd1d984cd020a8a162522989a0"
+      },
+      "cases": {
+        "lower": {
+          "configured_ones": 0,
+          "essential_flags": 0
+        },
+        "upper": {
+          "configured_ones": 207,
+          "essential_flags": 3072
+        }
+      }
+    }
+  },
+  "vivado_build": "6713330",
+  "window_words": 48
+}
