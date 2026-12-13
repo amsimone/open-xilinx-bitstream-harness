@@ -17,7 +17,7 @@ from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
 
 
-PIP = re.compile(r"([^/]+)/([^.]+)\.(.+?)->>?(.+)")
+PIP = re.compile(r"([^/]+)/([^.]+)\.(.+?)(?:<<->>|<->|->>|->)(.+)")
 
 
 def read_cases(run):
