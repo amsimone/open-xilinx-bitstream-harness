@@ -94,6 +94,14 @@ if grep -Eq '^[LR]IOI3(_TBYTESRC)?_X[0-9]+Y[0-9]+\.IDELAY_Y[01]\.IDELAY_TYPE_VAR
     hash=$(sha256sum -- idelay-artix7/overlay.json)
     printf 'idelay_pipeline_overlay\t%s\n' "${hash%% *}" >> build.tsv
 fi
+if grep -Eq '^(CMT_TOP_L_LOWER_B_X106Y(9|61)\.CMT_L_LOWER_B_CLK_PERF|HCLK_CMT_L_X106Y(26|78)\.HCLK_CMT_MUX_PHSR_PERFCLK)' design.fasm; then
+    assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/mmcm_performance_clock_corrections.py" \
+        "$run_dir" "$assembly_database" "$definitions")
+    if [[ -f mmcm-performance-artix7/overlay.json ]]; then
+        hash=$(sha256sum -- mmcm-performance-artix7/overlay.json)
+        printf 'mmcm_performance_overlay\t%s\n' "${hash%% *}" >> build.tsv
+    fi
+fi
 if grep -Eq '"COMPENSATION"[[:space:]]*:[[:space:]]*"ZHOLD"' routed.json; then
     assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/mmcm_compensation_corrections.py" \
         "$run_dir" "$assembly_database" "$definitions/basys3-mmcm-buffered-compensation.json")

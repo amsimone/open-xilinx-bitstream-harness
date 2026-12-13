@@ -21,6 +21,7 @@ from mmcm_compensation_corrections import database_for_run as mmcm_database_for_
 from mmcm_fractional_counter_fasm import ASSEMBLED as MMCM_COUNTER_FASM
 from mmcm_fractional_counter_fasm import verify as verify_fractional_counter
 from mmcm_fractional_power_fasm import verify_fragment as verify_fractional_power
+from mmcm_performance_clock_corrections import database_for_run as performance_database_for_run
 from prjxray_corrections import database_for_run
 from ram36_ecc_fasm import ADDED_FASM, routed_ecc_features
 
@@ -238,6 +239,7 @@ def main():
     root = dsp_database_for_run(run, root, metadata.get("dsp_overlay"))
     root = database_for_run(run, root, metadata.get("prjxray_overlay"))
     root = idelay_database_for_run(run, root, metadata.get("idelay_pipeline_overlay"))
+    root = performance_database_for_run(run, root, metadata.get("mmcm_performance_overlay"))
     compensation = metadata.get("mmcm_compensation_overlay")
     root = mmcm_database_for_run(run, root, compensation)
     database = Database(str(root), metadata["part"])
