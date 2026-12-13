@@ -15,7 +15,14 @@ from slicem_wide_ram import write_files
 
 
 LOGIC_OUTPUT = re.compile(r"LOGIC_OUTS(?:_L)?(\d+)")
-DIAGONAL = re.compile(r"(NE|NW|SE|SW)\d+BEG\d+")
+WIRE_START = re.compile(r"([NESW][NESWLR])\d+BEG(?:\d+|_[NS]\d+)")
+DIRECTIONS = {
+    "NE": (5, -5), "NW": (-5, -5), "SE": (5, 5), "SW": (-5, 5),
+    "NN": (0, -5), "NL": (0, -5), "NR": (0, -5),
+    "SS": (0, 5), "SL": (0, 5), "SR": (0, 5),
+    "EE": (5, 0), "EL": (5, 0), "ER": (5, 0),
+    "WW": (-5, 0), "WL": (-5, 0), "WR": (-5, 0),
+}
 
 
 def table(path):
@@ -23,7 +30,7 @@ def table(path):
         return list(csv.DictReader(source, delimiter="\t"))
 
 
-def select_sites(root, grid, features, output, limit, earlier):
+def select_sites(root, grid, features, output, directions, limit, earlier):
     choices = []
     outputs = range(8, 16) if output == "O6" else range(16, 24)
     source_bel = "5FF" if output == "5Q" else f"{output[1]}LUT"
@@ -40,11 +47,11 @@ def select_sites(root, grid, features, output, limit, earlier):
         for feature in features:
             tile_type, destination, source = feature.split(".")
             wire = LOGIC_OUTPUT.fullmatch(source)
-            direction = DIAGONAL.fullmatch(destination)
+            direction = WIRE_START.fullmatch(destination)
             if tile_type != f"INT_{side}" or wire is None or direction is None or int(wire[1]) not in outputs:
                 continue
             family = direction[1]
-            if counts[family] == limit:
+            if family not in directions or counts[family] == limit:
                 continue
             if len(tiles) < 2:
                 raise ValueError(f"Insufficient independent {kind} tiles for {feature}")
@@ -58,8 +65,8 @@ def select_sites(root, grid, features, output, limit, earlier):
             tile = max(tiles, key=separation)
             tiles.remove(tile)
             point = coords[tile]
-            x = point.grid_x + (5 if family[1] == "E" else -5)
-            y = point.grid_y + (-5 if family[0] == "N" else 5)
+            dx, dy = DIRECTIONS[family]
+            x, y = point.grid_x + dx, point.grid_y + dy
             sink_tile = min(tiles, key=lambda t: abs(coords[t].grid_x - x) + abs(coords[t].grid_y - y))
             tiles.remove(sink_tile)
             placed.extend((point, coords[sink_tile]))
@@ -82,6 +89,8 @@ def main():
     parser.add_argument("ledger", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--source-output", choices=("O5", "O6", "5Q"), required=True)
+    parser.add_argument("--direction", choices=DIRECTIONS, action="append", default=[],
+                        help="Select an additional or alternative wire family. The default is NE, NW, SE and SW.")
     parser.add_argument("--per-direction", type=int, default=2)
     parser.add_argument("--exclude", type=Path, action="append", default=[],
                         help="Previous choices.tsv files whose switches and tile placements must stay unused")
@@ -94,9 +103,11 @@ def main():
     excluded = {row["feature"] for row in earlier}
     features = [row["feature"] for row in table(args.ledger) if row["upstream_mapping"] == "named"
                 and row["controlled_tiles"] == row["replayed_tiles"] == "0" and row["feature"] not in excluded]
-    choices = select_sites(root, Database(str(root), PART).grid(), features, args.source_output, args.per_direction, earlier)
+    directions = set(args.direction or ("NE", "NW", "SE", "SW"))
+    choices = select_sites(root, Database(str(root), PART).grid(), features, args.source_output, directions,
+                           args.per_direction, earlier)
     if not choices:
-        parser.error("no unchecked diagonal switches remain for this source output")
+        parser.error("no unchecked switches remain for these wire families and source output")
     columns = tuple(choices[0])
     write_files(args.output, {
         "probe.v": verilog(choices, args.source_output),

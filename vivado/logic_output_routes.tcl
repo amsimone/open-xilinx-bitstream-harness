@@ -38,8 +38,10 @@ close $planned
 set targets [open [file join $baseline targets.tsv] r]
 gets $targets
 set selections [open selected.tsv w]
+fconfigure $selections -buffering line
 puts $selections "case\tnet\tmux\tbaseline_pip\tselected_pip"
 set attempts [open attempts.tsv w]
+fconfigure $attempts -buffering line
 puts $attempts "case\tnet\tmux\tresult"
 set changed {}
 while {[gets $targets line] >= 0} {
@@ -74,10 +76,20 @@ while {[gets $targets line] >= 0} {
             lappend blocked [regsub {^<[0-9]+>} $node {}]
         }
     }
+    set blocked [lsort -unique [get_nodes -quiet $blocked]]
+    if {$next in $blocked} {
+        puts $attempts [join [list round-01 $name $mux no-alternate] \t]
+        puts "Outgoing switch $wanted enters a node already used by another net"
+        continue
+    }
     clear_route $net
-    set path [find_routing_path -quiet -from $next -to $end -max_nodes 30 -exclude_nodes [lsort -unique [concat [get_nodes -quiet $blocked] $prefix]]]
+    set path [find_routing_path -quiet -from $next -to $end -max_nodes 30 -exclude_nodes [lsort -unique [concat $blocked $prefix]]]
+    set confined 1
+    foreach node $path {
+        if {$node in $blocked} {set confined 0; break}
+    }
     set seen {}
-    if {[lindex $path 0] eq $next && [lindex $path end] eq $end &&
+    if {$confined && [lindex $path 0] eq $next && [lindex $path end] eq $end &&
             ![catch {fix_route $net [concat $prefix $path]}]} {
         set seen [get_pips -of_objects $net]
     }
