@@ -13,6 +13,7 @@ from prjxray_corrections import PART
 
 TOPS = {"CLBLL_R": "right_clb_probe", "CLBLL_L": "left_clbll_l_probe",
         "CLBLM_L": "left_clblm_l_probe", "CLBLM_R": "right_clblm_r_probe"}
+MIXED_TYPES = ("CLBLL_L", "CLBLM_L", "CLBLL_R", "CLBLM_R")
 
 
 def placements(grid, size, variant, tile_type):
@@ -57,18 +58,37 @@ def verilog(pairs, size, variant, top):
     return "\n".join([*lines, "endmodule", ""])
 
 
+def mixed_probe(grid, size, variant):
+    modules, pairs = [], []
+    lines = ["module mixed_clb_probe(input wire clk, switch0, switch1, output wire [3:0] led);"]
+    for index, tile_type in enumerate(MIXED_TYPES):
+        placed = placements(grid, size, variant, tile_type)
+        modules.append(verilog(placed, size, variant, f"probe_{index}"))
+        pairs.extend(placed)
+        lines.append(f"    wire [3:0] taps_{index};")
+    for index in range(len(MIXED_TYPES)):
+        lines.append(f"    probe_{index} group_{index}(clk, switch0, switch1, taps_{index});")
+    taps = " ^ ".join(f"taps_{index}" for index in range(len(MIXED_TYPES)))
+    lines.extend((f"    assign led = {taps};", "endmodule", ""))
+    return pairs, "\n".join(["\n".join(lines), *modules])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--per-group", type=int, choices=range(10, 51), required=True, metavar="10..50")
     parser.add_argument("--variant", type=int, default=1)
-    parser.add_argument("--tile-type", choices=TOPS, default="CLBLL_R")
+    parser.add_argument("--tile-type", choices=(*TOPS, "all"), default="CLBLL_R")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     grid = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART).grid()
-    pairs = placements(grid, args.per_group, args.variant, args.tile_type)
+    if args.tile_type == "all":
+        pairs, source = mixed_probe(grid, args.per_group, args.variant)
+    else:
+        pairs = placements(grid, args.per_group, args.variant, args.tile_type)
+        source = verilog(pairs, args.per_group, args.variant, TOPS[args.tile_type])
     args.output.mkdir()
-    (args.output / "probe.v").write_text(verilog(pairs, args.per_group, args.variant, TOPS[args.tile_type]))
+    (args.output / "probe.v").write_text(source)
     (args.output / "placements.tsv").write_text("tile\tsite\n" + "".join(f"{tile}\t{site}\n" for tile, site in pairs))
     print(f"Prepared {len(pairs)} placed {args.tile_type} LUT and flip-flop pairs")
 
