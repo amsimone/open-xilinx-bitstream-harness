@@ -338,6 +338,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-mmcm-performance-clock-verified",
                 "controlled-mmcm-performance-clock-enables-verified",
                 "controlled-phaser-performance-clock-verified",
+                "controlled-phaser-parameters-transferred",
                 "controlled-config-center-verified",
                 "controlled-xadc-init-verified",
                 "controlled-xadc-clock-inversion-verified",
@@ -389,7 +390,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
             for entry in data["entries"]:
                 for row in entry["words"]:
                     inventory.mark("controlled", int(row["frame"], 16), row["word"], int(row["mask"], 16))
-        elif data["experiment"]["part"] == PART and all(item["matched"] for item in data["results"].values()):
+        elif data.get("experiment", {}).get("part") == PART and all(item["matched"] for item in data["results"].values()):
             prediction = data["prediction"]
             coords = (prediction["coordinates"].values() if "coordinates" in prediction
                       else prediction["local"].keys() | prediction["bypass"].keys())
