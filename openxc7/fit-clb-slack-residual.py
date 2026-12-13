@@ -24,6 +24,10 @@ FEATURES = (
     "launch_slice_m", "capture_slice_m", "same_clock_row", *(f"launch_{slot}" for slot in "ABC"),
     *(f"capture_{slot}" for slot in "ABC"), *(f"lut_pin_{i}" for i in range(5)),
 )
+PHYSICAL_PIN_FEATURES = (
+    *(feature for feature in FEATURES if not feature.startswith("lut_pin_")),
+    *(f"physical_lut_pin_{i}" for i in range(1, 7)),
+)
 ROUTE_LENGTH = re.compile(r"^[NSWE]{2}([0-9]+)")
 LENGTH_GROUP = {1: "single", 2: "double", 4: "quad", 6: "hex"}
 CHECKS = ("setup", "hold")
@@ -68,10 +72,10 @@ def route_counts(lut, pin, ff, routing):
             counts[LENGTH_GROUP.get(int(length[1]), "long")] += 1
         elif wire.startswith(("INT_L_", "INT_R_")):
             counts["local"] += 1
-    return {"pips": len(path)-1, **counts}
+    return {"pips": len(path)-1, f"physical_lut_pin_{physical_pin}": 1, **counts}
 
 
-def open_cases(directory, calibration_only=False):
+def open_cases(directory, calibration_only=False, feature_names=FEATURES):
     graph, = load(directory / "repeated-routed.json")["modules"].values()
     cells = graph["cells"]
     routes = {net["bits"][0]: net["attributes"]["ROUTING"] for net in graph["netnames"].values()
@@ -100,10 +104,10 @@ def open_cases(directory, calibration_only=False):
                         x_distance=abs(x1-x0), y_distance=abs(y1-y0), same_clock_row=y0//50 == y1//50,
                         launch_slice_m=from_kind == "SLICEM", capture_slice_m=to_kind == "SLICEM")
         features.update({f"launch_{from_bel}": 1, f"capture_{to_bel}": 1, f"lut_pin_{pin[1:]}": 1})
-        yield case, [features.get(name, 0) for name in FEATURES], opened, capture_leg - launch_leg
+        yield case, [features.get(name, 0) for name in feature_names], opened, capture_leg - launch_leg
 
 
-def fit(calibration_file, training, calibration_only):
+def fit(calibration_file, training, calibration_only, feature_names=FEATURES):
     model = load(calibration_file)["model"]
     points = {check: [] for check in CHECKS}
     input_hashes = {}
@@ -111,7 +115,7 @@ def fit(calibration_file, training, calibration_only):
         directory = Path(dirname)
         if seed in input_hashes:
             raise ValueError(f"Duplicate training build {seed}")
-        cases = list(open_cases(directory, seed in calibration_only))
+        cases = list(open_cases(directory, seed in calibration_only, feature_names))
         input_hashes[seed] = {"sha256": {name: digest(directory / name) for name in (*ARTIFACTS, "paths.tsv")},
                               "calibration_cohort_only": seed in calibration_only, "native_reports_sha256": {}}
         for check in CHECKS:
@@ -135,21 +139,22 @@ def fit(calibration_file, training, calibration_only):
         scale = sample.std(axis=0)
         scale[scale == 0] = 1
         design = np.column_stack((np.ones(len(sample)), (sample-mean)/scale))
-        penalty = np.diag([0] + [RIDGE_PENALTY] * len(FEATURES))
+        penalty = np.diag([0] + [RIDGE_PENALTY] * len(feature_names))
         weights = np.linalg.solve(design.T @ design + penalty, design.T @ np.asarray(residuals))
         result[check] = {"mean": mean.tolist(), "scale": scale.tolist(), "weights": weights.tolist(),
                          "training_examples": len(rows)}
     return {"part": PART, "method": "ridge residual above calibrated CLB slack", "ridge_penalty": RIDGE_PENALTY,
-            "features": FEATURES, "calibration_sha256": digest(calibration_file), "training": input_hashes,
+            "features": feature_names, "calibration_sha256": digest(calibration_file), "training": input_hashes,
             "coefficients": result}
 
 
 def predict(directory, model_file, setup_period, setup_uncertainty, hold_uncertainty):
     model = load(model_file)
-    if model["features"] != list(FEATURES) or model["part"] != PART:
+    feature_names = tuple(model["features"])
+    if feature_names not in (FEATURES, PHYSICAL_PIN_FEATURES) or model["part"] != PART:
         raise ValueError("Unexpected CLB residual model")
     base = load(directory / "predictions.json")["predictions"]
-    cases = list(open_cases(directory))
+    cases = list(open_cases(directory, feature_names=feature_names))
     checks = {}
     for check, requirement, uncertainty in (("setup", setup_period, setup_uncertainty), ("hold", 0, hold_uncertainty)):
         cells = SLACK["sdf_input_checks"](directory / "open.sdf", check)
@@ -206,6 +211,8 @@ def main():
     train.add_argument("calibration", type=Path)
     train.add_argument("--training", metavar=("SEED", "REPORTS"), nargs=2, action="append", required=True)
     train.add_argument("--calibration-only", metavar="SEED", action="append", default=[])
+    train.add_argument("--physical-lut-pins", action="store_true",
+                       help="Fit separate residual terms for all six physical LUT input pins")
     prediction = commands.add_parser("predict")
     prediction.add_argument("cases", type=Path)
     prediction.add_argument("model", type=Path)
@@ -221,7 +228,8 @@ def main():
         command.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "fit":
-        result = fit(args.calibration, args.training, args.calibration_only)
+        features = PHYSICAL_PIN_FEATURES if args.physical_lut_pins else FEATURES
+        result = fit(args.calibration, args.training, args.calibration_only, features)
     elif args.command == "predict":
         result = predict(args.cases, args.model, args.setup_period, args.setup_uncertainty, args.hold_uncertainty)
     else:
