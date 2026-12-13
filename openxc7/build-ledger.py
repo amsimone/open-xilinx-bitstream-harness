@@ -16,6 +16,7 @@ from prjxray.db import Database
 from differential_output_corrections import database_for_run as differential_database_for_run
 from dsp_arithmetic_corrections import database_for_run as dsp_database_for_run
 from prjxray_corrections import database_for_run
+from ram36_ecc_fasm import ADDED_FASM, routed_ecc_features
 
 
 def enabled_features(lines):
@@ -65,12 +66,20 @@ def assembler_stepdown_features(database, part, declared):
     return propagated - declared
 
 
-def inventory(run, database, part):
+def inventory(run, database, part, ecc_digest):
     explicit = set(enabled_features(fasm.parse_fasm_filename(str(run / "design.fasm"))))
+    ecc = set()
+    if ecc_digest:
+        fragment = (run / ADDED_FASM).read_bytes()
+        ecc = {(name, 0) for name in fragment.decode().splitlines()}
+        want = {(name, 0) for name in routed_ecc_features(run, database)}
+        if sha256(fragment).hexdigest() != ecc_digest or not ecc or not ecc <= want or not want <= explicit:
+            raise ValueError("RAMB36 ECC FASM differs from its recorded routed settings")
+        explicit -= ecc
     required = set(enabled_features(fasm.parse_fasm_string(
         "\n".join(sorted(database.get_required_fasm_features(part)))
     )))
-    implied = assembler_stepdown_features(database, part, explicit | required)
+    implied = ecc | assembler_stepdown_features(database, part, explicit | required | ecc)
     grid = database.grid()
     rows = []
     assignments = {}
@@ -214,7 +223,7 @@ def main():
     root = dsp_database_for_run(run, root, metadata.get("dsp_overlay"))
     root = database_for_run(run, root, metadata.get("prjxray_overlay"))
     database = Database(str(root), metadata["part"])
-    stats, assignments = inventory(run, database, metadata["part"])
+    stats, assignments = inventory(run, database, metadata["part"], metadata.get("ram36_ecc_fasm"))
     bitstream = run / "design.bit"
     frames = run / "design.frames"
     assembled = bitstream.is_file() and bitstream.stat().st_size > 0

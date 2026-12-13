@@ -78,6 +78,8 @@ def main():
         command.extend(("--vivado-sites", next(iter(paths.values())).parent))
     subprocess.run(command, check=True)
     rebuilt = json.loads((args.output / "device-coverage.json").read_text())
+    if "observations" not in snapshot:
+        rebuilt.pop("observations", None)
     missing = object()
     differences = sorted(key for key in snapshot.keys() | rebuilt.keys()
                          if snapshot.get(key, missing) != rebuilt.get(key, missing))

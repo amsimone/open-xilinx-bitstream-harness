@@ -1,0 +1,62 @@
+{
+  "cases": {
+    "both_left": {
+      "case": "both_left",
+      "configuration": {
+        "0040031b_005_02": 1,
+        "0040031b_005_15": 1,
+        "0040129b_005_02": 1,
+        "0040129b_005_15": 0
+      },
+      "constraints_sha256": "04e88e02978bf445f3d133fad31a4e67ccb0b7625b1b42e8973429e86dc29e09",
+      "ecc_fasm_sha256": "59c75e3177f2eb719e049888157b5c192df5d0bfad070e8d3c4d0cacf47626d2",
+      "feature_ledger_sha256": "d592d52dc30952b37931e5c44b0693ad557b483eee9a44f31dbe4521eb9cc28c",
+      "model_sha256": "293e1b03d927803bf2943083ce88e3b1ff0cfa09a254a04b37408c215b92fef3",
+      "open_bitstream_sha256": "befe7b34c4805bf4a2cdbae091bd0fcb001d999292d638cd0220a5f4715f3e62",
+      "part": "xc7a35tcpg236-1",
+      "positions_checked": 4,
+      "project_encoder_payload_sha256": "2c09c9a3821384962f0ca09fd393bb1a065c7ddc6cd7a2f303af08a1617652af",
+      "routed_sha256": "0a56c33d70b1a242744b9fbda02c0c86681ed0e20da888775212cb954516198f",
+      "source_sha256": "b82d952f8182f5682c20f16d5a113078b27ba10b9769d90acf071afe7f5b5aa8",
+      "status": "absolute-ram36-sdp-ecc-fields-match",
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "6f5c26b1e814fac8d7a2a81b9f101dc3771dd74ab3469e2e617cf2fbd378ebf6",
+      "vivado_build": "6713330"
+    },
+    "both_right": {
+      "case": "both_right",
+      "configuration": {
+        "0040031b_005_02": 0,
+        "0040031b_005_15": 1,
+        "0040129b_005_02": 1,
+        "0040129b_005_15": 1
+      },
+      "constraints_sha256": "04e88e02978bf445f3d133fad31a4e67ccb0b7625b1b42e8973429e86dc29e09",
+      "ecc_fasm_sha256": "0038c04f6a5a1c14aa19170f62ce11f612d2ece066a8d16f15c3803e439bedd2",
+      "feature_ledger_sha256": "8715f54269ff7f0c76e41a8b6976de902a5ed586863f8a381d9eb09f90bb19ba",
+      "model_sha256": "293e1b03d927803bf2943083ce88e3b1ff0cfa09a254a04b37408c215b92fef3",
+      "open_bitstream_sha256": "e23547e6a07f2cd1b7a61faf313b7ddb2a593c6996dd6c3bc18e31d73495de7d",
+      "part": "xc7a35tcpg236-1",
+      "positions_checked": 4,
+      "project_encoder_payload_sha256": "0e28aa487b34d420144e88198280cdb427e59d49241a7a94d60a9bad2fd02a7c",
+      "routed_sha256": "1004913b91aedacf381988bb22e4f2799e97ff16256a3a8ffef7172c8be78958",
+      "source_sha256": "6144ad289fb9bc41e3b0342060e728092da4b587f6b9e64b569334f9bd811d98",
+      "status": "absolute-ram36-sdp-ecc-fields-match",
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "57e10d2fd7047218230e7cabaf414dc847aae093998d0425cf66267c4098a92b",
+      "vivado_build": "6713330"
+    }
+  },
+  "complete_correction_frame_delta": {
+    "0040031b_005_02": 1,
+    "0040031b_005_15": 1,
+    "0040129b_005_02": 1
+  },
+  "correction_source_sha256": "7b94749c5ce98dc24fd48611e4cd486e34bb0accbc9d98dd31e352bf12a816f9",
+  "part": "xc7a35tcpg236-1",
+  "pre_correction_bitstream_sha256": "2fdbf05fd067104715a8948f631875d0c66c3d9d74e07c63303e0961b4728f82",
+  "scope": "Two 72-bit RAMB36E1 SDP ECC fixtures routed and assembled through OpenXC7",
+  "status": "ram36-sdp-ecc-assembly-verified",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}

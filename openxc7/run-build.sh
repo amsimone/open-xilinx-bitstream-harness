@@ -48,6 +48,13 @@ nextpnr-xilinx --chipdb "$chipdb" --xdc constraints.xdc --json synthesized.json 
 stage=frame-assembly
 assembly_database=$database
 definitions="${BITSTREAM_DEFINITIONS:-$project_dir/../open-xilinx-bitstream-definitions}/devices/$part"
+if grep -Eq '"EN_ECC_(READ|WRITE)"[[:space:]]*:[[:space:]]*"TRUE"' routed.json; then
+    "$toolchain/venv/bin/python" "$project_dir/openxc7/ram36_ecc_fasm.py" "$run_dir" "$database" "$part"
+    if [[ -f ram36-ecc.fasm ]]; then
+        hash=$(sha256sum -- ram36-ecc.fasm)
+        printf 'ram36_ecc_fasm\t%s\n' "${hash%% *}" >> build.tsv
+    fi
+fi
 if grep -Eq '"IOSTANDARD"[[:space:]]*:[[:space:]]*"(LVDS_25|RSDS_25|PPDS_25|MINI_LVDS_25|DIFF_HSTL_I|DIFF_HSTL_II|DIFF_SSTL15|DIFF_SSTL15_R)"' routed.json; then
     assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/differential_output_corrections.py" \
         "$run_dir" "$assembly_database" "$definitions")

@@ -274,6 +274,7 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-ram36-output-extracted", "controlled-ram36-output-transferred",
                 "controlled-ram36-width-extracted", "controlled-ram36-width-transferred",
                 "controlled-ram36-disabled-ports-verified",
+                "controlled-ram36-sdp-ecc-verified",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",
                 "controlled-slicem-cascade-extracted", "controlled-slicem-cascade-transferred",
                 "controlled-slicem-wide-ram-extracted", "controlled-slicem-wide-ram-transferred",
@@ -352,6 +353,7 @@ def essential_observations(inventory, reports, part):
 
 def write_positions(inventory, output):
     by_block = defaultdict(Counter)
+    observed_counts = Counter()
     layers = list(inventory.masks.values())
     block_names = {value: key for key, value in BLOCK_TYPES.items()}
     with gzip.open(output, "wt", newline="") as stream:
@@ -363,6 +365,7 @@ def write_positions(inventory, output):
             ecc = ECC_MASK if word == ECC_WORD else 0
             window, candidate, assigned, open_set, vivado_set, replay, controlled, _, _ = masks
             observed = open_set | vivado_set
+            verified = replay | controlled
             writer.writerow((f"{frame:08x}", word, f"{ecc:08x}", *(f"{mask:08x}" for mask in masks)))
             counts = by_block[block_names[frame >> 23]]
             counts["positions"] += 32
@@ -371,12 +374,17 @@ def write_positions(inventory, output):
                 counts[label] += mask.bit_count()
             counts["unattributed_data_positions"] += (data_mask(word) & ~candidate).bit_count()
             counts["unobserved_data_positions"] += (
-                data_mask(word) & ~(assigned | observed | replay | controlled)
+                data_mask(word) & ~(assigned | observed | verified)
             ).bit_count()
-            counts["positions_corroborated_or_controlled"] += (replay | controlled).bit_count()
+            counts["positions_corroborated_or_controlled"] += verified.bit_count()
             counts["observed_set_without_xray"] += (observed & ~candidate).bit_count()
             counts["data_without_tile_window"] += (data_mask(word) & ~window).bit_count()
-    return by_block
+            observed_counts["set_positions"] += observed.bit_count()
+            observed_counts["set_positions_without_independent_evidence"] += (observed & ~verified).bit_count()
+            observed_counts["set_positions_without_candidate_or_independent_evidence"] += (
+                observed & ~(candidate | verified)
+            ).bit_count()
+    return by_block, observed_counts
 
 
 def write_tile_stats(inventory, windows, features, excluded, output):
@@ -483,7 +491,7 @@ def main():
         inventory.masks["unexplained"][index] |= (open_set | vivado_set) & ~(candidate | verified)
 
     args.output.mkdir()
-    by_block = write_positions(inventory, args.output / "device-positions.tsv.gz")
+    by_block, observed_counts = write_positions(inventory, args.output / "device-positions.tsv.gz")
     write_tile_stats(inventory, windows, features, excluded, args.output / "tile-coverage.tsv")
     totals = Counter()
     for counts in by_block.values():
@@ -494,7 +502,7 @@ def main():
         "tiles": tiles, "tiles_with_configuration_windows": len(windows),
         "xray_feature_instances_with_dedicated_bits": sum(features.values()),
         "xray_template_entries_outside_tile_windows": sum(excluded.values()),
-        "by_block": by_block, "positions": totals,
+        "by_block": by_block, "positions": totals, "observations": observed_counts,
         "prjxray_db": database_commit,
         "part_yaml_sha256": digest(part),
         "tilegrid_sha256": digest(root / database.fabric / "tilegrid.json"),
