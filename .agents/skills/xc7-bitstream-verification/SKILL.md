@@ -40,6 +40,7 @@ Use the Basys 3 part `xc7a35tcpg236-1` and the installed Vivado 2026.2 SW build 
 - Check that the open timing model supplies the relevant cell arcs and checks before calibrating a hard-block path. Record the primitive parameters, connected pins, and corner for missing arcs. Refer paths with missing arcs to the reference until an independently verified model covers them.
 - Verify the launches and captures in both implemented netlists. An input can use the same hard-block register configuration while synthesis replaces its fabric launch register with an I/O buffer. Compare cell timing only in that case and use a fixture with preserved endpoints for path comparisons.
 - Check the original timing exporter's field conventions before importing inherited SDF. Project X-Ray's propagation records store fast and slow ranges in the two delay slots. Retain the corner labels when comparing those records with Vivado.
+- When a routed LUT input is timed from a placement estimate, trace the saved permutation switch to the physical pin and verify the resulting SDF. Compare error at both corners on independent routes before using a calibrated model.
 - If using timing bounds to select which paths need reference checks, derive the overestimate and underestimate limits from earlier independent builds with `openxc7/bound-clb-slack.py`. Freeze them before the held-out run. Count paths sent for reference checks, every false pass and false failure, and every measured slack outside the empirical bounds.
 
 ## Close the batch and record evidence
