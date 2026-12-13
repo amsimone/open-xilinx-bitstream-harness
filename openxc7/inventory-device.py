@@ -338,6 +338,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-mmcm-performance-clock-verified",
                 "controlled-mmcm-performance-clock-enables-verified",
                 "controlled-config-center-verified",
+                "controlled-xadc-init-verified",
                 "controlled-idelay-variable-modes-verified",
                 "controlled-idelay-variable-modes-transferred",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",
