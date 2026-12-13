@@ -342,6 +342,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-config-center-verified",
                 "controlled-xadc-init-verified",
                 "controlled-xadc-clock-inversion-verified",
+                "controlled-xadc-presence-verified",
                 "controlled-idelay-variable-modes-verified",
                 "controlled-idelay-variable-modes-transferred",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",

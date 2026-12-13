@@ -16,6 +16,16 @@
     "config": "c2269e843405a059eb26d8fb4a38c4d2eabef84f9fe15f58935b90561899aa15",
     "threshold": "ec9ee34597fbec8be17a3ba8b3f4a645a4c6907bf6327114bfa8a2d9c2539a0e"
   },
+  "non_xadc_blinky_regression": {
+    "regression-blinky": {
+      "design.fasm_sha256": "95c257a5415a5dd77ef5eca74a3f3167ef3c7141a46d8f5353496d79a03a07e4",
+      "design.frames_sha256": "1f4b48241242dada30176c15679fa792fd5a23b8509aa1b9fe2fc1a5827bfdb0"
+    },
+    "regression-stock-chipdb": {
+      "design.fasm_sha256": "00fb1eac689b14121e0bd70b649a918ed20e3163b74c555d313daed5d3b17bbb",
+      "design.frames_sha256": "eabe153417ecf3fa3f1333ac9057efee4d8e2ca1a1ee5720b6b64a41a4ab0f03"
+    }
+  },
   "normal_flow": "Yosys synthesis and nextpnr place, route, and raw FASM export with the isolated XADC placement and settings patches",
   "open_cases": {
     "active-convstclk": {
