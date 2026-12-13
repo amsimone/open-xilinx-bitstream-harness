@@ -336,6 +336,7 @@
   "retained_endpoints": {
     "bitstream_sha256": "ae37c44cdf986caa294c5e9c932e3753bcfe34224c3839bfaf0780b54fef60af",
     "feature_ledger_sha256": "3a29a8aad9fe2c2ac4a7c409f19261d242c67514751e61fde9a75500257edc6c",
+    "fixed_native_data_timing_sha256": "9254879818f38eaf137ac7b2cd36287a4e026cad0e510bc72df30cbee321143c",
     "fixed_open_timing": {
       "constraint_sha256": "18741c7172813ff991ef64e5517c0be745fc2186c234f896c251c88d19a87dac",
       "reload_patch_sha256": "49b5eabb8effeb290cbef528a4068237673a030140b68e59accab67cd939cc8a",
@@ -485,7 +486,90 @@
       "scope": "Frame data before bitstream headers and integrity fields",
       "set_bits_without_direct_attribution": 0
     },
-    "native_timing": "pending",
+    "native_timing": {
+      "instance": "lane.kernel",
+      "native_bitstream_sha256": "7263ef292b6d6da9bbc8a827de7b759dca672cb179af6774c53165f8f11ceefa",
+      "native_inventory_sha256": "1758f5da598181da8ec5162540681d9abf9c434e08a4baef0027aa5061abe76e",
+      "native_paths": [
+        {
+          "check": "setup",
+          "corner": "Slow",
+          "datapath_ns": "0.933",
+          "endpoint": "lane/kernel/A[0]",
+          "path": "input_a",
+          "slack_ns": "8.720",
+          "startpoint": "launch_a_reg/C"
+        },
+        {
+          "check": "hold",
+          "corner": "Fast",
+          "datapath_ns": "0.375",
+          "endpoint": "lane/kernel/A[0]",
+          "path": "input_a",
+          "slack_ns": "0.184",
+          "startpoint": "launch_a_reg/C"
+        },
+        {
+          "check": "setup",
+          "corner": "Slow",
+          "datapath_ns": "0.974",
+          "endpoint": "lane/kernel/B[0]",
+          "path": "input_b",
+          "slack_ns": "8.605",
+          "startpoint": "launch_b_reg/C"
+        },
+        {
+          "check": "hold",
+          "corner": "Fast",
+          "datapath_ns": "0.386",
+          "endpoint": "lane/kernel/B[0]",
+          "path": "input_b",
+          "slack_ns": "0.198",
+          "startpoint": "launch_b_reg/C"
+        },
+        {
+          "check": "setup",
+          "corner": "Slow",
+          "datapath_ns": "1.120",
+          "endpoint": "capture_reg/D",
+          "path": "output_p",
+          "slack_ns": "8.686",
+          "startpoint": "lane/kernel/CLK"
+        },
+        {
+          "check": "hold",
+          "corner": "Fast",
+          "datapath_ns": "0.377",
+          "endpoint": "capture_reg/D",
+          "path": "output_p",
+          "slack_ns": "0.371",
+          "startpoint": "lane/kernel/CLK"
+        }
+      ],
+      "native_paths_sha256": "69992dd0f9de9f0193cca8734f615f90dd895fa51cd0e47e2f03b3d687c84665",
+      "native_reference_checkpoint_sha256": "9759b6bed73baa420d93e9080e625eee90f1c77830e561966036246f65a6584a",
+      "native_timing_driver_sha256": "bd18184ecd6cf7334f298b6a693aa8ce1b0d2203389486263e1a2f01024f6a74",
+      "open_path_endpoints": {
+        "input_a": {
+          "cell": "launch_a_reg",
+          "type": "SLICE_FFX"
+        },
+        "input_b": {
+          "cell": "launch_b_reg",
+          "type": "SLICE_FFX"
+        },
+        "output_p": {
+          "cell": "capture_reg",
+          "type": "SLICE_FFX"
+        }
+      },
+      "scope": "Matched primitive timing at the same DSP site with separate routing",
+      "sdf_sha256": {
+        "fast": "d019d06d497055dfd4706c2d49ee4e4e4ec0d1041fef6e0c21d5164fa1e5ca81",
+        "slow": "27601551b7ea41ffa4bf65ca14ec1b61f5b261a68cd926ee29b74b9e564af6b3"
+      },
+      "site": "DSP48_X0Y4"
+    },
     "open_timing": {
       "baseline_sdf_sha256": "e0cd0f649cdc9d3beb4dde6f47e133561e9e897a226374de8e5f77faa76b54f0",
       "baseline_timed_clocks": {},

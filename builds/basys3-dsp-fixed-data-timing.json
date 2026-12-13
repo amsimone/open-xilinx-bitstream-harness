@@ -1,0 +1,268 @@
+{
+  "bitstreams_sha256": {
+    "native": "2347c94f400c088cbf9589298a60ef4ea965ac1f384ae3f0df74daf92c2aedac",
+    "open": "ae37c44cdf986caa294c5e9c932e3753bcfe34224c3839bfaf0780b54fef60af"
+  },
+  "data_routes": {
+    "launch_a": {
+      "matched_positions": [
+        "00400289_020_23",
+        "0040028f_020_22",
+        "00400388_020_26",
+        "0040038f_020_27",
+        "00400408_021_10",
+        "0040040d_021_11",
+        "00400490_021_27",
+        "00400496_021_27",
+        "00400497_021_27",
+        "00400498_021_27",
+        "00400499_021_27"
+      ],
+      "native_dsp_terminal": "DSP_R_X9Y10/DSP_R.DSP_IMUX23_0->DSP_0_A0",
+      "native_fast_rise_and_fall_ps": [
+        [
+          393.8,
+          429.8,
+          429.8
+        ],
+        [
+          393.8,
+          429.8,
+          429.8
+        ]
+      ],
+      "native_nodes": [
+        "CLBLM_R_X5Y10/CLBLM_M_BQ",
+        "CLBLM_R_X5Y10/CLBLM_LOGIC_OUTS5",
+        "INT_R_X5Y10/EE2BEG1",
+        "INT_R_X7Y10/ER1BEG2",
+        "INT_L_X8Y10/ER1BEG3",
+        "INT_R_X9Y10/IMUX23",
+        "DSP_R_X9Y10/DSP_0_A0"
+      ],
+      "native_pins": [
+        "launch_a_reg/Q",
+        "lane/kernel/A[0]"
+      ],
+      "native_slow_rise_and_fall_ps": [
+        [
+          664.8,
+          754.8,
+          754.8
+        ],
+        [
+          664.8,
+          754.8,
+          754.8
+        ]
+      ],
+      "open_max_minus_native_slow_max_ps": -73.8,
+      "open_min_minus_native_fast_min_ps": 287.2,
+      "open_pins": [
+        "launch_a_reg/Q",
+        "lane.kernel/A0"
+      ],
+      "open_rise_and_fall_ps": [
+        [
+          681.0,
+          681.0,
+          681.0
+        ],
+        [
+          681.0,
+          681.0,
+          681.0
+        ]
+      ],
+      "verified_open_features": [
+        "CLBLM_R_X5Y10.CLBLM_LOGIC_OUTS5.CLBLM_M_BQ",
+        "INT_R_X5Y10.EE2BEG1.LOGIC_OUTS5",
+        "INT_R_X7Y10.ER1BEG2.EE2END1",
+        "INT_L_X8Y10.ER1BEG3.ER1END2",
+        "INT_R_X9Y10.IMUX23.ER1END3"
+      ]
+    },
+    "launch_b": {
+      "matched_positions": [
+        "00400286_021_23",
+        "0040028f_021_22",
+        "0040038b_021_22",
+        "0040038e_021_22",
+        "00400490_021_19",
+        "00400496_021_19",
+        "00400497_021_19",
+        "00400498_021_19",
+        "00400499_021_19"
+      ],
+      "native_dsp_terminal": "DSP_R_X9Y10/DSP_R.DSP_IMUX22_0->DSP_0_B0",
+      "native_fast_rise_and_fall_ps": [
+        [
+          404.0,
+          447.0,
+          447.0
+        ],
+        [
+          404.0,
+          447.0,
+          447.0
+        ]
+      ],
+      "native_nodes": [
+        "CLBLM_R_X5Y10/CLBLM_L_BMUX",
+        "CLBLM_R_X5Y10/CLBLM_LOGIC_OUTS17",
+        "INT_R_X5Y10/EE2BEG3",
+        "INT_R_X7Y10/EE2BEG3",
+        "INT_R_X9Y10/IMUX22",
+        "DSP_R_X9Y10/DSP_0_B0"
+      ],
+      "native_pins": [
+        "launch_b_reg/Q",
+        "lane/kernel/B[0]"
+      ],
+      "native_slow_rise_and_fall_ps": [
+        [
+          688.0,
+          791.0,
+          791.0
+        ],
+        [
+          688.0,
+          791.0,
+          791.0
+        ]
+      ],
+      "open_max_minus_native_slow_max_ps": -208.0,
+      "open_min_minus_native_fast_min_ps": 179.0,
+      "open_pins": [
+        "launch_b_reg/Q",
+        "lane.kernel/B0"
+      ],
+      "open_rise_and_fall_ps": [
+        [
+          583.0,
+          583.0,
+          583.0
+        ],
+        [
+          583.0,
+          583.0,
+          583.0
+        ]
+      ],
+      "verified_open_features": [
+        "CLBLM_R_X5Y10.CLBLM_LOGIC_OUTS17.CLBLM_L_BMUX",
+        "INT_R_X5Y10.EE2BEG3.LOGIC_OUTS17",
+        "INT_R_X7Y10.EE2BEG3.EE2END3",
+        "INT_R_X9Y10.IMUX22.EE2END3"
+      ]
+    },
+    "product_lsb": {
+      "matched_positions": [
+        "00400290_022_00",
+        "00400295_021_07",
+        "00400296_021_07",
+        "00400296_022_00",
+        "00400297_021_07",
+        "00400297_022_00",
+        "00400298_021_07",
+        "00400298_022_00",
+        "00400299_021_07",
+        "00400299_022_00",
+        "0040038b_021_30",
+        "0040038e_021_30",
+        "0040048a_021_30",
+        "0040048f_021_30"
+      ],
+      "native_dsp_terminal": "DSP_R_X9Y10/DSP_R.DSP_0_P0->DSP_LOGIC_OUTS_B21_0",
+      "native_fast_rise_and_fall_ps": [
+        [
+          441.6,
+          510.6,
+          510.6
+        ],
+        [
+          441.6,
+          510.6,
+          510.6
+        ]
+      ],
+      "native_nodes": [
+        "DSP_R_X9Y10/DSP_0_P0",
+        "DSP_R_X9Y10/DSP_LOGIC_OUTS_B21_0",
+        "INT_INTERFACE_R_X9Y10/INT_INTERFACE_LOGIC_OUTS21",
+        "INT_R_X9Y10/WW2BEG3",
+        "INT_R_X7Y10/WW2BEG3",
+        "INT_R_X5Y11/FAN_ALT0",
+        "INT_R_X5Y11/FAN_BOUNCE0",
+        "INT_R_X5Y10/BYP_ALT2",
+        "INT_R_X5Y10/BYP2",
+        "CLBLM_R_X5Y10/CLBLM_L_CX"
+      ],
+      "native_pins": [
+        "lane/kernel/P[0]",
+        "capture_reg/D"
+      ],
+      "native_slow_rise_and_fall_ps": [
+        [
+          965.6,
+          1142.6,
+          1142.6
+        ],
+        [
+          965.6,
+          1142.6,
+          1142.6
+        ]
+      ],
+      "open_max_minus_native_slow_max_ps": -73.6,
+      "open_min_minus_native_fast_min_ps": 627.4,
+      "open_pins": [
+        "lane.kernel/P0",
+        "capture_reg/D"
+      ],
+      "open_rise_and_fall_ps": [
+        [
+          1069.0,
+          1069.0,
+          1069.0
+        ],
+        [
+          1069.0,
+          1069.0,
+          1069.0
+        ]
+      ],
+      "verified_open_features": [
+        "INT_INTERFACE_R_X9Y10.INT_INTERFACE_LOGIC_OUTS21.INT_INTERFACE_LOGIC_OUTS_B21",
+        "INT_R_X9Y10.WW2BEG3.LOGIC_OUTS21",
+        "INT_R_X7Y10.WW2BEG3.WW2END3",
+        "INT_R_X5Y11.FAN_ALT0.WW2END_N0_3",
+        "INT_R_X5Y11.FAN_BOUNCE0.FAN_ALT0",
+        "INT_R_X5Y10.BYP_ALT2.FAN_BOUNCE_S3_0",
+        "INT_R_X5Y10.BYP2.BYP_ALT2",
+        "CLBLM_R_X5Y10.CLBLM_L_CX.CLBLM_BYP2"
+      ]
+    }
+  },
+  "feature_ledger_sha256": "3a29a8aad9fe2c2ac4a7c409f19261d242c67514751e61fde9a75500257edc6c",
+  "native_fixed_routes_sha256": "93e6c8ca7efb90514e96e88defef17b5555225bfad6b76757932adaac81fe184",
+  "native_route_counts": {
+    "fully routed nets": 10,
+    "nets with fixed routing": 3,
+    "nets with routing errors": 0,
+    "routable nets": 10
+  },
+  "native_route_status_sha256": "220e711b6c392658337ac2bd8d17c1ce23593401c0add88bcbd07c1921bcbecf",
+  "native_sdf_sha256": {
+    "fast": "fdb01511b2d6350b4deffcb571c256a4a3080a45a0205dc835e7fa8924958439",
+    "slow": "e5186493feccfbd39c93af5776a95a25b7c606b73bf01553395cdd0f44a1d370"
+  },
+  "open_sdf_sha256": "b4dec66acfc645d73462cb038aac79ae56af1f8a61b66e9895af8f6859a278fa",
+  "part": "xc7a35tcpg236-1",
+  "scope": "Three matched DSP data routes with independently routed clocks",
+  "status": "fixed-dsp-data-route-delays-compared",
+  "timing_parser_sha256": "2427dde0bd5de7ff0f2dd611ea2cf4fcd09c16978e49ff79563693692be88e2d",
+  "verifier_sha256": "b4e2accd673408e1843b7a2653c1b10e270c214c6036905ac52dd316db26eb16",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}

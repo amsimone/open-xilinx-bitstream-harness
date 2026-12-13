@@ -3,7 +3,8 @@
 import re
 
 
-DELAY_LINE = re.compile(r"\((IOPATH|INTERCONNECT) ([^ ()]+) ([^ ()]+) \(([^ ()]+)\) \(([^ ()]+)\)\)")
+DELAY_LINE = re.compile(r"\((IOPATH|INTERCONNECT)\s+([^ ()]+)\s+([^ ()]+)\s+\(\s*([^ ()]+)\s*\)"
+                        r"\s+\(\s*([^ ()]+)\s*\)\)")
 DATA_PATH = re.compile(r"Data Path Delay:\s+([\d.]+)ns\s+\(logic ([\d.]+)ns.*?route ([\d.]+)ns")
 
 
