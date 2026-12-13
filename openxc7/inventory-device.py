@@ -324,6 +324,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-ram36-disabled-ports-verified",
                 "controlled-ram36-sdp-ecc-verified",
                 "controlled-iserdes-width-transferred",
+                "controlled-iserdes-width-expansion-verified",
                 "controlled-iserdes-states-verified",
                 "controlled-mmcm-clock-divider-verified",
                 "controlled-mmcm-boolean-verified",

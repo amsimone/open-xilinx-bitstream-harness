@@ -1,0 +1,71 @@
+--- a/xilinx/pack_io_xc7.cc
++++ b/xilinx/pack_io_xc7.cc
+@@ -796,6 +796,7 @@
+ {
+     std::unordered_map<IdString, BelId> iodelay_to_io;
+     std::unordered_map<IdString, XFormRule> iologic_rules;
++    std::vector<std::pair<CellInfo *, CellInfo *>> expanded_iserdes;
+ 
+     // SERDES
+     iologic_rules[ctx->id("ISERDESE2")].new_type = ctx->id("ISERDESE2_ISERDESE2");
+@@ -1058,8 +1059,33 @@
+ 
+             bool ofb_used = str_or_default(ci->params, id_OFB_USED, "FALSE") == "TRUE";
+             std::string iobdelay = str_or_default(ci->params, id_IOBDELAY, "NONE");
+-
+-            if (ofb_used) {
++            const auto width = int_or_default(ci->params, ctx->id("DATA_WIDTH"), 4);
++            const auto mode = str_or_default(ci->params, ctx->id("SERDES_MODE"), "MASTER");
++
++            if (mode == "SLAVE" && (width == 10 || width == 14)) {
++                CellInfo *master = nullptr;
++                for (int index = 1; index <= 2; ++index) {
++                    const auto shift = std::to_string(index);
++                    auto *link = get_net_or_empty(ci, ctx->id("SHIFTIN" + shift));
++                    if (link == nullptr || link->driver.cell == nullptr ||
++                        link->driver.cell->type != id_ISERDESE2 ||
++                        link->driver.port != ctx->id("SHIFTOUT" + shift) ||
++                        (master != nullptr && master != link->driver.cell))
++                        log_error("ISERDESE2 '%s' requires both cascade links from one master\n", ctx->nameOf(ci));
++                    master = link->driver.cell;
++                }
++                if (str_or_default(master->params, ctx->id("SERDES_MODE"), "MASTER") != "MASTER" ||
++                    int_or_default(master->params, ctx->id("DATA_WIDTH"), 4) != width ||
++                    str_or_default(master->params, ctx->id("DATA_RATE"), "DDR") != "DDR" ||
++                    str_or_default(ci->params, ctx->id("DATA_RATE"), "DDR") != "DDR" ||
++                    str_or_default(master->params, ctx->id("INTERFACE_TYPE"), "NETWORKING") != "NETWORKING" ||
++                    str_or_default(ci->params, ctx->id("INTERFACE_TYPE"), "NETWORKING") != "NETWORKING")
++                    log_error("ISERDESE2 '%s' requires matched WIDTH and DDR NETWORKING modes for width expansion\n",
++                              ctx->nameOf(ci));
++                disconnect_constant_port(ci, id_D);
++                disconnect_constant_port(ci, id_DDLY);
++                expanded_iserdes.emplace_back(ci, master);
++            } else if (ofb_used) {
+                 BelId bel;
+                 NetInfo *d = get_net_or_empty(ci, id_OFB);
+                 if (d == nullptr || d->driver.cell == nullptr)
+@@ -1144,6 +1170,24 @@
+         available_oserdes_bels.pop();
+     }
+ 
++    for (const auto &pair : expanded_iserdes) {
++        auto *slave = pair.first;
++        auto *master = pair.second;
++        if (!master->attrs.count(id_BEL))
++            log_error("ISERDESE2 '%s' has no placed master\n", ctx->nameOf(slave));
++        const auto master_bel = ctx->getBelByName(ctx->id(master->attrs.at(id_BEL).as_string()));
++        const auto site = ctx->getBelSite(master_bel);
++        const auto row = site.rfind('Y');
++        const auto slave_bel_name = site.substr(0, row + 1) + std::to_string(std::stoi(site.substr(row + 1)) - 1) +
++                                    "/ISERDESE2";
++        const auto slave_bel = ctx->getBelByName(ctx->id(slave_bel_name));
++        if (slave_bel == BelId() || slave_bel.tile != master_bel.tile)
++            log_error("ISERDESE2 '%s' requires an adjacent slave in the master's I/O tile\n", ctx->nameOf(master));
++        if (slave->attrs.count(id_BEL) && slave->attrs.at(id_BEL).as_string() != slave_bel_name)
++            log_error("ISERDESE2 '%s' has a BEL constraint that conflicts with its cascade\n", ctx->nameOf(slave));
++        slave->attrs[id_BEL] = slave_bel_name;
++    }
++
+     flush_cells();
+     generic_xform(iologic_rules, false);
+     flush_cells();

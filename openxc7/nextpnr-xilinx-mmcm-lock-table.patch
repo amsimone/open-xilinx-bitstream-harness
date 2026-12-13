@@ -1,0 +1,13 @@
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -3050,8 +3050,10 @@
+             0b1111111111001111101011111010010000000001UL,
+             0b1111111111001111101011111010010000000001UL,
+             0b1111111111001111101011111010010000000001UL,
++            0b1111111111001111101011111010010000000001UL,
+             0b1111111111001111101011111010010000000001UL
+         };
++        static_assert(sizeof(lk_table) / sizeof(*lk_table) == 64);
+         auto clkfbout_mult = (int)float_or_default(ci, "CLKFBOUT_MULT_F", 5.000);
+         // lk_table[] and filter_lookup*[] hold 64 entries and are read at [mult-1].
+         // The old pair of tests rejected 0 and >63 but let every NEGATIVE value

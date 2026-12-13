@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `10c3fc766aac307d30eef26c4c2e5d046b9ca83c`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `7aaafcc7eed46a637ac48611843d8b8287efde4f`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -159,6 +159,8 @@ Run `vivado/verify_mmcm_fractional_counter.py prepare <new-run>` and `predict <n
 
 Generate an OpenXC7 divider fixture with `vivado/verify_mmcm_divider.py prepare-open <new-run> --divider <verified-odd-divider>`. Build its `probe.v` and `pins.xdc` with top `mmcm_controls` and nextpnr seed 1. Generate its feature ledger and Rust payload, then run `verify-open <verified-mmcm-run> --divider <divider> --build <open-build>` to compare all 14 scoped divider fields. [MMCM assembly record](builds/basys3-mmcm-clkout1-assembly.json)
 
+Apply [the MMCM lock-table patch](openxc7/nextpnr-xilinx-mmcm-lock-table.patch) to the pinned nextpnr source to generate the legal multiplier-64 setting. The isolated patched build matched 79 lock, filter, and constant register positions per case against Vivado at multipliers 63 and 64 and reproduced both Rust payloads. Both cases used divider 6 and optimized bandwidth at `MMCME2_ADV_X1Y0`. The definitions record is `devices/xc7a35tcpg236-1/basys3-mmcm-multiplier-64-lock-table.json`.
+
 `vivado/io_controls.tcl` varies LVCMOS33 drive, slew, and input pulls from the timing-probe replay checkpoint. Run `vivado/verify_io_controls.py <sweep-run> <replay.dcp>` in the OpenXC7 Python environment to compare the decoded frames, including the held-out combination. Pass `--essential-unmapped <essential-unmapped.tsv>` to measure which of the open essential roles the sweep exercised.
 
 ### LUT6 INIT banks
@@ -206,6 +208,10 @@ For single-site networking widths, run `vivado/verify_io_iserdes_width.py prepar
 Use `vivado/verify_io_iserdes_width.py prepare-open <DDR-or-SDR> <new-run> --width <width>` for the OpenXC7 delayed-input fixture. Build its `probe.v` and `pins.xdc` with top `iserdes_probe` and nextpnr seed 1. Generate its ledger and Rust payload, then run `verify-open <DDR-or-SDR> <verified-width-run> --width <width> --build <open-build>` to check each of the 30 named width fields. [Serializer assembly record](builds/basys3-io-iserdes-width-assembly.json)
 
 Pass `--direct-input` to both commands to select the IOB-to-ISERDESE2 D connection. The generated HDL leaves the unused ports disconnected. The verifier checks the effective input connections, the 30 width fields, and four input mux and inversion settings. All three DDR widths and seven SDR widths in the single-site fixture passed. Use `--field-report <output.json>` to record the matched positions for device coverage. [Direct-input serializer assembly](builds/basys3-io-iserdes-direct-width-assembly.json)
+
+Run `vivado/verify_io_iserdes_expansion.py prepare <new-run> <bank14-or-bank34>` for the 10-bit and 14-bit DDR widths. Run `predict` for that directory and bank before building `probe.v` and `pins.xdc` with `vivado/hardblock_probe.tcl` and top `iserdes_expansion_probe`. Source `fixed-width.tcl` with `reference.dcp`, then run `verify`. The V16/V17 and R3/T3 fixtures each matched 46 named fields and all 10 changes between the two widths. [AMD ISERDESE2 width expansion](https://docs.amd.com/api/khub/documents/IbGcnPFe6eF19RHma_Y~IA/content#page=155)
+
+Apply [the ISERDES cascade patch](openxc7/nextpnr-xilinx-iserdes-width-expansion.patch) to the pinned nextpnr source for the open builds. Use `prepare-open` with the desired bank to generate a fixture per width. Build each `source.v` and `constraints.xdc` with `OPENXC7` pointing to the patched toolchain and generate the build ledgers and Rust payloads. Use `verify-open <verified-native-run> <bank>` with `--open-builds` and `--encoder-runs`, supplying the 10-bit directories first. Both banks reproduced the full width transition and routed both dedicated cascade links.
 
 Use `vivado/verify_iserdes_states.py prepare <new-run>` to generate the DDR4 initial values, reset values, inversion, and clock-enable matrices. Run `vivado/iserdes_states_sweep.tcl` with each verified width checkpoint and its corresponding matrix. Run `predict <heldout> --calibration <calibration> --width-run <verified-ddr-width-run>` after calibration and before generating the held-out bitstreams. Run `verify` with the same paths to check every frame change. The `prepare-open` and `verify-open` phases use `--case reset_values` or `--case startup_values` to check the normal OpenXC7 assembly and its Rust payload. [Serializer state assembly](builds/basys3-iserdes-state-assembly.json)
 
@@ -326,6 +332,8 @@ Use `--mixed --apply-model <basys3-clb-timing-calibration.json>` with the seed-1
 The same model transferred to 100 paths in seed 186. Median absolute data-delay error fell from 447.5 to 114.5 ps at the slow corner and from 742 to 48 ps at the fast corner. The selected physical paths and predictions reproduced byte for byte. The definitions repository stores `devices/xc7a35tcpg236-1/basys3-clb-timing-transfer-cross-column-seed186.json`.
 
 Copy `paths-request.tsv` from that verified timing transfer into two fresh run directories. Run `python3 openxc7/compare-clb-slack.py predict <transfer-directory> <stress-directory> setup 1850` for the 1,850 ps setup period and use `hold 575` for the separate hold run with 575 ps of additional clock uncertainty. In each stress directory source `vivado/timing_right_clb_bank.tcl` with the same replay checkpoint and the matching check and value, and capture the console in `native.log`. Run `compare-clb-slack.py verify` with the original arguments to compare the saved estimates with Vivado. The estimates use open SDF clock and cell checks plus the reference fixture's clock uncertainty. The verifier checks the actual constraints, identical routing, and both false passes and false failures for the sampled paths. The definitions repository stores the reproduced results in `devices/xc7a35tcpg236-1/basys3-clb-slack-benchmark.json`.
+
+The same constraints on seed 186 reduced missed Vivado setup failures from 25 to 4 and missed hold failures from 54 to 23 after applying the data-delay calibration. The per-design counts are recorded in `devices/xc7a35tcpg236-1/basys3-clb-slack-benchmark-seed186.json`.
 
 ## Local tools
 
