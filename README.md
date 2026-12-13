@@ -5,7 +5,7 @@ The [design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md) set the
 ## Repositories
 
 - **`open-xilinx-bitstream-harness`** holds the reusable experiment specifications and generators, Vivado drivers, extraction and correlation code, and validation checks. The checked-in LUT fixture is a reusable regression input.
-- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `d8782c425902bb5806fc8c684b927be177121bff`.
+- **`open-xilinx-bitstream-definitions`** holds the bitstream format, canonical device and feature mappings, their schema and provenance, and the Rust library that reads and writes them. This harness snapshot verifies definitions commit `47a30103bc33477250892f041072bb7bdf3e7b24`.
 
 Put generated fixtures, checkpoints, reports, logs, and run-specific scripts under `runs/`. Use `scratch/` for one-off scripts and `tools/` for downloaded dependencies and caches. Keep reusable generators and experiment inputs in Git so another checkout can reproduce the runs.
 
@@ -31,7 +31,11 @@ Use `vivado/rank_imux_choices.py <targets.tsv> <device-positions.tsv.gz> <output
 
 When an alternate route changes a bidirectional PIP, run `vivado/normalize_routing_pips.tcl` in Vivado with the baseline checkpoint and the route directory before predicting frames. It uses the direction of travel in each checkpoint's routed nets and preserves the original PIP lists for verification.
 
-The frame predictor also handles routed paths through unused LUTs. It derives the pass-through INIT from the traversed LUT input and includes the `O6` selection when the path uses the slice output mux.
+The frame predictor derives the pass-through INIT from a route through an unused LUT. It maps the PIP from a LUT's `O6` output to its slice output mux to the corresponding `OUTMUX.O6` feature, including when the LUT drives logic.
+
+Use `vivado/imux_local.py <int-routing-templates.tsv> <baseline-directory> --source-output O6` to place LUT drivers and receivers in opposite slices of the same CLBLL tile. Choose `O5` for paths driven through the slice output mux. Add `--same-slice` to place the two LUTs in one slice at different BELs, and use `--exclude <choices.json>` to keep earlier tile placements out of a transfer fixture. Copy `vivado/imux_local_baseline.tcl` into the baseline directory as `baseline-driver.tcl` and source it with `vivado/basys3.xdc`. The resulting `targets.tsv` lists the requested switches Vivado actually used. Run the grouped route driver and verifier as above with `--record-baseline-mux-choices` during verification to record switches whose fields change when the route moves away from them.
+
+The two O6 pilot rounds exposed six additional `OUTMUX.O6` changes per round. The transfer placed 18 driver and receiver pairs in the same slice on independent tiles and predicted both full frame deltas, including eight `OUTMUX.O6` changes per round. The separate O5 pilot covered 12 input switches driven through the slice output mux. The companion definitions repository keeps the three local records and the ranked fabric-input record that together add 42 named interconnect choices.
 
 Use `openxc7/generate-routing-probe.py <output.v>` to generate the larger routed fixture. The default generates six independent 128-lane groups for `routing_probe`. Set `--tap-seed` to generate different within-group connections before ranking candidate builds. The dense replay records include the seeds, the generated RTL digest, the fixed-route Vivado comparison, and the controls used for the clock fields. [Seed 21 build](builds/basys3-clustered-routing-probe-seed21.json) · [Seed 29 transfer](builds/basys3-clustered-routing-probe-seed29.json) · [Seed 31 1,024-lane build](builds/basys3-clustered-routing-probe-seed31.json)
 

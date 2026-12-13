@@ -249,22 +249,25 @@ def record_controlled_routes(database, record, controlled_sites):
     for case in cases.values():
         if "selected_mux_choices" not in case:
             continue
+        selected = case["selected_mux_choices"]
+        baseline = case.get("baseline_mux_choices", [])
         if (record["verification"] != "exact-decoded-frame-data-match"
-                or not case["bitstream_sha256"] or len(case["selected_mux_choices"]) != case["selections"]):
+                or not case["bitstream_sha256"] or len(selected) != case["selections"] or len(baseline) > len(selected)):
             raise ValueError("Input mux choices must be backed by a complete verified frame change")
         delta = {position(coord): value for coord, value in case["changed_positions"].items()}
-        for choice in case["selected_mux_choices"]:
-            tile, feature = choice["tile"], choice["feature"]
-            info = grid.gridinfo_at_tilename(tile)
-            mapper = database.get_tile_segbits(info.tile_type)
-            if info.tile_type not in INT_TILE_TYPES or feature not in mapper.segbits.get(block, {}):
-                raise ValueError(f"Unknown measured input mux choice {tile}/{feature}")
-            fields = {(bit.word_column, bit.word_bit // 32, bit.word_bit % 32): bit.isset
-                      for _, bit in mapper.feature_to_bits(info.bits, feature)}
-            changes = fields.keys() & delta.keys()
-            if not changes or any(delta[coord] != fields[coord] for coord in changes):
-                raise ValueError(f"The verified frame change does not confirm {tile}/{feature}")
-            controlled_sites[feature].add(tile)
+        for choices, active in ((selected, True), (baseline, False)):
+            for choice in choices:
+                tile, feature = choice["tile"], choice["feature"]
+                info = grid.gridinfo_at_tilename(tile)
+                mapper = database.get_tile_segbits(info.tile_type)
+                if info.tile_type not in INT_TILE_TYPES or feature not in mapper.segbits.get(block, {}):
+                    raise ValueError(f"Unknown measured input mux choice {tile}/{feature}")
+                fields = {(bit.word_column, bit.word_bit // 32, bit.word_bit % 32): bit.isset
+                          for _, bit in mapper.feature_to_bits(info.bits, feature)}
+                changes = fields.keys() & delta.keys()
+                if not changes or any(delta[coord] != (fields[coord] == active) for coord in changes):
+                    raise ValueError(f"The verified frame change does not confirm {tile}/{feature}")
+                controlled_sites[feature].add(tile)
 
 
 def controlled_evidence(inventory, paths, database, controlled_sites):

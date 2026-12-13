@@ -19,6 +19,7 @@ from verify_ram_reference import compact_masks
 
 
 LUT_ROUTE = re.compile(r"(CLB(?:LL|LM)_(LL|L|M)_([ABCD]))([1-6])")
+LUT_OUTPUT = re.compile(r"CLB(?:LL|LM)_(LL|L|M)_([ABCD])")
 SLICE_TYPES = {"LL": "SLICEL_X0", "L": "SLICEL_X1", "M": "SLICEM_X0"}
 
 
@@ -78,8 +79,6 @@ def lut_routes(grid, pips):
         uses_mux = f"{tile}/{kind}.{stem}->>{stem}MUX" in pips
         pin_mask = 1 << (int(input_pin) - 1)
         fields = [(f"{lut}LUT.INIT[{index:02d}]", bool(index & pin_mask)) for index in range(64)]
-        if uses_mux:
-            fields.append((f"{lut}OUTMUX.O6", True))
         info = grid.gridinfo_at_tilename(tile)
         mapper = grid.get_tile_segbits_at_tilename(tile)
         assignments[key] = {
@@ -91,9 +90,25 @@ def lut_routes(grid, pips):
     return routes, assignments
 
 
+def routing_assignment(grid, pip):
+    key, fields = pip_assignment(grid, pip)
+    if fields or not pip.startswith(("CLBLL_", "CLBLM_")):
+        return key, fields
+    tile, kind, source, destination = PIP.fullmatch(pip).groups()
+    match = LUT_OUTPUT.fullmatch(source)
+    if match is None or destination != f"{source}MUX":
+        return key, fields
+    slice_wire, lut = match.groups()
+    name = f"{kind}.{SLICE_TYPES[slice_wire]}.{lut}OUTMUX.O6"
+    info = grid.gridinfo_at_tilename(tile)
+    mapper = grid.get_tile_segbits_at_tilename(tile)
+    return key, {(f"{bit.word_column:08x}", bit.word_bit // 32, bit.word_bit % 32): bit.isset
+                 for _, bit in mapper.feature_to_bits(info.bits, name)}
+
+
 def changed_fields(grid, baseline, old_pips, new_pips):
     changed = old_pips ^ new_pips
-    mapped = dict(pip_assignment(grid, pip) for pip in sorted(changed))
+    mapped = dict(routing_assignment(grid, pip) for pip in sorted(changed))
     edited = set().union(*(item.keys() for item in mapped.values()))
     tiles = {pip.split("/", 1)[0] for pip in changed}
     prior, after = {}, {}
@@ -101,7 +116,7 @@ def changed_fields(grid, baseline, old_pips, new_pips):
         if pip.split("/", 1)[0] not in tiles:
             continue
         try:
-            key, values = pip_assignment(grid, pip)
+            key, values = routing_assignment(grid, pip)
         except (ValueError, KeyError):
             # Changed PIPs were mapped above. An unchanged resource has no
             # predicted effect of its own on the complete-frame comparison.
@@ -212,6 +227,8 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("run", type=Path)
     parser.add_argument("--record-mux-choices", action="store_true")
+    parser.add_argument("--record-baseline-mux-choices", action="store_true",
+                        help="also record baseline mux choices whose own fields changed")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
@@ -221,6 +238,11 @@ def main():
     plan["part_yaml_sha256"] = digest(part)
     driver = args.run / "driver.tcl"
     plan["driver_sha256"] = digest(driver if driver.is_file() else Path(__file__).with_name("imux_bank_routes.tcl"))
+    source_driver = args.source / "baseline-driver.tcl"
+    if source_driver.is_file():
+        plan["baseline_driver_sha256"] = digest(source_driver)
+    else:
+        source_driver = Path(__file__).with_name("imux_bank_baseline.tcl")
     repair = args.run / "repair-driver.tcl"
     if repair.is_file():
         plan["repair_driver_sha256"] = digest(repair)
@@ -267,17 +289,24 @@ def main():
         **plan, "status": "controlled-routing-verified", "positions": len(mask),
         "controlled_frame_masks": compact_masks(mask), "selected_mux_positions": sorted(muxes),
         "verification": "exact-decoded-frame-data-match", "prediction_sha256": digest(manifest),
-        "source_driver_sha256": digest(Path(__file__).with_name("imux_bank_baseline.tcl")),
+        "source_driver_sha256": digest(source_driver),
         "bitstream_driver_sha256": digest(Path(__file__).with_name("imux_bank_bitstreams.tcl")),
         "prjxray_db": subprocess.check_output(["git", "-C", part.parent.parent, "rev-parse", "HEAD"],
                                                text=True).strip(),
     }
-    if args.record_mux_choices:
+    if args.record_mux_choices or args.record_baseline_mux_choices:
         for row in table(args.run / "selected.tsv"):
-            tile, kind, source, destination = PIP.fullmatch(row["selected_pip"]).groups()
-            feature = f"{kind}.{destination}.{source}"
             case = report["cases"][row["case"]]
-            case.setdefault("selected_mux_choices", []).append({"tile": tile, "feature": feature})
+            choices = [("selected_mux_choices", row["selected_pip"])]
+            if args.record_baseline_mux_choices:
+                baseline_pip = row["baseline_pip"]
+                fields = pip_assignment(grid, baseline_pip)[1]
+                if any(position(coord) in case["changed_positions"] for coord in fields):
+                    choices.append(("baseline_mux_choices", baseline_pip))
+            for group, choice in choices:
+                tile, kind, source, destination = PIP.fullmatch(choice).groups()
+                feature = f"{kind}.{destination}.{source}"
+                case.setdefault(group, []).append({"tile": tile, "feature": feature})
     (args.run / "imux-verification.json").write_text(json_text(report))
     print(f"Verified {len(plan['cases'])} grouped route variants at {len(mask)} positions, including {len(muxes)} IMUX positions")
 
