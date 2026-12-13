@@ -10,7 +10,7 @@ import re
 from statistics import median
 
 from fixed_route_timing import picoseconds, reference_delays, sdf_delays
-from prjxray_corrections import digest
+from prjxray_corrections import PART, digest
 
 
 GIVEN_CHECK = re.compile(r"\(SETUPHOLD \((?:posedge|negedge) D\) \(posedge CK\) \(([^()]+)\) \(([^()]+)\)\)")
@@ -93,7 +93,26 @@ def checkpoint(directory):
     return (directory / found[0]).resolve(strict=True)
 
 
-def predict(baseline, check, value):
+def physical_routing_data(baseline, plan, request, check, cell_model, routing_plan):
+    model = json.loads(cell_model.read_text())
+    route = json.loads(routing_plan.read_text())
+    if (model["part"] != PART or route["part"] != PART or digest(cell_model) != plan["calibration_sha256"]
+            or route["request_sha256"] != plan["request_sha256"]
+            or route["routed_sha256"] != digest(baseline / "physical-routed.json")
+            or route["sdf_sha256"] != digest(baseline / "physical.sdf")
+            or route["paths"].keys() != {case["case"] for case in request}):
+        raise ValueError("The physical routing estimates do not match the fixed-route timing inputs")
+    propagation = model["model"][check]
+    delays = {}
+    for case in request:
+        name = case["case"]
+        slot = case["vivado_launch"].split("_")[-2]
+        delays[name] = round(propagation["clock_to_q_by_bel"][slot] + propagation["lut_delay_by_input"][case["lut_pin"]]
+                             + route["paths"][name][check]["calibrated_ps"])
+    return delays
+
+
+def predict(baseline, check, value, physical_routing=None):
     artifacts = {name: digest(baseline / name) for name in ("paths-request.tsv", "paths.tsv", "connections.tsv",
                  "route-status.rpt", "open.sdf", "predictions.json", "transfer-verification.json")}
     transfer = json.loads((baseline / "transfer-verification.json").read_text())
@@ -112,6 +131,7 @@ def predict(baseline, check, value):
     sdf = baseline / "open.sdf"
     legs = clock_legs(sdf_delays(sdf))
     checks = sdf_input_checks(sdf, check)
+    physical_data = physical_routing_data(baseline, transfer_plan, request, check, *physical_routing) if physical_routing else {}
     predictions = {}
     reference_reports = {}
     for case in request:
@@ -131,9 +151,17 @@ def predict(baseline, check, value):
                              "open_clock_skew_ps": skew, "open_cell_check_ps": cell_check,
                              **{method: slack(check, requirement, data[name][field], skew, cell_check, uncertainty)
                                 for method, field in (("raw", "baseline_ps"), ("calibrated_data", "fit_ps"))}}
-    return {"check": check, "constraint_ps": value, "reference_artifacts_sha256": artifacts,
-            "reference_reports_sha256": reference_reports, "checkpoint_sha256": digest(checkpoint(baseline)),
-            "predictions": predictions}
+        if physical_routing:
+            predictions[name]["physical_routing"] = slack(check, requirement, physical_data[name], skew, cell_check,
+                                                          uncertainty)
+    result = {"check": check, "constraint_ps": value, "reference_artifacts_sha256": artifacts,
+              "reference_reports_sha256": reference_reports, "checkpoint_sha256": digest(checkpoint(baseline)),
+              "predictions": predictions}
+    if physical_routing:
+        cell_model, route_plan = physical_routing
+        result["cell_model_sha256"] = digest(cell_model)
+        result["physical_routing_predictions_sha256"] = digest(route_plan)
+    return result
 
 
 def verify(baseline, run, plan):
@@ -162,7 +190,9 @@ def verify(baseline, run, plan):
     if not failures or len(failures) == len(results):
         raise ValueError(f"The {check} benchmark needs Vivado passing and failing cases")
     metrics = {}
-    for method in ("raw", "calibrated_data"):
+    methods = ("raw", "calibrated_data", "physical_routing") if "physical_routing_predictions_sha256" in plan else (
+        "raw", "calibrated_data")
+    for method in methods:
         predicted = {name for name, estimate in estimates.items() if estimate[method] < 0}
         errors = sorted(abs(results[name]["reference_slack_ps"] - estimates[name][method]) for name in results)
         metrics[method] = {"false_passes": len(failures - predicted), "false_failures": len(predicted - failures),
@@ -180,10 +210,12 @@ def main():
     parser.add_argument("run", type=Path, help="stress run directory with the same paths-request.tsv")
     parser.add_argument("check", choices=CHECKS)
     parser.add_argument("value", type=int, help="setup period or added hold uncertainty, in ps")
+    parser.add_argument("--physical-routing", type=Path, nargs=2, metavar=("CELL_MODEL", "ROUTING_PREDICTIONS"),
+                        help="also score data delay with the calibrated physical routing model")
     args = parser.parse_args()
     if args.value <= 0:
         parser.error("the constraint must be positive")
-    plan = predict(args.baseline, args.check, args.value)
+    plan = predict(args.baseline, args.check, args.value, args.physical_routing)
     path = args.run / "slack-plan.json"
     if args.phase == "predict":
         with path.open("x") as output:

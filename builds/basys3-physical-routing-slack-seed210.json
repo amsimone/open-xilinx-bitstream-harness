@@ -1,0 +1,82 @@
+{
+  "checks": {
+    "hold": {
+      "complete_verification_sha256": "8156127c02d40deb8e27f4368e3be90a1b7b17f770a0b16b987e6a067368eba8",
+      "constraint_ps": 575,
+      "metrics": {
+        "calibrated_data": {
+          "false_failures": 10,
+          "false_passes": 11,
+          "max_abs_ps": 202.0,
+          "median_abs_ps": 60.0,
+          "p95_abs_ps": 162.0
+        },
+        "physical_routing": {
+          "false_failures": 1,
+          "false_passes": 10,
+          "max_abs_ps": 170.0,
+          "median_abs_ps": 47.0,
+          "p95_abs_ps": 137.0
+        },
+        "raw": {
+          "false_failures": 0,
+          "false_passes": 50,
+          "max_abs_ps": 1316.0,
+          "median_abs_ps": 742.0,
+          "p95_abs_ps": 1189.0
+        }
+      },
+      "native_table_sha256": "895ce17e05e99d07356bb088517bb8a6c501413b10193d3e6759e1806e9a6d11",
+      "paths": 97,
+      "presealed_prediction_sha256": "13cdf9e22fe78506fb96e724d62d4926a36f44efddc59eca86082234b8e42fc1",
+      "reproduced_prediction_sha256": "54167fb465e2e12d3f24c7ded8e16b8cbcd895a4c1687e24104dd60dea34fecd",
+      "same_route_pips_sha256": "d6f07a55c9891b00aac3f5a9a256185258358033424391add86227f7bcfb0121",
+      "vivado_failing_paths": 50
+    },
+    "setup": {
+      "complete_verification_sha256": "69d06ad269f1b5eb3798bc1c0997992cfae5fcbf319533caadb7aeac4d3d96b9",
+      "constraint_ps": 1850,
+      "metrics": {
+        "calibrated_data": {
+          "false_failures": 26,
+          "false_passes": 5,
+          "max_abs_ps": 477.0,
+          "median_abs_ps": 175.0,
+          "p95_abs_ps": 451.0
+        },
+        "physical_routing": {
+          "false_failures": 19,
+          "false_passes": 0,
+          "max_abs_ps": 509.0,
+          "median_abs_ps": 117.0,
+          "p95_abs_ps": 393.0
+        },
+        "raw": {
+          "false_failures": 0,
+          "false_passes": 27,
+          "max_abs_ps": 794.0,
+          "median_abs_ps": 322.0,
+          "p95_abs_ps": 708.0
+        }
+      },
+      "native_table_sha256": "6df0cecae3d7d506ff1d87de6d6b76200283a367a05645a9d127ff2468e84e72",
+      "paths": 97,
+      "presealed_prediction_sha256": "39e480a40111e003572f93f20060549c8b345013e39f62aabcdc72a26d641c35",
+      "reproduced_prediction_sha256": "4ca376621651dcecdd886cf631478392265a8483bbdb4136d0d2fe953984b232",
+      "same_route_pips_sha256": "d6f07a55c9891b00aac3f5a9a256185258358033424391add86227f7bcfb0121",
+      "vivado_failing_paths": 45
+    }
+  },
+  "clock_and_check_scope": "Open clock skew and cell checks were shared by the data delay estimates",
+  "hardware": "pending",
+  "native_driver_sha256": "6bc32033c0d16b094d64d9c8991d509425c1d28368885d6142dca535254ca16b",
+  "part": "xc7a35tcpg236-1",
+  "routing_benchmark_sha256": "58fc900b645dc3646dcd7e4c689a214f03d24bfd9e21f0d3d2751235da8da223",
+  "scope": "Ninety-seven Basys 3 register-to-LUT-to-register paths with the same physical switches at both constraints",
+  "seed": 210,
+  "source_corner_run_sha256": "0a53b7d10cd5624aa16a61ebbe80a63b920ad0947cb4b6b467e22c6ca27c5bf3",
+  "status": "advisory-physical-routing-slack-benchmark",
+  "verifier_sha256": "3472ea5e26bde3bd7cf9815d4dadaeeefbf3b768ba67bb736a48058cb92e0ed3",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}
