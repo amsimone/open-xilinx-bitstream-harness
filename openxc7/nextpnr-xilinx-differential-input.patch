@@ -1,0 +1,58 @@
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -1214,12 +1214,17 @@
+         std::string slew = str_or_default(pad->attrs, ctx->id("SLEW"), "SLOW");
+ 
+         Loc ioLoc = ctx->getSiteLocInTile(pad->bel);
+-        bool is_output = false, is_input = false;
++        bool is_output = false, is_input = false, dqs_bias = false;
+         if (pad_net->driver.cell != nullptr)
+             is_output = true;
+-        for (auto &usr : pad_net->users)
+-            if (boost::contains(usr.cell->type.str(ctx), "INBUF"))
+-                is_input = true;
++        for (auto &usr : pad_net->users) {
++            if (!boost::contains(usr.cell->type.str(ctx), "INBUF"))
++                continue;
++            is_input = true;
++            auto bias = usr.cell->params.find(ctx->id("DQS_BIAS"));
++            if (bias != usr.cell->params.end() && bias->second.as_string() == "TRUE")
++                dqs_bias = true;
++        }
+         std::string tile = get_tile_name(pad->bel.tile);
+         if (boost::starts_with(tile, "GTP_") || boost::starts_with(tile, "GTX_"))
+             return;
+@@ -1531,10 +1536,17 @@
+                     if (yLoc == 0)
+                         write_bit("SSTL12_SSTL135_SSTL15.IN_DIFF");
+                 } else {
+-                    if (iostandard == "TDMS_33")
+-                        write_bit("TDMS_33.IN_DIFF");
+-                    else
++                    if (is_tmds33) {
++                        write_bit("TMDS_33.IN_DIFF");
++                    } else {
+                         write_bit("LVDS_25_SSTL135_SSTL15.IN_DIFF");
++                        if (dqs_bias && !is_output && !is_sing && yLoc == 0 && iostandard == "SSTL15") {
++                            std::string saved = fasm_ctx.back();
++                            fasm_ctx.back() = "DIFF";
++                            write_bit("DQS_BIAS");
++                            fasm_ctx.back() = saved;
++                        }
++                    }
+                 }
+ 
+                 if (pad->attrs.count(ctx->id("IN_TERM")))
+--- a/xilinx/pack_io_xc7.cc
++++ b/xilinx/pack_io_xc7.cc
+@@ -216,6 +216,10 @@
+         IdString ibuf_type = ctx->id("IBUFDS");
+         CellInfo *inbuf = insert_diffibuf(int_name(xil_iob->name, "IBUF", is_se_iobuf), ibuf_type,
+                                           {pad_p_net, pad_n_net}, top_out);
++        auto bias = xil_iob->params.find(ctx->id("DQS_BIAS"));
++        if (!is_riob18 && is_diff_ibuf && iostandard == "DIFF_SSTL15" &&
++                bias != xil_iob->params.end() && bias->second.as_string() == "TRUE")
++            inbuf->params[ctx->id("DQS_BIAS")] = bias->second;
+         if (is_riob18) {
+             inbuf->attrs[ctx->id("BEL")] = site_p + "/IOB18M/INBUF_DCIEN";
+             inbuf->attrs[ctx->id("X_IOB_SITE_TYPE")] = std::string("IOB18M");

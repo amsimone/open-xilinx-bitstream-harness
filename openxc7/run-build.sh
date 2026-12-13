@@ -49,6 +49,12 @@ stage=frame-assembly
 assembly_database=$database
 assembly_fasm=design.fasm
 definitions="${BITSTREAM_DEFINITIONS:-$project_dir/../open-xilinx-bitstream-definitions}/devices/$part"
+if grep -Eq '^[LR]IOB33_X[0-9]+Y[0-9]+\.(DIFF\.DQS_BIAS|IOB_Y[01]\.TMDS_33\.IN_DIFF)([[:space:]]|$)' design.fasm; then
+    assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/differential_input_corrections.py" \
+        "$run_dir" "$assembly_database" "$definitions/basys3-io-differential-input.json")
+    hash=$(sha256sum -- differential-input-artix7/overlay.json)
+    printf 'differential_input_overlay\t%s\n' "${hash%% *}" >> build.tsv
+fi
 if grep -Eq '"EN_ECC_(READ|WRITE)"[[:space:]]*:[[:space:]]*"TRUE"' routed.json; then
     "$toolchain/venv/bin/python" "$project_dir/openxc7/ram36_ecc_fasm.py" "$run_dir" "$database" "$part"
     if [[ -f ram36-ecc.fasm ]]; then

@@ -15,6 +15,7 @@ import subprocess
 from prjxray.db import Database
 from prjxray.grid_types import BlockType
 
+from differential_input_corrections import MANIFEST as DIFFERENTIAL_INPUT_OVERLAY_MANIFEST
 from differential_output_corrections import MANIFEST as DIFFERENTIAL_OVERLAY_MANIFEST
 from dsp_arithmetic_corrections import MANIFEST as DSP_OVERLAY_MANIFEST
 from config_center_assembly import MANIFEST as CONFIG_CENTER_MANIFEST
@@ -139,6 +140,7 @@ def build_evidence(inventory, build, replay, database_commit, routing_sites):
         raise ValueError(f"Build metadata does not match the committed part database or artifacts in {build}")
     sources.update(top=report["build"]["top"], seed=int(report["build"]["seed"]))
     for key, manifest in (("prjxray_overlay", PRJXRAY_OVERLAY_MANIFEST),
+                          ("differential_input_overlay", DIFFERENTIAL_INPUT_OVERLAY_MANIFEST),
                           ("differential_overlay", DIFFERENTIAL_OVERLAY_MANIFEST),
                           ("dsp_overlay", DSP_OVERLAY_MANIFEST),
                           ("idelay_pipeline_overlay", IDELAY_OVERLAY_MANIFEST),
@@ -343,9 +345,11 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-slicem-mc31-mux-verified",
                 "controlled-io-pci-extracted", "controlled-io-pci-transferred",
                 "controlled-io-differential-slots-verified",
+                "controlled-io-differential-input-verified",
                 "controlled-io-pseudo-differential-verified",
                 "controlled-dsp-arithmetic-extracted", "controlled-dsp-arithmetic-transferred",
                 "controlled-routing-verified", "controlled-dsp-pattern-verified",
+                "controlled-routing-implicit-verified",
             }:
                 raise ValueError(f"Unsupported controlled frame masks {path}")
             required_model = bank_transfers.get(data["status"])
@@ -362,6 +366,17 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                             inventory.mark("controlled", frame, int(word), int(mask, 16))
             if data["status"] == "controlled-routing-verified":
                 record_controlled_routes(database, data, controlled_sites)
+            if data["status"] == "controlled-routing-implicit-verified":
+                if data["verification"] != "exact-decoded-frame-data-match" or not data["native_pips_sha256"]:
+                    raise ValueError(f"Implicit choices lack native route evidence in {path}")
+                for choice in data["implicit_mux_choices"]:
+                    tile, feature = choice["tile"], choice["feature"]
+                    kind = grid.gridinfo_at_tilename(tile).tile_type
+                    mapper = database.get_tile_segbits(kind)
+                    if (kind not in INT_TILE_TYPES or feature not in mapper.ppips
+                            or feature in mapper.segbits.get(BlockType.CLB_IO_CLK, {})):
+                        raise ValueError(f"Unexpected implicit route assignment {tile}/{feature}")
+                    controlled_sites[feature].add(tile)
         elif "entries" in data:
             if (data["part"] != PART or data["status"] not in {"held-out-verified", "transfer-verified"}):
                 raise ValueError(f"Unsupported LUT evidence {path}")
@@ -503,6 +518,8 @@ def write_int_routing_templates(database, routing_sites, controlled_sites, outpu
                 regions = len({clock_row(site) for site in sites})
                 if feature in mapper.ppips:
                     scope = "implicit"
+                    if measured:
+                        counts["implicit_controlled"] += 1
                 elif feature in direct:
                     scope = "named"
                     counts["named_replayed"] += bool(sites)

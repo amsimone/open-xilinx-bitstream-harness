@@ -15,6 +15,7 @@ from prjxray.db import Database
 
 from config_center_assembly import ASSEMBLED as CONFIG_CENTER_FASM
 from config_center_assembly import database_for_run as config_center_database_for_run
+from differential_input_corrections import database_for_run as differential_input_database_for_run
 from differential_output_corrections import database_for_run as differential_database_for_run
 from dsp_arithmetic_corrections import database_for_run as dsp_database_for_run
 from idelay_pipeline_corrections import database_for_run as idelay_database_for_run
@@ -235,7 +236,9 @@ def main():
     args = parser.parse_args()
     run = args.run.resolve(strict=True)
     metadata = dict(line.split("\t", 1) for line in (run / "build.tsv").read_text().splitlines())
-    root = differential_database_for_run(run, args.openxc7 / "share/prjxray-db/artix7",
+    root = differential_input_database_for_run(run, args.openxc7 / "share/prjxray-db/artix7",
+                                               metadata.get("differential_input_overlay"))
+    root = differential_database_for_run(run, root,
                                          metadata.get("differential_overlay"), downstream_fasm="dsp_overlay" in metadata)
     if "differential_overlay" in metadata and "dsp_overlay" in metadata:
         intermediate = run / "differential.fasm"

@@ -1,0 +1,102 @@
+{
+  "cases": {
+    "bias-pilot": {
+      "baseline": {
+        "bitstream_sha256": "ed5f4ca3ab2698c7db8b723d60e08fbcd838511d581e3ed64d762877d48cabf5",
+        "ledger_sha256": "3f65c3991bf949e84d313c86654b5b120d2dcf900699121df1be3dbff035e3b5",
+        "routed_netlist_sha256": "d93d161998c2346a23a13d9163d27b5333c0253364f5b21bfe543dd2fe2359f8",
+        "rust_payload_sha256": "70d1c51e0be36aaf4f753e787f6eb6d6f06881a077e5d4b4a53a3c0e41bdd71e"
+      },
+      "corrected": {
+        "bitstream_sha256": "d7a94161fee2b9be7ac0bb80792abaaac89cddefe094c6f19c9479527d80d293",
+        "ledger_sha256": "d01a3a416ca3fa29297806cf025ab4c4196d8c950a66680e473f93cc6b4f4005",
+        "routed_netlist_sha256": "624199bff87bbc134f010998c9c3cbb5528dacc47c55698448ffdb928ceb3064",
+        "rust_payload_sha256": "274072027cfb8034d73ea85460c270e983f8d6b5b9700e67ba711dea0a54475b"
+      },
+      "native_case": "bias",
+      "native_profile": "bias-pilot",
+      "native_verification_sha256": "8e89c3b1a8d469f7359eb687fd733e6dde143670e831a89b179cce3c38ec7dc0",
+      "signed_frame_delta": {
+        "00400026_040_26": 1,
+        "00400027_039_05": 1
+      },
+      "status": "exact-decoded-frame-delta-match"
+    },
+    "bias-transfer": {
+      "baseline": {
+        "bitstream_sha256": "a03e44eff06b8a47c8ce09908374f1ca77edf3b5f3f6abb1b764f2c2d46b1975",
+        "ledger_sha256": "289541aa1b61b6c151caa621c332fce32bc5b988a228dfeaebb509e3b2c14175",
+        "routed_netlist_sha256": "9378382101a22a85160b250643e6dab47df6d741da849ab53913ae143f7250c9",
+        "rust_payload_sha256": "498773aeffba6fe66435bf29e61e013111c5bf9e59bb47011e878193a5d8510a"
+      },
+      "corrected": {
+        "bitstream_sha256": "0595c1557a500fce09aa3efa25bb559ff41b9618c1d31e6ef987ff7de55cff42",
+        "ledger_sha256": "e874a32624a69acee2dbd2729252b832b620e8786987f0b94073d1b579365ee4",
+        "routed_netlist_sha256": "34633a40dca4d3753ec3febcd612803290f8b1abdde04b63aeb1e3d00e85259a",
+        "rust_payload_sha256": "6757cd82fe52743b0e5efd71fc3bcafe7daee2616634d5c70d54f8545fa3401f"
+      },
+      "native_case": "both",
+      "native_profile": "bias-transfer",
+      "native_verification_sha256": "7e88cb773fa756227a582ead0fedf0cffecb83ae24e56d1b11a98739fd2e372f",
+      "signed_frame_delta": {
+        "00400026_065_26": 1,
+        "00400027_064_05": 1,
+        "004015a6_089_26": 1,
+        "004015a7_088_05": 1
+      },
+      "status": "exact-decoded-frame-delta-match"
+    },
+    "tmds-pilot": {
+      "baseline": {
+        "bitstream_sha256": "f7ef85dada5ebc0d7d000594939534f0cfa49cca2a9d126d53db663d5d4f9e1f",
+        "ledger_sha256": "7381c9d419a9509bf736ce06c8f172ab3e1b51bc343dadea2f5040fd810a6d7e",
+        "routed_netlist_sha256": "282365f6ab983cf803bb53963ef2c3fbc018c1bb55b7613f08b345a31238321b",
+        "rust_payload_sha256": "77a6ee7aa65475155d75df73d61d3c414d012cb931dade71f17dd1585c6c2971"
+      },
+      "corrected": {
+        "bitstream_sha256": "93dfec1f4c9cd181185360bc2a6bc78272d2f235f599bc7ac5f7452c98af856c",
+        "ledger_sha256": "a04ed3a2e2f046246b5f21bb98700b10f905043b6feb66dda7fae686d60045a9",
+        "routed_netlist_sha256": "282365f6ab983cf803bb53963ef2c3fbc018c1bb55b7613f08b345a31238321b",
+        "rust_payload_sha256": "013e4e54120004b6d1ea32a1692ac4ec0069d33fcc5c51e8598f099511fadb31"
+      },
+      "native_case": "tmds",
+      "native_profile": "tmds-pilot",
+      "native_verification_sha256": "7a852ad5481d936b8fece6b010cff9bde229aca5de50369a7ca170485e3116f7",
+      "signed_frame_delta": {
+        "00400026_023_08": 0,
+        "00400027_024_23": 0
+      },
+      "status": "exact-decoded-frame-delta-match"
+    },
+    "tmds-transfer": {
+      "baseline": {
+        "bitstream_sha256": "4c7bae0a9f26a4896147fcc3898f74f0b8a854a5fb8c8b7029317a6f0578d303",
+        "ledger_sha256": "50f5f59232b2f50df3ec73cfd3ea9f285a147914dad6183b2b134e36f537bf0b",
+        "routed_netlist_sha256": "6ae7bcc8a138d9659a51961353d39a56169c36db2f186eef55562d50c16eb4c6",
+        "rust_payload_sha256": "22f5a67adc8adc23f34dc8e00918ef88315d883e80dfc20087dc0498b9cae282"
+      },
+      "corrected": {
+        "bitstream_sha256": "ff62b746d4e08469b27e218d10660710d78eeb4f8f1502a014ec1d4ec556fa61",
+        "ledger_sha256": "6b4f61590a8b488c431a189b828cc691c76d2615a5e1653743ecbd60e1ac0d39",
+        "routed_netlist_sha256": "b94917e0c1e55abc51bd51c335d6f02fb65e0fc38d5ea4a127b00bf1796327cd",
+        "rust_payload_sha256": "c3f537bc5f0e13d77411bbdf4341fb523e64480973ae0ad62c4f5c9b9ab92643"
+      },
+      "native_case": "both",
+      "native_profile": "tmds-transfer",
+      "native_verification_sha256": "fa3886946c96be9f612e35a6ee2a0c8c4b2e39329b364b0d7b573754b8eba875",
+      "signed_frame_delta": {
+        "00400026_064_08": 0,
+        "00400027_065_23": 0,
+        "004015a6_088_08": 0,
+        "004015a7_089_23": 0
+      },
+      "status": "exact-decoded-frame-delta-match"
+    }
+  },
+  "definition_sha256": "4ea33f8367ec2101fe3962ab35a430f46a252fb767c069499999b4860ca120a0",
+  "hardware": "pending",
+  "nextpnr_patch_sha256": "6c30053647853e3a79ad35f47069220fbf3544dde9e686ebe1bf59107b599928",
+  "part": "xc7a35tcpg236-1",
+  "scope": "Same-route signed changes and independent Rust payload assembly. TMDS compares stock and corrected TMDS builds, holding bank settings fixed.",
+  "status": "exact-decoded-frame-deltas-and-rust-payloads-verified"
+}

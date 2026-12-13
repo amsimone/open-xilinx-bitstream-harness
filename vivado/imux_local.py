@@ -82,13 +82,17 @@ def select_sites(root, grid, features, output, scope, limit, excluded):
     return choices
 
 
-def verilog(choices, output):
+def verilog(choices, output, *, occupy_mux_output=False):
     lines = [
         "module imux_local_probe(input wire clk, switch0, switch1, output wire led);",
         f"    wire [{len(choices) - 1}:0] drivers, outputs;",
         "    reg state = 1'b0; always @(posedge clk) state <= state ^ switch0;",
-        "    assign led = ^outputs ^ state;",
     ]
+    if occupy_mux_output:
+        lines.extend((f"    wire [{len(choices) - 1}:0] occupied_mux;",
+                      "    assign led = ^outputs ^ ^occupied_mux ^ state;"))
+    else:
+        lines.append("    assign led = ^outputs ^ state;")
     for index, row in enumerate(choices):
         if output == "5Q":
             driver = (f"    FDRE {row['source']} (.C(clk), .CE(1'b1), .R(1'b0), "
@@ -103,6 +107,14 @@ def verilog(choices, output):
             f'    (* LOC = "{row["sink_site"]}", BEL = "{row["sink_bel"]}", DONT_TOUCH = "TRUE" *)',
             f'    LUT1 #(.INIT(2\'h1)) {row["sink"]} (.I0(drivers[{index}]),.O(outputs[{index}]));',
         ))
+    if occupy_mux_output:
+        for index, row in enumerate(choices):
+            ff_bel = f"{row['source_bel'][0]}5FF"
+            lines.extend((
+                f'    (* LOC = "{row["source_site"]}", BEL = "{ff_bel}", DONT_TOUCH = "TRUE" *)',
+                f"    FDRE occupy_{index} (.C(clk), .CE(1'b1), .R(1'b0), .D(switch{index % 2}), "
+                f".Q(occupied_mux[{index}]));",
+            ))
     return "\n".join([*lines, "endmodule", ""])
 
 
