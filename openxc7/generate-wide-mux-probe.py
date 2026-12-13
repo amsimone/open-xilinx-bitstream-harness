@@ -2,8 +2,10 @@
 """Generate a Basys 3 fixture with direct and registered F7 and F8 mux outputs."""
 
 import argparse
+import json
 from pathlib import Path
 from random import Random
+import re
 
 
 def verilog(variant):
@@ -44,13 +46,54 @@ def verilog(variant):
     return "\n".join([*lines, "endmodule", ""])
 
 
+def coordinates(name):
+    return tuple(map(int, re.search(r"X(\d+)Y(\d+)$", name).groups()))
+
+
+def relocate_left(source, original, toolchain):
+    from prjxray.db import Database
+
+    module, = json.loads(original.read_text())["modules"].values()
+    bels = {name: cell["attributes"]["NEXTPNR_BEL"] for name, cell in module["cells"].items()
+            if re.match(r"^probe_\d+_", name)}
+    grid = Database(toolchain / "share/prjxray-db/artix7", "xc7a35tcpg236-1").grid()
+    by_site = {site: tile for tile in grid.tiles() for site in grid.gridinfo_at_tilename(tile).sites}
+    occupied = sorted({by_site[bel.split("/")[0]] for bel in bels.values()}, key=coordinates)
+
+    def distance(tile):
+        x, y = coordinates(tile)
+        return abs(x - 24), abs(y - 33), x, y
+
+    candidates = sorted((tile for tile in grid.tiles() if tile.startswith("CLBLL_L_")), key=distance)
+    chosen = sorted(candidates[:len(occupied)], key=coordinates)
+    sites = {}
+    for before, after in zip(occupied, chosen, strict=True):
+        first, second = (sorted(grid.gridinfo_at_tilename(tile).sites, key=coordinates) for tile in (before, after))
+        sites.update(zip(first, second, strict=True))
+    for name, original_bel in bels.items():
+        if name.endswith("_ff"):
+            continue
+        site, bel = original_bel.split("/")
+        target = f"{sites[site]}/{bel}"
+        pattern = rf"(?m)^    ((?:LUT6 #\(.+?\)|MUXF[78]) {re.escape(name)} \()"
+        source, count = re.subn(pattern, rf'    (* BEL = "{target}" *) \1', source)
+        if count != 1:
+            raise ValueError(f"The routed probe cell {name} does not appear in the generated source")
+    return source
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--variant", type=int, default=189, help="Seed for the LUT truth tables")
+    parser.add_argument("--relocate-left-from", type=Path, help="Place the mux clusters from a routed probe in left CLBs")
+    parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
+    source = verilog(args.variant)
+    if args.relocate_left_from:
+        source = relocate_left(source, args.relocate_left_from, args.openxc7)
     with args.output.open("x") as output:
-        output.write(verilog(args.variant))
+        output.write(source)
 
 
 if __name__ == "__main__":
