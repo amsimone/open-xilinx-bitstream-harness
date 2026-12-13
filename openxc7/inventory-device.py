@@ -339,6 +339,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-mmcm-performance-clock-enables-verified",
                 "controlled-phaser-performance-clock-verified",
                 "controlled-phaser-parameters-transferred",
+                "controlled-phaser-parameters-transferred-to-upper-region",
                 "controlled-config-center-verified",
                 "controlled-xadc-init-verified",
                 "controlled-xadc-clock-inversion-verified",
