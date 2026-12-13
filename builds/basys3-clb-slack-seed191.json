@@ -1,0 +1,133 @@
+{
+  "hardware": "pending",
+  "limits_sha256": "5766e06e1d9bda22d6074e3aafde085aae725957e7d7506771ce8c0323956a52",
+  "part": "xc7a35tcpg236-1",
+  "presaved_interval_predictions_sha256": "3f8af8f3d27448eb58547f3d3a950c62e9aa9d39b34aea2efade5fa952154187",
+  "raw_and_calibrated_metrics": {
+    "hold": {
+      "benchmark_sha256": "ae46c990df4a54eefd0d3cfae8db9add228d6231bd4b4bb26a4119c43119509e",
+      "metrics": {
+        "calibrated_data": {
+          "false_failures": 5,
+          "false_passes": 11,
+          "max_abs_ps": 259.0,
+          "median_abs_ps": 65.0,
+          "p95_abs_ps": 155.0
+        },
+        "raw": {
+          "false_failures": 0,
+          "false_passes": 38,
+          "max_abs_ps": 1582.0,
+          "median_abs_ps": 826.0,
+          "p95_abs_ps": 1301.0
+        }
+      }
+    },
+    "setup": {
+      "benchmark_sha256": "04763a8b27504f9b8846b3351a8a1be5b647f144f37fedb0e7aeeba6f3a43648",
+      "metrics": {
+        "calibrated_data": {
+          "false_failures": 14,
+          "false_passes": 7,
+          "max_abs_ps": 639.0,
+          "median_abs_ps": 156.5,
+          "p95_abs_ps": 397.0
+        },
+        "raw": {
+          "false_failures": 0,
+          "false_passes": 39,
+          "max_abs_ps": 922.0,
+          "median_abs_ps": 370.5,
+          "p95_abs_ps": 718.0
+        }
+      }
+    }
+  },
+  "reference_interval_verification": {
+    "measurements": {
+      "hold": {
+        "classifications": {
+          "fail": 0,
+          "pass": 52,
+          "reference-check": 58
+        },
+        "false_failures": [],
+        "false_passes": [],
+        "native_benchmark_sha256": "ae46c990df4a54eefd0d3cfae8db9add228d6231bd4b4bb26a4119c43119509e",
+        "outside_empirical_bounds": [
+          "path_048"
+        ],
+        "paths": 110,
+        "reference_failures": 38
+      },
+      "setup": {
+        "classifications": {
+          "fail": 57,
+          "pass": 11,
+          "reference-check": 42
+        },
+        "false_failures": [],
+        "false_passes": [],
+        "native_benchmark_sha256": "04763a8b27504f9b8846b3351a8a1be5b647f144f37fedb0e7aeeba6f3a43648",
+        "outside_empirical_bounds": [
+          "path_048"
+        ],
+        "paths": 110,
+        "reference_failures": 73
+      }
+    },
+    "part": "xc7a35tcpg236-1",
+    "predictions_sha256": "ec8ddb3ca5bf39ac34e87d28e39cb245d44f2e00965d8f0063f282e688c05f0f"
+  },
+  "residual_verification": {
+    "heldout_predictions_sha256": "ed9b8100ab2fe1a03cf10b22f3b1a821ff542d88c31df971d35c073a07fce9e9",
+    "measurements": {
+      "hold": {
+        "metrics": {
+          "existing_fitted_slack_ps": {
+            "false_failures": 5,
+            "false_passes": 11,
+            "max_ps": 259.0,
+            "median_ps": 65.0,
+            "p95_ps": 155.0
+          },
+          "residual_adjusted_slack_ps": {
+            "false_failures": 2,
+            "false_passes": 4,
+            "max_ps": 164.0,
+            "median_ps": 25.5,
+            "p95_ps": 95.0
+          }
+        },
+        "native_benchmark_sha256": "ae46c990df4a54eefd0d3cfae8db9add228d6231bd4b4bb26a4119c43119509e",
+        "paths": 110,
+        "reference_failures": 38
+      },
+      "setup": {
+        "metrics": {
+          "existing_fitted_slack_ps": {
+            "false_failures": 14,
+            "false_passes": 7,
+            "max_ps": 639.0,
+            "median_ps": 156.5,
+            "p95_ps": 397.0
+          },
+          "residual_adjusted_slack_ps": {
+            "false_failures": 4,
+            "false_passes": 3,
+            "max_ps": 269.0,
+            "median_ps": 51.0,
+            "p95_ps": 189.0
+          }
+        },
+        "native_benchmark_sha256": "04763a8b27504f9b8846b3351a8a1be5b647f144f37fedb0e7aeeba6f3a43648",
+        "paths": 110,
+        "reference_failures": 73
+      }
+    }
+  },
+  "scope": "110 fixed CLB paths per timing corner with 1850 ps setup and 575 ps added hold uncertainty",
+  "seed": 191,
+  "status": "held-out-fixed-route-slack-benchmark-verified",
+  "timing_transfer_sha256": "ad84eb4e0b64ed3f2f4cdc199cc1fb65a865641e35fbd18d40af8842792942a3"
+}
