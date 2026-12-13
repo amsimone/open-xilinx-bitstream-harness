@@ -1,6 +1,6 @@
 {
   "definitions_sha256": {
-    "basys3-xadc-control-profile.json": "2f37fd3fd8bef79368199fb7de78ceadf5691fdf233a19ffb48f4770cbee6016",
+    "basys3-xadc-control-profile.json": "6863b478a6fd9495aba7639fa49f8a10903ed6d8a1fce65f859f5a11de8bcbed",
     "basys3-xadc-dclk-route.json": "fbbefce2c8ec385d446d213d772a51114486754d5df805bb762dd4061aeff0ce",
     "basys3-xadc-input-route-pilot.json": "6640cb0fabb13a3675513d624d372a478aa7cad03dd2bc2716499721e5b62f49",
     "basys3-xadc-output-routes.json": "cd8086246587358d0438832cc48b5e2b31a6563ff6d95cdc08387412676103b1",

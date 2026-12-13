@@ -1,6 +1,6 @@
 --- a/xilinx/fasm.cc
 +++ b/xilinx/fasm.cc
-@@ -5442,10 +5442,32 @@
+@@ -5442,10 +5442,38 @@
          pop();
      }
  
@@ -9,6 +9,12 @@
 +        push(get_tile_name(ci->bel.tile));
 +        push("XADC");
 +        write_bit("IN_USE");
++        bool control_active = false;
++        for (auto port : {"CONVST", "DEN", "DWE", "RESET"}) {
++            auto *net = get_net_or_empty(ci, ctx->id(port));
++            control_active |= net != nullptr && !net_is_constant(net);
++        }
++        write_bit("CONTROL_ACTIVE", control_active);
 +        for (unsigned address = 0x40; address <= 0x5F; ++address) {
 +            auto name = stringf("INIT_%02X", address);
 +            auto value = int_or_default(ci->params, ctx->id(name), address == 0x42 ? 0x0800 : 0);

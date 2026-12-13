@@ -1,0 +1,107 @@
+{
+  "candidate_binary_sha256": "9c9fd37655d97b0861dede5ff2482676c9c659f6f4c3390b42d4a9b17cf718f0",
+  "definitions_sha256": {
+    "basys3-xadc-control-profile.json": "6863b478a6fd9495aba7639fa49f8a10903ed6d8a1fce65f859f5a11de8bcbed",
+    "basys3-xadc-convstclk-inversion.json": "a908d82e0603b0867f019be0d8be396011582788608facaaa2f422a4cc507c5a",
+    "basys3-xadc-dclk-inversion.json": "6097115273163c8d86a07709a366a154a7527cfcd9e566aee2fa0076f3205166",
+    "basys3-xadc-init-config-words.json": "2cdf4a5e20f1e3fa03bcd250436836dd03ac89ce90a8a4327a3edf39748d9e37",
+    "basys3-xadc-init-threshold-words.json": "b1e46502f27810de14e45bc56921a55f421547f324fadbbd5560b9af5117f30c",
+    "basys3-xadc-presence.json": "ea584b38b43f392f3e64ac7be14667e8b1ddc4e9c74899540638ea9a73543348"
+  },
+  "experimental_chipdb_sha256": "faafd10a42a43d30b689b7e38e5fa6329d0788f443187c9c21234ee662320bf6",
+  "fixtures": {
+    "CONVST": {
+      "activity_bit": 1,
+      "native_image_sha256": "243cf1c57d3cbc0fbebde37cec93e5b3343836b2c93df2ca248cb8a95851b405",
+      "open_fasm_sha256": "73ba7d9d6f735d46df7b200ad03223e385638672cfa98e8126e7dd1a9b4e4c0c",
+      "open_placements_and_routes_sha256": "6d2c1be8bed74041795584b21cb7545b5fb21bca8d97e3fd9e33bfd4263209db",
+      "project_payload_sha256": "f79432b64d66d38a6f1a401786b2e625d93da57324e8800fb0f4b2166425281d",
+      "scoped_fasm_sha256": "5b6d53adba224e05617faaec6c4bd6fd99ba6bcdee93927bd20d99d3b07d241b"
+    },
+    "CONVSTCLK": {
+      "activity_bit": 0,
+      "native_image_sha256": "d61e23aa768b5e592de1a9167080f80092c2c1a9c3ea0e8b045f4e5b55d766ed",
+      "open_fasm_sha256": "f3e5c3549a50358cabfa48c684f41a1f464654803fe56beed0cb10065963a53a",
+      "open_placements_and_routes_sha256": "0e57fc3e879739e69d2986b4ebeff16920504e55bde50eac3a3a246181091b2f",
+      "project_payload_sha256": "e521989f482bbcbff6427b14f4da7cde022ea87644fc1d7bfd4ed5aaf622230c",
+      "scoped_fasm_sha256": "6935a92307e9682a01d813e88c92c4e565dc7384dbf52b97d951553afc5979af"
+    },
+    "DCLK": {
+      "activity_bit": 0,
+      "native_image_sha256": "b863121d9bca3926ebb76fa019636713b212b75962cc52eb246383369c717298",
+      "open_fasm_sha256": "ba0d106a4f5449e404c97452a6320e0e815b9dd24c4ae5d2635f68aa0001f2b1",
+      "open_placements_and_routes_sha256": "1d9ad9595456583d377caacceab19d1fc79964cd3615d39d4639b1d2c5294d63",
+      "project_payload_sha256": "77e11a31f666b323f80678aadf1904c30a82dec118b3760fccc84c9bddbeb321",
+      "scoped_fasm_sha256": "a3532417465a566f9fc2be886c90f26a5809a2594c2e6950210f8660e27b67ee"
+    },
+    "DEN": {
+      "activity_bit": 1,
+      "native_image_sha256": "a32be0d1668dded7e26042a00383b56c17751b9b8f3e2f0296a94a808a889cd8",
+      "open_fasm_sha256": "869fd549cd05e3d925150fa349d7995102dbd320d93e3c5a143d084781e92049",
+      "open_placements_and_routes_sha256": "433c9e4b0496fa562a1ff4c6139695898cf64c1078ade889156d32ae6fad5f75",
+      "project_payload_sha256": "f79432b64d66d38a6f1a401786b2e625d93da57324e8800fb0f4b2166425281d",
+      "scoped_fasm_sha256": "5b6d53adba224e05617faaec6c4bd6fd99ba6bcdee93927bd20d99d3b07d241b"
+    },
+    "DWE": {
+      "activity_bit": 1,
+      "native_image_sha256": "36822664129750aa14d4df8905561015631a324257dfbf87d68bb8669a844261",
+      "open_fasm_sha256": "c8d84a9767c3f785917476585dfb48c4b7a024e22440527934a512f533131ab1",
+      "open_placements_and_routes_sha256": "4db07d619a89c4fbab7d8b07a69476cb91f7718978fecd4a65afdef95c810bb4",
+      "project_payload_sha256": "f79432b64d66d38a6f1a401786b2e625d93da57324e8800fb0f4b2166425281d",
+      "scoped_fasm_sha256": "5b6d53adba224e05617faaec6c4bd6fd99ba6bcdee93927bd20d99d3b07d241b"
+    },
+    "RESET": {
+      "activity_bit": 1,
+      "native_image_sha256": "625c8891c3fe2ffc9139d668cb99e732540343ccacf797e0a6f93131d2d57ea4",
+      "open_fasm_sha256": "b4921b4a5229f807427cf92f5aa8d12e2710d7f59522f49fbc610d726c53551f",
+      "open_placements_and_routes_sha256": "01722c83c05e0ccf21dfc1c66b52c8e6a7815b36b4ef3fba8fc50179c8b9fbd6",
+      "project_payload_sha256": "f79432b64d66d38a6f1a401786b2e625d93da57324e8800fb0f4b2166425281d",
+      "scoped_fasm_sha256": "5b6d53adba224e05617faaec6c4bd6fd99ba6bcdee93927bd20d99d3b07d241b"
+    },
+    "base": {
+      "activity_bit": 0,
+      "native_image_sha256": "7881b9012a9aa8aa460d42ae8ecd3154c7d58e1d58d028fa09e6a71e310d3dd2",
+      "open_fasm_sha256": "afe5b22b511a59833554a18cf5e3c434fca26efef9596c124d33f9a85959c442",
+      "open_placements_and_routes_sha256": "d57d91a208f8ac974a4ad7ae601696d0d0fd211ce9170968584ce2665230ab07",
+      "project_payload_sha256": "77e11a31f666b323f80678aadf1904c30a82dec118b3760fccc84c9bddbeb321",
+      "scoped_fasm_sha256": "a3532417465a566f9fc2be886c90f26a5809a2594c2e6950210f8660e27b67ee"
+    },
+    "den_high": {
+      "activity_bit": 0,
+      "native_image_sha256": "3512c54ed9889cbd785257ab364cd4e91ca8e4621adcd19dba4409e3cc852b65",
+      "open_fasm_sha256": "53c878307ab0308e9ba4467f8ad47c89903294c0b4a5351245d9eca86f1233a9",
+      "open_placements_and_routes_sha256": "8ca378d7ead7406c9d0a3e2fcfd4a268a9c0424a8b913aba7370070b3bfec95d",
+      "project_payload_sha256": "77e11a31f666b323f80678aadf1904c30a82dec118b3760fccc84c9bddbeb321",
+      "scoped_fasm_sha256": "a3532417465a566f9fc2be886c90f26a5809a2594c2e6950210f8660e27b67ee"
+    },
+    "den_low": {
+      "activity_bit": 0,
+      "native_image_sha256": "3d71e1028e9dda973295549cfa0a24461620719c612eab5a3bebdf40e541a0a6",
+      "open_fasm_sha256": "487ac8c924ff93fe07c31dcbefb90d02a7ee7f39952f6702c9e0467d0a725e12",
+      "open_placements_and_routes_sha256": "6e281fde6d23e0feed5b56959bcf4964c03d798298e87093536534c6b434b313",
+      "project_payload_sha256": "77e11a31f666b323f80678aadf1904c30a82dec118b3760fccc84c9bddbeb321",
+      "scoped_fasm_sha256": "a3532417465a566f9fc2be886c90f26a5809a2594c2e6950210f8660e27b67ee"
+    },
+    "mixed": {
+      "activity_bit": 1,
+      "native_image_sha256": "52e0b7b8f6a2d13c6fb447686b1478a13c1e007a1c4cf97d6ba9e3538f47385d",
+      "open_fasm_sha256": "8c65c80b3db05975e327fb07abcd0634d8726dec40bccf0a8bc23a0ad353a2dd",
+      "open_placements_and_routes_sha256": "de1cf4c5280393dd5db0896c5db5f8e75a993cb6529599f5c0333d0891e1f1be",
+      "project_payload_sha256": "f79432b64d66d38a6f1a401786b2e625d93da57324e8800fb0f4b2166425281d",
+      "scoped_fasm_sha256": "5b6d53adba224e05617faaec6c4bd6fd99ba6bcdee93927bd20d99d3b07d241b"
+    }
+  },
+  "hardware": "pending",
+  "non_xadc_blinky_seed_3": {
+    "fasm_sha256": "95c257a5415a5dd77ef5eca74a3f3167ef3c7141a46d8f5353496d79a03a07e4",
+    "routed_json_sha256": "d2eac7615fe85b04471758fc5c1b991ffd6371ca796afa318913eff4a9ade52f"
+  },
+  "part": "xc7a35tcpg236-1",
+  "patch_sha256": "77ef5dcddb04bb6f31af41c85529b4f2f4fa23eeb6ba384e4e2748cd01e68534",
+  "positions_verified": 516,
+  "previous_binary_sha256": "ccab441a0f298fe30f8e05f30c13b90647d1543b08b38946955fddd46c8052e9",
+  "scope": "The 516 verified XADC cell settings in ten normally routed open fixtures",
+  "segbits_sha256": "7f6f461f764d03ab8d1b089b7e390659ec3593c42f77a0f8b721c3c5e504a7a2",
+  "status": "xadc-control-fasm-and-frames-verified",
+  "verifier_sha256": "3691498c12f5c7e52e2c9f37355c383a33879a62c910242489788f931907bc91"
+}

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from prjxray.db import Database
+from prjxray.grid_types import BlockType
 
 from compare_fasm_replay import coordinate, route_counts
 from lut_bank import PART, digest
@@ -23,13 +24,15 @@ SITE = "XADC_X0Y0"
 FLAG = "00000919_050_13"
 CONTROLS = ("CONVST", "DEN", "DWE", "RESET")
 DCLK_PIP = f"{TILE}/MONITOR_BOT.MONITOR_CLK1_0->MONITOR_DCLK"
+VARIANTS = {"den_low": ".DEN(1'b0)", "den_high": ".DEN(1'b1)",
+            "mixed": ".DEN(switch0), .DWE(switch1), .RESET(switch1), .CONVST(switch0)"}
 
 
 def prepare(run):
     discovery = {"base": "", **{pin: f".{pin}(switch0)" for pin in CONTROLS},
                  "DCLK": ".DCLK(local_clock)", "CONVSTCLK": ".CONVSTCLK(local_clock)"}
     transfer = {"base": "", "active": ".DEN(switch1)"}
-    for label, row, cases in (("discovery", 40, discovery), ("transfer", 44, transfer)):
+    for label, row, cases in (("discovery", 40, discovery), ("transfer", 44, transfer), ("variants", 40, VARIANTS)):
         for variant, connection in cases.items():
             directory = run / label / variant
             directory.mkdir(parents=True)
@@ -81,7 +84,7 @@ def predict_case(base, variant, baseline, before, cells, grid, *, fields=None, a
     routing, lut_routes = changed_fields(grid, baseline, before, after - local)
     surrounding = {position: int(value) for position, value in to_absolute(routing).items()}
     fields = {FLAG: 1} if fields is None else fields
-    if lut_routes or not surrounding or FLAG in surrounding or surrounding.keys() & fields.keys():
+    if lut_routes or FLAG in surrounding or surrounding.keys() & fields.keys():
         raise ValueError(f"Unexpected surrounding switch changes in {variant}")
     return {"base_sha256": digest(base / "reference.bit"), "base_pips_sha256": digest(base / "pips.tsv"),
             "active_pips_sha256": digest(variant / "pips.tsv"), "active_site": SITE,
@@ -108,11 +111,12 @@ def main():
     parser.add_argument("--prepare", type=Path)
     parser.add_argument("--predict", action="store_true")
     parser.add_argument("--convstclk-inversion", type=Path)
+    parser.add_argument("--control-variants", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     if args.prepare:
         if any((args.discovery, args.transfer, args.presence_evidence, args.presence_plan, args.predictions,
-                args.predict, args.convstclk_inversion)):
+                args.predict, args.convstclk_inversion, args.control_variants)):
             parser.error("--prepare requires only the new fixture directory")
         prepare(args.prepare)
         return
@@ -145,8 +149,8 @@ def main():
         return
     if plan != json.loads(args.predictions.read_text()):
         raise ValueError("The independently routed XADC comparison differs from the sealed prediction")
-    if not args.convstclk_inversion:
-        parser.error("verification requires --convstclk-inversion with the accepted CONVSTCLK polarity record")
+    if not args.convstclk_inversion or not args.control_variants:
+        parser.error("verification requires --convstclk-inversion and --control-variants")
     inversion = json.loads(args.convstclk_inversion.read_text())
     if (inversion["part"] != PART or inversion["status"] != "controlled-xadc-clock-inversion-verified"
             or inversion["feature"] != "MONITOR_BOT.XADC.ZINV_CONVSTCLK"):
@@ -162,11 +166,23 @@ def main():
                                   added_site_pip=DCLK_PIP if name == "DCLK" else None)
         cases[name] = verify_case(variant, found[0], read, prediction)
     transfer = verify_case(args.transfer / "active", heldout[0], read, verification)
+    controls = {}
+    for name in VARIANTS:
+        variant = args.control_variants / name
+        fields = {FLAG: 1} if name == "mixed" else {}
+        prediction = predict_case(args.discovery / "base", variant, *found, grid, fields=fields)
+        controls[name] = verify_case(variant, found[0], read, prediction)
+    geometry = grid.gridinfo_at_tilename(TILE).bits[BlockType.CLB_IO_CLK]
+    frame, word, bit = coordinate(FLAG)
+    minor, offset = int(frame, 16) - geometry.base_address, word - geometry.offset
+    if not 0 <= minor < geometry.frames or not 0 <= offset < geometry.words:
+        raise ValueError("The shared XADC control bit falls outside the monitor tile")
     result = {**TOOL, "status": "controlled-xadc-input-profile-verified",
-              "scope": "Idle XADC, four independently driven controls, and two clock-only controls at XADC_X0Y0",
+              "scope": "Idle, individually driven, mixed, tied DEN and clock-only XADC controls at XADC_X0Y0",
               "tile": TILE, "fixed_site_pips": sorted(pip for pip in found[1] if pip.startswith(TILE + "/")),
               "cases": cases, "dclk_only_added_site_pip": DCLK_PIP, "independent_den_transfer": transfer,
-              "activity_position": FLAG, "activity_value_for_live_control": 1,
+              "static_and_mixed_cases": controls, "activity_position": FLAG, "activity_value_for_live_control": 1,
+              "feature": "MONITOR_BOT.XADC.CONTROL_ACTIVE", "feature_token": f"{minor:02d}_{32 * offset + bit}",
               "controlled_frame_masks": compact_masks([coordinate(FLAG)]), "no_direct_bits_in_scope": names,
               "presence_evidence_sha256": digest(args.presence_evidence),
               "convstclk_polarity_evidence_sha256": digest(args.convstclk_inversion),
