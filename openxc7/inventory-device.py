@@ -17,6 +17,7 @@ from prjxray.grid_types import BlockType
 
 from differential_output_corrections import MANIFEST as DIFFERENTIAL_OVERLAY_MANIFEST
 from dsp_arithmetic_corrections import MANIFEST as DSP_OVERLAY_MANIFEST
+from config_center_assembly import MANIFEST as CONFIG_CENTER_MANIFEST
 from idelay_pipeline_corrections import MANIFEST as IDELAY_OVERLAY_MANIFEST
 from mmcm_compensation_corrections import MANIFEST as MMCM_OVERLAY_MANIFEST
 from mmcm_fractional_counter_fasm import MANIFEST as MMCM_FRACTIONAL_COUNTER_MANIFEST
@@ -144,7 +145,8 @@ def build_evidence(inventory, build, replay, database_commit, routing_sites):
                           ("mmcm_compensation_overlay", MMCM_OVERLAY_MANIFEST),
                           ("mmcm_fractional_power", MMCM_FRACTIONAL_POWER_MANIFEST),
                           ("mmcm_fractional_counter", MMCM_FRACTIONAL_COUNTER_MANIFEST),
-                          ("mmcm_performance_overlay", MMCM_PERFORMANCE_MANIFEST)):
+                          ("mmcm_performance_overlay", MMCM_PERFORMANCE_MANIFEST),
+                          ("config_center_overlay", CONFIG_CENTER_MANIFEST)):
         if overlay := report["build"].get(key):
             if digest(build / manifest) != overlay:
                 raise ValueError(f"Assembly correction evidence changed in {build}")
@@ -327,6 +329,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-mmcm-fractional-counter-verified",
                 "controlled-mmcm-performance-clock-verified",
                 "controlled-mmcm-performance-clock-enables-verified",
+                "controlled-config-center-verified",
                 "controlled-idelay-variable-modes-verified",
                 "controlled-idelay-variable-modes-transferred",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",

@@ -120,6 +120,15 @@ if [[ $fractional_mmcm == true ]]; then
         printf 'mmcm_fractional_counter\t%s\n' "${hash%% *}" >> build.tsv
     fi
 fi
+if grep -Eq '"type"[[:space:]]*:[[:space:]]*"(ICAP_ICAP|DNA_PORT_DNA_PORT)"' routed.json; then
+    assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/config_center_assembly.py" \
+        "$run_dir" "$assembly_fasm" "$assembly_database" "$definitions/basys3-config-center.json")
+    if [[ -f config-center-artix7/overlay.json ]]; then
+        assembly_fasm=config-center-artix7/assembled.fasm
+        hash=$(sha256sum -- config-center-artix7/overlay.json)
+        printf 'config_center_overlay\t%s\n' "${hash%% *}" >> build.tsv
+    fi
+fi
 fasm2frames --part "$part" --db-root "$assembly_database" "$assembly_fasm" > design.frames 2> fasm2frames.log
 stage=bitstream-generation
 xc7frames2bit --part_file "$part_file" --part_name "$part" --frm_file design.frames \

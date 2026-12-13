@@ -1,0 +1,127 @@
+{
+  "cases": {
+    "base": {
+      "case": "base",
+      "frame_fields": {
+        "0040091a_068_23": 0,
+        "0040091a_068_27": 0,
+        "0040091a_068_28": 0,
+        "0040091a_068_29": 0,
+        "0040091a_068_30": 0,
+        "0040091a_068_31": 0,
+        "0040091a_069_05": 0,
+        "0040091b_068_24": 0,
+        "0040091b_068_25": 0,
+        "0040091b_068_26": 0,
+        "0040091b_068_29": 0,
+        "0040091b_068_30": 0,
+        "0040091b_068_31": 0,
+        "0040091b_069_02": 0,
+        "0040091b_069_07": 0
+      },
+      "open_bitstream_sha256": "45bd78a3eebc5f588b70c7063457146bcdc6e6b067e8d5b5e3b94c250f75f7f6",
+      "open_feature_ledger_sha256": "82a3638769476aba84ac574ee052d7b2cc8c2ce6ae98e79d94be3c1aa0769b52",
+      "rust_payload_sha256": "55cbddacfffa2de14d7b7c12b0b512598cf6eb09b6666f64b27bc535cceb4f89",
+      "vivado_bitstream_sha256": "f06d98b738b43c78d2707a52fba3788a6abded7da619a344463c5c4c7c8c3261"
+    },
+    "combined": {
+      "case": "combined",
+      "complete_assembly_delta": {
+        "0040091a_068_29": 1,
+        "0040091a_069_05": 1,
+        "0040091b_068_30": 1,
+        "0040091b_068_31": 1,
+        "0040091b_069_02": 1,
+        "0040091b_069_07": 1
+      },
+      "frame_fields": {
+        "0040091a_068_23": 0,
+        "0040091a_068_27": 1,
+        "0040091a_068_28": 1,
+        "0040091a_068_29": 1,
+        "0040091a_068_30": 0,
+        "0040091a_068_31": 0,
+        "0040091a_069_05": 1,
+        "0040091b_068_24": 0,
+        "0040091b_068_25": 0,
+        "0040091b_068_26": 1,
+        "0040091b_068_29": 0,
+        "0040091b_068_30": 1,
+        "0040091b_068_31": 1,
+        "0040091b_069_02": 1,
+        "0040091b_069_07": 1
+      },
+      "open_bitstream_sha256": "25aaf330f53ddb37b8227b3014a423af14f781b9f725d8f045ccd092a72fbf36",
+      "open_feature_ledger_sha256": "2586163d1dd904441420c1e279136b7008f081b36a885962febab429bdb9a289",
+      "rust_payload_sha256": "cdc359701b6f739ad31d5630574c181daae862c17269165ba7bc12b1e679bd7f",
+      "uncorrected_bitstream_sha256": "ceed82d79ad7cd503f7e4ab7f69ca2ab655b59127aef40a2fb87f55d111d85c5",
+      "vivado_bitstream_sha256": "ee83b75f44291ce0be47e823ae369098eac70194d2de27b09662e4c58c16e4e3"
+    },
+    "dna": {
+      "case": "dna",
+      "complete_assembly_delta": {
+        "0040091a_069_05": 1,
+        "0040091b_069_02": 1,
+        "0040091b_069_07": 1
+      },
+      "frame_fields": {
+        "0040091a_068_23": 0,
+        "0040091a_068_27": 0,
+        "0040091a_068_28": 0,
+        "0040091a_068_29": 0,
+        "0040091a_068_30": 0,
+        "0040091a_068_31": 0,
+        "0040091a_069_05": 1,
+        "0040091b_068_24": 0,
+        "0040091b_068_25": 0,
+        "0040091b_068_26": 0,
+        "0040091b_068_29": 0,
+        "0040091b_068_30": 0,
+        "0040091b_068_31": 0,
+        "0040091b_069_02": 1,
+        "0040091b_069_07": 1
+      },
+      "open_bitstream_sha256": "a9c7e4b70a7b1499d3264cebf2d970322e9bc019e8e1c97126b1248ea96f7492",
+      "open_feature_ledger_sha256": "fb5f4b1b3bda469543027d6e609228ca0a71a75873d90ff2b50cc58ca28057ca",
+      "rust_payload_sha256": "f895cb0f8905ead300ce97cf1ae566e305c6a79733f643dd49e4ed812054e953",
+      "uncorrected_bitstream_sha256": "1d2bf5634372ed4e55618887380e2ccbff79603d990dc60387f4b163900a7801",
+      "vivado_bitstream_sha256": "6bd81398f768243376737a74d7c954a0fa2e7d53283f2ea7e276adcbd8b786a8"
+    },
+    "icap32": {
+      "case": "icap32",
+      "complete_assembly_delta": {
+        "0040091a_068_29": 1,
+        "0040091b_068_30": 1,
+        "0040091b_068_31": 1
+      },
+      "frame_fields": {
+        "0040091a_068_23": 0,
+        "0040091a_068_27": 0,
+        "0040091a_068_28": 0,
+        "0040091a_068_29": 1,
+        "0040091a_068_30": 0,
+        "0040091a_068_31": 0,
+        "0040091a_069_05": 0,
+        "0040091b_068_24": 0,
+        "0040091b_068_25": 0,
+        "0040091b_068_26": 0,
+        "0040091b_068_29": 0,
+        "0040091b_068_30": 1,
+        "0040091b_068_31": 1,
+        "0040091b_069_02": 0,
+        "0040091b_069_07": 0
+      },
+      "open_bitstream_sha256": "5fdac36cf81b1474dc0a78bb126a33445abb6f29b8b77fa0a8ab90f00d99301e",
+      "open_feature_ledger_sha256": "d781da5c0a1340519ee49af6c44ad51320d3e0928dfe3d0efe6221bb7edd4383",
+      "rust_payload_sha256": "d818ac793759a564a421f4df0f598d716fe372c3efed12b1449545dcbc2f350f",
+      "uncorrected_bitstream_sha256": "be092046f5454925056a8ba1da1d633e6b46958b0d117a84e2a3c001e4a74455",
+      "vivado_bitstream_sha256": "587a77bdf3be10cce1a23b6638feca40367f9e98e72524e4b73e00c9a02dc6e7"
+    }
+  },
+  "hardware": "pending",
+  "part": "xc7a35tcpg236-1",
+  "scope": "Compare the configuration-center fields and complete changes to OpenXC7 frame assembly",
+  "status": "configuration-center-assembly-verified",
+  "vivado_build": 6713330,
+  "vivado_version": "2026.2"
+}

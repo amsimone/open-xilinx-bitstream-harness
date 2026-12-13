@@ -13,6 +13,8 @@ from tempfile import TemporaryDirectory
 import fasm
 from prjxray.db import Database
 
+from config_center_assembly import ASSEMBLED as CONFIG_CENTER_FASM
+from config_center_assembly import database_for_run as config_center_database_for_run
 from differential_output_corrections import database_for_run as differential_database_for_run
 from dsp_arithmetic_corrections import database_for_run as dsp_database_for_run
 from idelay_pipeline_corrections import database_for_run as idelay_database_for_run
@@ -73,16 +75,19 @@ def assembler_stepdown_features(database, part, declared):
     return propagated - declared
 
 
-def inventory(run, database, part, ecc_digest, compensation, fractional_power, fractional_counter):
+def inventory(run, database, part, ecc_digest, compensation, fractional_power, fractional_counter, config_center):
     source = run / (MMCM_COMPENSATION_FASM if compensation else "design.fasm")
     counter_fields = verify_fractional_counter(run, source, fractional_counter)
     if fractional_counter:
         source = run / MMCM_COUNTER_FASM
+    if config_center is not None:
+        source = run / CONFIG_CENTER_FASM
     explicit = set(enabled_features(fasm.parse_fasm_filename(str(source))))
     compensation_fields = {(name, index) for name, index in explicit
                            if compensation and name.endswith("." + MMCM_COMPENSATION_FEATURE)}
     fractional_fields = verify_fractional_power(run, explicit, fractional_power)
-    explicit -= compensation_fields | fractional_fields | counter_fields
+    config_fields = config_center or set()
+    explicit -= compensation_fields | fractional_fields | counter_fields | config_fields
     ecc = set()
     if ecc_digest:
         fragment = (run / ADDED_FASM).read_bytes()
@@ -94,7 +99,7 @@ def inventory(run, database, part, ecc_digest, compensation, fractional_power, f
     required = set(enabled_features(fasm.parse_fasm_string(
         "\n".join(sorted(database.get_required_fasm_features(part)))
     )))
-    implied = (ecc | compensation_fields | fractional_fields | counter_fields
+    implied = (ecc | compensation_fields | fractional_fields | counter_fields | config_fields
                | assembler_stepdown_features(database, part, explicit | required | ecc))
     grid = database.grid()
     rows = []
@@ -242,9 +247,14 @@ def main():
     root = performance_database_for_run(run, root, metadata.get("mmcm_performance_overlay"))
     compensation = metadata.get("mmcm_compensation_overlay")
     root = mmcm_database_for_run(run, root, compensation)
+    source = run / (MMCM_COMPENSATION_FASM if compensation else "design.fasm")
+    if "mmcm_fractional_counter" in metadata:
+        source = run / MMCM_COUNTER_FASM
+    root, config_center = config_center_database_for_run(run, source, root, metadata.get("config_center_overlay"))
     database = Database(str(root), metadata["part"])
     stats, assignments = inventory(run, database, metadata["part"], metadata.get("ram36_ecc_fasm"),
-                                   compensation, metadata.get("mmcm_fractional_power"), metadata.get("mmcm_fractional_counter"))
+                                   compensation, metadata.get("mmcm_fractional_power"), metadata.get("mmcm_fractional_counter"),
+                                   config_center)
     bitstream = run / "design.bit"
     frames = run / "design.frames"
     assembled = bitstream.is_file() and bitstream.stat().st_size > 0
