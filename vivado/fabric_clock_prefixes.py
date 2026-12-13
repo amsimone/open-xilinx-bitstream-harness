@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find candidate fabric paths to the source wire of a local clock selector."""
+"""Find candidate fabric paths to the source wire of a clock or reset selector."""
 
 import argparse
 from collections import defaultdict

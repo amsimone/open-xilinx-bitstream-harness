@@ -1,6 +1,8 @@
-if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
-    error "Expected pinned Vivado and Basys 3 constraints"
+if {$argc ni {1 2} || ($argc == 2 && [lindex $argv 1] ne "reset") ||
+        [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
+    error "Expected pinned Vivado, Basys 3 constraints and optional reset mode"
 }
+set sink_pin [expr {$argc == 2 ? "R" : "C"}]
 if {[file normalize [info script]] ne [file normalize baseline-driver.tcl]} {
     file copy -force [info script] baseline-driver.tcl
 }
@@ -31,8 +33,8 @@ while {[gets $choices row] >= 0} {
     set cells [list [get_cells $driver] [get_cells $sink]]
     if {[get_property LOC $cells] ne [dict get $expected $logical]} {error "A fixture endpoint moved: $logical"}
     set net [get_nets -of_objects [get_pins $driver/O]]
-    if {$net ne $logical || $net ne [get_nets -of_objects [get_pins $sink/C]]} {
-        error "Unexpected fabric clock endpoint $logical"
+    if {$net ne $logical || $net ne [get_nets -of_objects [get_pins $sink/$sink_pin]]} {
+        error "Unexpected fabric endpoint $logical for register pin $sink_pin"
     }
     set route [lindex [get_property ROUTE $net] 0]
     set from [lsearch -inline -glob $route */*LOGIC_OUTS*]

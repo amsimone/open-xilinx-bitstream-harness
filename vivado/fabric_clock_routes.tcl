@@ -1,7 +1,9 @@
-if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
-    error "Expected pinned Vivado and a routed Basys 3 fabric-clock baseline"
+if {$argc ni {1 2} || ($argc == 2 && [lindex $argv 1] ne "reset") ||
+        [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
+    error "Expected pinned Vivado, a routed Basys 3 fabric baseline and optional reset mode"
 }
 set baseline [lindex $argv 0]
+set sink_pin [expr {$argc == 2 ? "R" : "C"}]
 open_checkpoint [file join $baseline baseline.dcp]
 if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
 file copy -force [info script] driver.tcl
@@ -68,7 +70,7 @@ while {[gets $choices row] >= 0} {
     lassign [split $row \t] logical driver sink tile mux source
     regexp {INT_([LR])_X[0-9]+Y([0-9]+)} $tile -> side y
     set net [get_nets -of_objects [get_pins $driver/O]]
-    if {$net ne $logical || $net ne [get_nets -of_objects [get_pins $sink/C]]} {
+    if {$net ne $logical || $net ne [get_nets -of_objects [get_pins $sink/$sink_pin]]} {
         error "Unexpected endpoint for $logical"
     }
     set wanted "$tile/INT_$side.$source->>$mux"
@@ -87,8 +89,8 @@ while {[gets $choices row] >= 0} {
     puts $targets [join [list $net "$tile/$mux" $begin [lindex $suffix end] $driver $sink \
         $side [expr {$y / 50}] $original] \t]
     if {$wanted eq $original || ![dict exists $candidates $logical]} {
-        set result [expr {$wanted eq $original ? "already-routed" : "no-alternate"}]
-        puts $attempts [join [list round-01 $net "$tile/$mux" $result] \t]
+        if {$wanted eq $original} {puts "The baseline already uses $wanted on $net"}
+        puts $attempts [join [list round-01 $net "$tile/$mux" no-alternate] \t]
         continue
     }
 
