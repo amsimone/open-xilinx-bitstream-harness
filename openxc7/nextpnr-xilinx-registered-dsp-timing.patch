@@ -1,0 +1,133 @@
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -2586,6 +2586,101 @@
+     return false;
+ }
+ 
++
++static const CellTimingPOD *findDspTimingVariant(const Arch *arch, const CellInfo *cell, IdString variant)
++{
++    const auto &tile = arch->locInfo(cell->bel);
++    const int instance = tile.bel_data[cell->bel.index].timing_inst;
++    if (tile.timing_index < 0 || instance < 0)
++        return nullptr;
++    const auto &timing = arch->chip_info->timing_data->tile_cell_timings[tile.timing_index].instances[instance];
++    for (int index = 0; index < timing.num_celltypes; ++index)
++        if (timing.celltypes[index].variant_name == variant.index)
++            return &timing.celltypes[index];
++    return nullptr;
++}
++
++static bool lookupDspInputChecks(const CellTimingPOD &variant, IdString port, TimingClockingInfo &info)
++{
++    bool setup = false, hold = false;
++    for (int index = 0; index < variant.num_checks; ++index) {
++        const auto &check = variant.checks[index];
++        if (check.sig_port != port.index || check.clock_port != id_CLK.index)
++            continue;
++        if (check.check_type == 0) {
++            info.setup.delay = check.max_value;
++            setup = true;
++        } else if (check.check_type == 1) {
++            info.hold.delay = check.max_value;
++            hold = true;
++        }
++    }
++    return setup && hold;
++}
++
++static TimingPortClass registeredDspPortTiming(const Arch *arch, const CellInfo *cell, IdString port,
++                                               TimingClockingInfo &info)
++{
++    if (!arch->xc7 || cell->bel == BelId() || int_or_default(cell->params, arch->id("PREG"), -1) != 1 ||
++        int_or_default(cell->params, arch->id("IS_CLK_INVERTED")) != 0 ||
++        str_or_default(cell->params, arch->id("USE_MULT"), "MULTIPLY") != "MULTIPLY" ||
++        str_or_default(cell->params, arch->id("USE_DPORT"), "FALSE") != "FALSE" ||
++        str_or_default(cell->params, arch->id("USE_PATTERN_DETECT"), "NO_PATDET") != "PATDET" ||
++        str_or_default(cell->params, arch->id("A_INPUT"), "DIRECT") != "DIRECT" ||
++        str_or_default(cell->params, arch->id("B_INPUT"), "DIRECT") != "DIRECT")
++        return TMG_IGNORE;
++
++    const int a_depth = int_or_default(cell->params, arch->id("AREG"), -1);
++    const int b_depth = int_or_default(cell->params, arch->id("BREG"), -1);
++    if (a_depth < 1 || a_depth > 2 || b_depth < 1 || b_depth > 2)
++        return TMG_IGNORE;
++
++    const auto a = arch->id("A"), b = arch->id("B"), p = arch->id("P");
++    for (const auto &attached : cell->ports) {
++        const auto &net = attached.second.net;
++        if (net == nullptr || attached.first == id_CLK)
++            continue;
++        const auto base = arch->dspStripBusIndex(attached.first);
++        if (base == a || base == b || base == p)
++            continue;
++        if (attached.second.type != PORT_IN || net->driver.cell == nullptr ||
++            (net->driver.cell->type != id_PSEUDO_GND && net->driver.cell->type != id_PSEUDO_VCC))
++            return TMG_IGNORE;
++    }
++
++    const auto *a_timing = findDspTimingVariant(arch, cell, arch->id("DSP48E1_AREG_" + std::to_string(a_depth) + "_A_INPUT_DIRECT"));
++    const auto *b_timing = findDspTimingVariant(arch, cell, arch->id("DSP48E1_BREG_" + std::to_string(b_depth) + "_B_INPUT_DIRECT"));
++    const auto *p_timing = findDspTimingVariant(arch, cell, arch->id("DSP48E1_PREG_1"));
++    if (a_timing == nullptr || b_timing == nullptr || p_timing == nullptr)
++        return TMG_IGNORE;
++
++    TimingClockingInfo a_checks{}, b_checks{};
++    const CellPropDelayPOD *q = nullptr;
++    for (int index = 0; index < p_timing->num_delays; ++index) {
++        const auto &delay = p_timing->delays[index];
++        if (delay.from_port == id_CLK.index && delay.to_port == p.index)
++            q = &delay;
++    }
++    if (q == nullptr || !lookupDspInputChecks(*a_timing, a, a_checks) || !lookupDspInputChecks(*b_timing, b, b_checks))
++        return TMG_IGNORE;
++
++    const auto base = arch->dspStripBusIndex(port);
++    if (base == a || base == b) {
++        info = base == a ? a_checks : b_checks;
++        info.clock_port = id_CLK;
++        info.edge = RISING_EDGE;
++        return TMG_REGISTER_INPUT;
++    }
++    if (base == p) {
++        info.clock_port = id_CLK;
++        info.edge = RISING_EDGE;
++        info.clockToQ.delay = q->max_delay;
++        info.clockToQ.min_delay = q->min_delay;
++        return TMG_REGISTER_OUTPUT;
++    }
++    return port == id_CLK ? TMG_CLOCK_INPUT : TMG_IGNORE;
++}
++
+ TimingPortClass Arch::getPortTimingClass(const CellInfo *cell, IdString port, int &clockInfoCount) const
+ {
+     if (cell->type == id_SLICE_LUTX) {
+@@ -2625,8 +2720,12 @@
+         if (port == id("O"))
+             return TMG_COMB_OUTPUT;
+     } else if (cell->type == id("DSP48E1_DSP48E1")) {
+-        // Phase 1: only the fully-combinational DSP48E1. Registered configs
+-        // stay transparent (TMG_IGNORE) exactly as before -> no regression.
++        TimingClockingInfo registered{};
++        const auto kind = registeredDspPortTiming(this, cell, port, registered);
++        if (kind != TMG_IGNORE) {
++            clockInfoCount = kind == TMG_CLOCK_INPUT ? 0 : 1;
++            return kind;
++        }
+         if (!dsp48e1IsCombinational(cell))
+             return TMG_IGNORE;
+         IdString base = dspStripBusIndex(port);
+@@ -2641,7 +2740,12 @@
+ 
+ TimingClockingInfo Arch::getPortClockingInfo(const CellInfo *cell, IdString port, int index) const
+ {
+-    TimingClockingInfo info;
++    TimingClockingInfo info{};
++    if (cell->type == id("DSP48E1_DSP48E1")) {
++        const auto kind = registeredDspPortTiming(this, cell, port, info);
++        if (kind == TMG_REGISTER_INPUT || kind == TMG_REGISTER_OUTPUT)
++            return info;
++    }
+     info.setup = getDelayFromNS(0.1);
+     info.hold = getDelayFromNS(0.1);
+     info.clockToQ = getDelayFromNS(0.1);
