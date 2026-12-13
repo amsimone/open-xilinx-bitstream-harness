@@ -45,6 +45,35 @@ def fixture(rate):
     return source, {"calibration": calibration, "transfer": transfer}
 
 
+def open_fixture(rate, width):
+    source, constraints = fixture(rate)
+    base_width = WIDTHS[rate][0]
+    divide = width * (5 if rate == "DDR" else 10)
+    source = source.replace(f".DATA_WIDTH({base_width})", f".DATA_WIDTH({width})")
+    source = source.replace("wire [7:0] captured;", "wire [7:0] captured;\n    wire [1:0] delayed;\n    wire clk_ref_raw, clk_ref;")
+    source = source.replace(".CLKOUT1_DIVIDE(20)", f".CLKOUT1_DIVIDE({divide}), .CLKOUT2_DIVIDE(5)")
+    source = source.replace(".CLKOUT1(clk_div_raw)", ".CLKOUT1(clk_div_raw), .CLKOUT2(clk_ref_raw)")
+    source = source.replace("    genvar index;", """    BUFG delay_clock (.I(clk_ref_raw), .O(clk_ref));
+    (* IODELAY_GROUP = "capture_delay" *)
+    IDELAYCTRL delay_control (.REFCLK(clk_ref), .RST(control));
+
+    genvar index;""")
+    source = source.replace('        (* DONT_TOUCH = "TRUE" *)\n        ISERDESE2', """        (* IODELAY_GROUP = "capture_delay", DONT_TOUCH = "TRUE" *)
+        IDELAYE2 #(
+            .DELAY_SRC("IDATAIN"), .IDELAY_TYPE("FIXED"), .REFCLK_FREQUENCY(200.0)
+        ) input_delay (
+            .IDATAIN(serial_data[index]), .DATAOUT(delayed[index]), .DATAIN(1'b0), .C(1'b0),
+            .CE(1'b0), .INC(1'b0), .LD(1'b0), .LDPIPEEN(1'b0), .REGRST(1'b0),
+            .CINVCTRL(1'b0), .CNTVALUEIN(5'b0)
+        );
+        (* DONT_TOUCH = "TRUE" *)
+        ISERDESE2""")
+    source = source.replace('.IOBDELAY("NONE")', '.IOBDELAY("IFD")')
+    source = source.replace(".D(serial_data[index]), .DDLY(1'b0), .OFB(1'b0)", ".D(1'b0), .DDLY(delayed[index]), .OFB()")
+    source = source.replace(".OCLK(1'b0), .OCLKB(1'b0)", ".OCLK(), .OCLKB()")
+    return source, constraints["calibration"]
+
+
 def check_cases(run, rate):
     for name, tail in (("cases.tsv", ()), ("settings.tsv", ("result",))):
         with (run / name).open() as source:
@@ -54,24 +83,37 @@ def check_cases(run, rate):
             raise ValueError(f"Unexpected generated ISERDES settings in {run / name}")
 
 
-def read_cases(run, openxc7, part, grid, tile, rate):
-    check_cases(run, rate)
+def width_fields(grid, tile, rate, width):
     info = grid.gridinfo_at_tilename(tile)
     mapper = grid.get_tile_segbits_at_tilename(tile)
+    assignments = {}
+    for half in range(2):
+        feature = f"{info.tile_type}.ILOGIC_Y{half}.ISERDES.NETWORKING.{rate}.W{width}"
+        fields = list(mapper.feature_to_bits(info.bits, feature))
+        if len(fields) != 15:
+            raise ValueError(f"Expected 15 named width fields in {feature}")
+        for _, assignment in fields:
+            coord = f"{assignment.word_column:08x}", assignment.word_bit // 32, assignment.word_bit % 32
+            if coord in assignments:
+                raise ValueError(f"The ILOGIC halves share an assignment at {position(coord)}")
+            assignments[coord] = assignment.isset
+    return assignments
+
+
+def check_width(name, image, assignments):
+    for coord, expected in assignments.items():
+        if (coord in image) != expected:
+            raise ValueError(f"The named ISERDES width assignment differs in {name} at {position(coord)}")
+
+
+def read_cases(run, openxc7, part, grid, tile, rate):
+    check_cases(run, rate)
     images, hashes = {}, {}
     for case, width, *_ in cases(rate):
         bitstream = run / f"{case}.bit"
         images[case] = image = read_stream(openxc7, part, bitstream)
         hashes[case] = digest(bitstream)
-        for half in range(2):
-            feature = f"{info.tile_type}.ILOGIC_Y{half}.ISERDES.NETWORKING.{rate}.W{width}"
-            fields = list(mapper.feature_to_bits(info.bits, feature))
-            if len(fields) != 15:
-                raise ValueError(f"Expected 15 named width fields in {feature}")
-            for _, assignment in fields:
-                coord = f"{assignment.word_column:08x}", assignment.word_bit // 32, assignment.word_bit % 32
-                if (coord in image) != assignment.isset:
-                    raise ValueError(f"Project X-Ray differs for {case} at {tile}, ILOGIC_Y{half}, {position(coord)}")
+        check_width(case, image, width_fields(grid, tile, rate, width))
     reference = run / "reference.bit"
     if read_stream(openxc7, part, reference) != next(iter(images.values())):
         raise ValueError(f"The baseline sweep changed frame data in {run}")
@@ -81,14 +123,64 @@ def read_cases(run, openxc7, part, grid, tile, rate):
                     "sweep_driver_sha256": digest(run / "sweep-driver.tcl")}
 
 
+def verify_open(run, build, openxc7, part, grid, rate, width):
+    source, constraints = open_fixture(rate, width)
+    if (build / "source.v").read_text() != source or (build / "constraints.xdc").read_text() != constraints:
+        raise ValueError("The OpenXC7 build differs from the prepared delayed-input fixture")
+    tile = TILES["calibration"]
+    expected_sites = {name for name, kind in grid.gridinfo_at_tilename(tile).sites.items() if kind == "ILOGICE3"}
+    module, = json.loads((build / "routed.json").read_text())["modules"].values()
+    receivers = [cell for cell in module["cells"].values() if cell["type"] == "ISERDESE2_ISERDESE2"]
+    sites = {cell["attributes"]["NEXTPNR_BEL"].split("/", 1)[0] for cell in receivers}
+    if sites != expected_sites or len(receivers) != len(sites) or any(
+        cell["parameters"]["DATA_RATE"] != rate or int(cell["parameters"]["DATA_WIDTH"], 2) != width
+        or cell["parameters"]["IOBDELAY"] != "IFD" for cell in receivers
+    ):
+        raise ValueError("The delayed-input build uses different serializer sites or width settings")
+    name = f"{rate.lower()}{width}"
+    reference = run / "calibration" / f"{name}.bit"
+    verification = run / "verification.json"
+    record = json.loads(verification.read_text())
+    if (record["status"] != "controlled-iserdes-width-transferred" or record["data_rate"] != rate
+            or record["calibration"]["bitstreams_sha256"][name] != digest(reference)):
+        raise ValueError("Expected a verified Vivado input-width reference")
+    bitstream = build / "design.bit"
+    expected = width_fields(grid, tile, rate, width)
+    for path in (reference, bitstream):
+        check_width(path, read_stream(openxc7, part, path), expected)
+    for payload in build.glob("encoder.*/project.bin"):
+        if (payload.parent / "artifacts.sha256").is_file() and digest(payload) == digest(payload.with_name("reference.bin")):
+            break
+    else:
+        raise ValueError("Missing byte-exact Rust assembly for the delayed-input width build")
+    result = {**TOOL, "status": "absolute-iserdes-width-fields-match", "data_rate": rate, "width": width,
+              "input_connection": "IDELAYE2 DATAOUT to ISERDESE2 DDLY", "sites": sorted(sites),
+              "positions_checked": len(expected), "configuration": to_absolute({coord: int(value) for coord, value in expected.items()}),
+              "width_model_sha256": digest(verification), "vivado_bitstream_sha256": digest(reference),
+              "open_bitstream_sha256": digest(bitstream), "project_encoder_payload_sha256": digest(payload),
+              "routed_sha256": digest(build / "routed.json"), "feature_ledger_sha256": digest(build / "feature-ledger.tsv"),
+              "source_sha256": digest(build / "source.v"), "constraints_sha256": digest(build / "constraints.xdc")}
+    print(json_text(result), end="")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("prepare", "predict", "verify"))
+    parser.add_argument("phase", choices=("prepare", "predict", "verify", "prepare-open", "verify-open"))
     parser.add_argument("rate", choices=WIDTHS)
     parser.add_argument("run", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
+    parser.add_argument("--width", type=int)
+    parser.add_argument("--build", type=Path)
     args = parser.parse_args()
     run, rate = args.run, args.rate
+    if args.phase.endswith("-open") and args.width not in WIDTHS[rate]:
+        parser.error("Open assembly requires a single-site width for the selected rate")
+    if args.phase == "prepare-open":
+        source, pins = open_fixture(rate, args.width)
+        run.mkdir()
+        (run / "probe.v").write_text(source)
+        (run / "pins.xdc").write_text(pins)
+        return
     source, constraints = fixture(rate)
     if args.phase == "prepare":
         driver = Path(__file__).with_name("io_iserdes_width_sweep.tcl").read_text()
@@ -103,13 +195,18 @@ def main():
                 csv.writer(output, delimiter="\t", lineterminator="\n").writerows([CASE_FIELDS, *cases(rate)])
         return
 
+    db = args.openxc7 / "share/prjxray-db/artix7"
+    part = db / PART / "part.yaml"
+    grid = Database(str(db), PART).grid()
+    if args.phase == "verify-open":
+        if args.build is None:
+            parser.error("verify-open requires an OpenXC7 build directory")
+        verify_open(run, args.build, args.openxc7, part, grid, rate, args.width)
+        return
     for scope, pins in constraints.items():
         path = run / scope
         if (path / "probe.v").read_text() != source or (path / "pins.xdc").read_text() != pins:
             raise ValueError(f"Unexpected input fixture at {path}")
-    db = args.openxc7 / "share/prjxray-db/artix7"
-    part = db / PART / "part.yaml"
-    grid = Database(str(db), PART).grid()
     windows = {scope: grid.gridinfo_at_tilename(tile).bits[BlockType.CLB_IO_CLK] for scope, tile in TILES.items()}
     clock = grid.gridinfo_at_tilename(CLOCK_TILE).bits[BlockType.CLB_IO_CLK]
     images, measurements = read_cases(run / "calibration", args.openxc7, part, grid, TILES["calibration"], rate)

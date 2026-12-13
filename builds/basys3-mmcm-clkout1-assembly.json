@@ -1,0 +1,72 @@
+{
+  "cases": {
+    "n25": {
+      "configuration": {
+        "0040151c_029_04": 1,
+        "0040151c_029_10": 0,
+        "0040151c_029_11": 1,
+        "0040151c_029_12": 0,
+        "0040151c_029_13": 0,
+        "0040151c_029_14": 1,
+        "0040151c_029_15": 0,
+        "0040151d_029_04": 0,
+        "0040151d_029_10": 0,
+        "0040151d_029_11": 1,
+        "0040151d_029_12": 0,
+        "0040151d_029_13": 0,
+        "0040151d_029_14": 1,
+        "0040151d_029_15": 1
+      },
+      "constraints_sha256": "d6b0a8acfde5184f8602b9a20a2e3590fa583c2c0d897146985e584764ecfb61",
+      "divider": 25,
+      "feature_ledger_sha256": "f4831c13a05f5dc6de09d1ec3889a108c3ef22ce739e79a672c5bc82f5e44199",
+      "model_sha256": "0c78bd4e6abe6e7136a7b702f591880a9db50547149d1a1512a8bb64e0eed352",
+      "open_bitstream_sha256": "ef1cdc65cf1e72bad6e5afff6aba1da3659e122e5ee04dab59d8afbbb79fd99d",
+      "part": "xc7a35tcpg236-1",
+      "positions_checked": 14,
+      "project_encoder_payload_sha256": "c757a5d801a66ff34f3ac477113375713d1ca8a37790b8f1d53c8ec58181bab7",
+      "routed_sha256": "7f984a0f2dc1c8a7163d6ee9fc30b38a4f28105d372a98aba5f5a00988431035",
+      "site": "MMCME2_ADV_X1Y0",
+      "source_sha256": "5208c1085bfa1a7ac15cb20abc0eab4010de20d27061a5d61d1ea04ad076f54c",
+      "status": "absolute-mmcm-clkout1-integer-divider-fields-match",
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "a9cdb61228200f6f0f6d89e8f93697d79326934faa63103f0c6a5459709e4ab9",
+      "vivado_build": "6713330"
+    },
+    "n3": {
+      "configuration": {
+        "0040151c_029_04": 1,
+        "0040151c_029_10": 0,
+        "0040151c_029_11": 0,
+        "0040151c_029_12": 0,
+        "0040151c_029_13": 0,
+        "0040151c_029_14": 0,
+        "0040151c_029_15": 1,
+        "0040151d_029_04": 0,
+        "0040151d_029_10": 0,
+        "0040151d_029_11": 0,
+        "0040151d_029_12": 1,
+        "0040151d_029_13": 0,
+        "0040151d_029_14": 0,
+        "0040151d_029_15": 0
+      },
+      "constraints_sha256": "d6b0a8acfde5184f8602b9a20a2e3590fa583c2c0d897146985e584764ecfb61",
+      "divider": 3,
+      "feature_ledger_sha256": "6ea85bb343d3af6395ba9faf53bc91c43b33222ef68342bdcda3bdf4a315a92e",
+      "model_sha256": "0c78bd4e6abe6e7136a7b702f591880a9db50547149d1a1512a8bb64e0eed352",
+      "open_bitstream_sha256": "49d046eb7b80a2ee15eb7f51097d3d3ac09f1a02e817f1f1c7630edbced38009",
+      "part": "xc7a35tcpg236-1",
+      "positions_checked": 14,
+      "project_encoder_payload_sha256": "5ba1b3142a06cf97b700032fbbf5fe5a4ad4e501e3e1374bf57e8d273b248838",
+      "routed_sha256": "05dd40d6233a00cab7b4f021e99634ef7719072274361d2e63d959e1fc255f68",
+      "site": "MMCME2_ADV_X1Y0",
+      "source_sha256": "c8a3f472bd14930d257ab8776c9ac4ad5b95e5d590fdf622031c7bd980b85c54",
+      "status": "absolute-mmcm-clkout1-integer-divider-fields-match",
+      "vivado": "2026.2",
+      "vivado_bitstream_sha256": "f6492ef2f8f9cf4b7847107cfe355f25894b53c547ef4b9324c8489ef69a3185",
+      "vivado_build": "6713330"
+    }
+  },
+  "part": "xc7a35tcpg236-1",
+  "status": "mmcm-clkout1-integer-divider-assembly-verified"
+}

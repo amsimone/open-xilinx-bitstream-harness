@@ -20,6 +20,7 @@ TILE = "CMT_TOP_L_LOWER_B_X106Y9"
 REGISTERS = (("CLKOUT1_CLKOUT1_HIGH_TIME", 6), ("CLKOUT1_CLKOUT1_LOW_TIME", 6),
              ("CLKOUT1_CLKOUT2_EDGE", 1), ("CLKOUT1_CLKOUT2_NO_COUNT", 1))
 ODD = (3, 7, 25, 47)
+CLOCK_SITE = "MMCME2_ADV_X1Y0"
 CONTROLS = (("base", ""), ("narrow", "BANDWIDTH LOW"), ("wide", "BANDWIDTH HIGH"),
             ("mult9", "CLKFBOUT_MULT_F 9.0"), ("mult11", "CLKFBOUT_MULT_F 11.0"),
             ("divider2", "DIVCLK_DIVIDE 2 CLKFBOUT_MULT_F 20.0"), ("fractional0", "CLKOUT0_DIVIDE_F 10.125"),
@@ -44,14 +45,66 @@ def fields(grid, divider):
     return output
 
 
+def open_source(divider):
+    source = Path(__file__).with_name("mmcm_controls_probe.v").read_text()
+    source = source.replace(".CLKOUT1_DIVIDE(20)", f".CLKOUT1_DIVIDE({divider})")
+    source = source.replace("    for (genvar index =", "    genvar index;\n    generate for (index =")
+    return source.replace("    end\n    assign led", "    end endgenerate\n    assign led")
+
+
+def verify_open(mmcm, build, openxc7, part, grid, divider):
+    module, = json.loads((build / "routed.json").read_text())["modules"].values()
+    primitive = module["cells"]["clocks"]
+    if (primitive["type"] != "MMCME2_ADV_MMCME2_ADV"
+            or primitive["attributes"]["NEXTPNR_BEL"] != f"{CLOCK_SITE}/MMCME2_ADV"
+            or int(primitive["parameters"]["CLKOUT1_DIVIDE"], 2) != divider
+            or (build / "source.v").read_text() != open_source(divider)):
+        raise ValueError("The open build uses a different MMCM site or divider")
+    record = mmcm / "divider-verification.json"
+    model = json.loads(record.read_text())
+    name = f"divider1_{divider}"
+    reference = mmcm / f"{name}.bit"
+    if (model["status"] != "controlled-mmcm-clock-divider-verified"
+            or model["held_out_bitstreams_sha256"][name] != digest(reference)):
+        raise ValueError("Expected an independently verified MMCM divider bitstream")
+    bitstream = build / "design.bit"
+    actual = read_stream(openxc7, part, bitstream)
+    expected = read_stream(openxc7, part, reference)
+    wanted = fields(grid, divider)
+    if any((coord in actual) != value or (coord in expected) != value for coord, value in wanted.items()):
+        raise ValueError("The scoped open MMCM divider fields differ from Vivado")
+    for payload in build.glob("encoder.*/project.bin"):
+        if (payload.parent / "artifacts.sha256").is_file() and digest(payload) == digest(payload.with_name("reference.bin")):
+            break
+    else:
+        raise ValueError("Missing byte-exact Rust assembly for the MMCM build")
+    result = {**TOOL, "status": "absolute-mmcm-clkout1-integer-divider-fields-match", "divider": divider,
+              "site": CLOCK_SITE, "positions_checked": len(wanted), "configuration": to_absolute(wanted),
+              "model_sha256": digest(record), "vivado_bitstream_sha256": digest(reference),
+              "open_bitstream_sha256": digest(bitstream), "project_encoder_payload_sha256": digest(payload),
+              "source_sha256": digest(build / "source.v"), "constraints_sha256": digest(build / "constraints.xdc"),
+              "routed_sha256": digest(build / "routed.json"), "feature_ledger_sha256": digest(build / "feature-ledger.tsv")}
+    print(json_text(result), end="")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("prepare", "predict", "verify"))
+    parser.add_argument("phase", choices=("prepare", "predict", "verify", "prepare-open", "verify-open"))
     parser.add_argument("run", type=Path)
     parser.add_argument("--sdr-reference", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
+    parser.add_argument("--divider", type=int, choices=ODD)
+    parser.add_argument("--build", type=Path)
     args = parser.parse_args()
     mmcm, openxc7 = args.run, args.openxc7
+    if args.phase.endswith("-open") and args.divider is None:
+        parser.error("Open assembly requires an independently verified odd divider")
+    if args.phase == "prepare-open":
+        mmcm.mkdir()
+        (mmcm / "probe.v").write_text(open_source(args.divider))
+        constraints = Path(__file__).with_name("basys3.xdc").read_text()
+        (mmcm / "pins.xdc").write_text(constraints + f"set_property BEL {CLOCK_SITE}/MMCME2_ADV [get_cells clocks]\n")
+        return
     if args.phase == "prepare":
         mmcm.mkdir()
         source = Path(__file__).parent
@@ -60,12 +113,17 @@ def main():
         controls = (*CONTROLS, *((f"divider1_{n}", f"CLKOUT1_DIVIDE {n}") for n in ODD))
         (mmcm / "controls-expanded.tsv").write_text("".join(f"{case}\t{settings}\n" for case, settings in controls))
         return
-    if args.sdr_reference is None:
-        parser.error("predict and verify require the verified SDR fixture directory")
-    sdr = args.sdr_reference
     root = openxc7 / "share/prjxray-db/artix7"
     part = root / PART / "part.yaml"
     grid = Database(str(root), PART).grid()
+    if args.phase == "verify-open":
+        if args.build is None:
+            parser.error("verify-open requires an OpenXC7 build directory")
+        verify_open(mmcm, args.build, openxc7, part, grid, args.divider)
+        return
+    if args.sdr_reference is None:
+        parser.error("predict and verify require the verified SDR fixture directory")
+    sdr = args.sdr_reference
     baseline = read_stream(openxc7, part, mmcm / "reference.bit")
     if any((coord in baseline) != value for coord, value in fields(grid, 20).items()):
         raise ValueError("The native CLKOUT1 divide-20 reference differs from its fields")
