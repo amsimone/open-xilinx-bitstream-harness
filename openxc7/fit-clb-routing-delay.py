@@ -113,18 +113,27 @@ def metrics(deviations):
             "p95_abs_ps": quantiles(errors, n=20, method="inclusive")[18], "median_signed_ps": median(deviations)}
 
 
-def verify(plan, run, sealed):
+def verify(plan, run, sealed, by_clock_region=False):
     if load(sealed) != plan:
         raise ValueError(f"The current timing estimates differ from the sealed predictions in {sealed}")
     native, proof = native_data(run, plan["paths"])
-    summaries = {}
-    for check in CORNERS:
-        summaries[check] = {
-            label: metrics([path[check][f"{label}_ps"] - native[case, check] for case, path in plan["paths"].items()])
-            for label in ("physical", "calibrated")
-        }
-    return {**{key: value for key, value in plan.items() if key != "paths"},
-            "predictions_sha256": digest(sealed), "native_paths_sha256": proof, "metrics": summaries}
+    def summarize(cases):
+        return {check: {label: metrics([plan["paths"][case][check][f"{label}_ps"] - native[case, check]
+                                       for case in cases]) for label in ("physical", "calibrated")}
+                for check in CORNERS}
+
+    result = {**{key: value for key, value in plan.items() if key != "paths"},
+              "predictions_sha256": digest(sealed), "native_paths_sha256": proof, "metrics": summarize(plan["paths"])}
+    if by_clock_region:
+        cohorts = {}
+        with (run / "paths-request.tsv").open() as stream:
+            for row in csv.DictReader(stream, delimiter="\t"):
+                group = row["separation_group"] if row["cohort"] == "cross_clock_region" else "within_clock_region"
+                cohorts.setdefault(group, []).append(row["case"])
+        if "within_clock_region" not in cohorts or len(cohorts) < 2:
+            raise ValueError("Expected timing paths inside and across clock regions")
+        result["clock_region_metrics"] = {group: summarize(cases) for group, cases in cohorts.items()}
+    return result
 
 
 def main():
@@ -142,6 +151,7 @@ def main():
             command.add_argument(name, type=Path)
         if action == "verify":
             command.add_argument("predictions", type=Path)
+            command.add_argument("--by-clock-region", action="store_true", help="report errors by clock-row crossings")
         command.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.action == "fit":
@@ -149,7 +159,7 @@ def main():
         output = model_fit(samples)
     else:
         plan = predict(args.model, args.seed, args.run, args.archive, args.sdf)
-        output = verify(plan, args.run, args.predictions) if args.action == "verify" else plan
+        output = verify(plan, args.run, args.predictions, args.by_clock_region) if args.action == "verify" else plan
     write(args.output, output)
 
 

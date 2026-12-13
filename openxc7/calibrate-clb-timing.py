@@ -48,7 +48,7 @@ def replay_name(cells, name, site_tiles, verilog):
     return site, native if bel.endswith("FF") else f"{native}/LUT6"
 
 
-def prepare(build, replay, run, database, use_model, mixed):
+def prepare(build, replay, run, database, use_model, mixed, clock_regions):
     from prjxray.db import Database
     grid = Database(str(database), PART).grid()
     sites = {site: tile for tile in grid.tiles() if tile.startswith(("CLBLL_", "CLBLM_"))
@@ -85,7 +85,12 @@ def prepare(build, replay, run, database, use_model, mixed):
             group = "near" if separation <= 5 else "medium" if separation <= 14 else "far"
             tile_type = sites[sink_site].rpartition("_X")[0] if mixed else ""
             if mixed:
-                cohort = mixed_connection(native_launch, native_capture)
+                cohort = mixed_connection(native_launch, native_capture, clock_regions)
+                if cohort == "cross_clock_region":
+                    boundaries = abs(clock_row(sites[sink_site]) - clock_row(sites[launch_site]))
+                    group = f"{boundaries}_clock_row_boundaries"
+            if clock_regions and cohort != "cross_clock_region" and group != "far":
+                continue
             values = (launch, lut, capture, port, native_launch, native_lut, PINS[port], native_capture,
                       cohort, group, separation)
             key = sha256("\t".join(map(str, values)).encode()).hexdigest()
@@ -94,7 +99,12 @@ def prepare(build, replay, run, database, use_model, mixed):
     with (run / "paths-request.tsv").open("w") as output:
         writer = csv.writer(output, delimiter="\t", lineterminator="\n")
         writer.writerow(REQUEST)
-        ordered = (values for _, samples in sorted(strata.items()) for _, values in islice(sorted(samples), 1 if mixed else 3))
+        ordered = []
+        for (cohort, _, _, _), samples in sorted(strata.items()):
+            sample_limit = 1 if mixed else 3
+            if cohort == "cross_clock_region":
+                sample_limit = 6
+            ordered.extend(values for _, values in islice(sorted(samples), sample_limit))
         writer.writerows((f"path_{index:03d}", *values) for index, values in enumerate(ordered))
 
 
@@ -155,9 +165,15 @@ def capture_slice(register):
     return tile, side, slot, kind
 
 
-def mixed_connection(launch, capture):
+def clock_row(tile):
+    return int(tile.rsplit("Y", 1)[1]) // 50
+
+
+def mixed_connection(launch, capture, clock_regions=False):
     source, _, _, _ = capture_slice(launch)
     destination, _, _, _ = capture_slice(capture)
+    if clock_regions and clock_row(source) != clock_row(destination):
+        return "cross_clock_region"
     if source.rpartition("_X")[0] != destination.rpartition("_X")[0]:
         return "cross_column"
     if source.rsplit("Y", 1)[0] != destination.rsplit("Y", 1)[0]:
@@ -289,7 +305,7 @@ def compare_transfer(run, cases, predictions, plan, mixed):
     groups = {kind: [row for row in rows if row["slice_type"] == kind]
               for kind in sorted({row["slice_type"] for row in rows})}
     if mixed:
-        groups.update((name, [row for row in rows if row["connection"] == name]) for name in MIXED_CONNECTIONS)
+        groups.update((name, [row for row in rows if row["connection"] == name]) for name in sorted({case["cohort"] for case in cases.values()}))
     for cluster, paths in {"all": rows, **groups}.items():
         breakdown[cluster] = {}
         for check in CHECKS:
@@ -317,9 +333,21 @@ def calculate(args):
         if len(selected) != len(cases):
             raise ValueError("Unexpected duplicate timing transfer cases")
         if args.mixed:
-            if {case["cohort"] for case in selected} != set(MIXED_CONNECTIONS) or any(
-                    case["cohort"] != mixed_connection(case["vivado_launch"], case["vivado_capture"]) for case in selected):
-                raise ValueError("Expected both cross-column and within-column timing paths")
+            expected = set(MIXED_CONNECTIONS)
+            if args.clock_regions:
+                expected.add("cross_clock_region")
+            if {case["cohort"] for case in selected} != expected or any(
+                    case["cohort"] != mixed_connection(case["vivado_launch"], case["vivado_capture"], args.clock_regions)
+                    for case in selected):
+                raise ValueError("Unexpected timing cohorts for the mixed CLB experiment")
+            if args.clock_regions:
+                for case in selected:
+                    launch, _, _, _ = capture_slice(case["vivado_launch"])
+                    capture, _, _, _ = capture_slice(case["vivado_capture"])
+                    crossings = abs(clock_row(launch) - clock_row(capture))
+                    group = f"{crossings}_clock_row_boundaries" if crossings else "far"
+                    if case["separation_group"] != group:
+                        raise ValueError(f"Unexpected clock row separation in {case['case']}")
         elif len(cases) != 51 or any(case["cohort"] != "transfer" for case in selected):
             raise ValueError("Expected the 51 prespecified timing transfer cases")
         sdf = sdf_delays(run / "open.sdf")
@@ -365,11 +393,14 @@ def main():
     parser.add_argument("--database", type=Path, default=Path.home() / "openxc7/share/prjxray-db/artix7")
     parser.add_argument("--apply-model", type=Path, help="check the existing calibration on a separate placed CLB build")
     parser.add_argument("--mixed", action="store_true", help="sample both cross-column and within-column paths")
+    parser.add_argument("--clock-regions", action="store_true", help="sample a separate cohort of paths crossing clock rows")
     args = parser.parse_args()
+    if args.clock_regions and not args.mixed:
+        parser.error("the cross-region timing cohort requires --mixed")
     if args.mixed and not args.apply_model:
         parser.error("mixed timing paths require the existing calibration model")
     if args.phase == "prepare":
-        prepare(args.build, args.replay, args.run, args.database, args.apply_model is not None, args.mixed)
+        prepare(args.build, args.replay, args.run, args.database, args.apply_model is not None, args.mixed, args.clock_regions)
     else:
         calculate(args)
 

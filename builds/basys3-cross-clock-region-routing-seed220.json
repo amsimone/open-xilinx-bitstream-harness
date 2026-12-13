@@ -4,7 +4,6 @@
       {
         "additional_candidates": 42678,
         "bitstream_sha256": "22f67990d7b37bb8ad1ef0553b6aa1ef85e1a467d326124b3863c4942f5d48e8",
-        "build": "/home/simone/open-xilinx-bitstream/runs/open-mixed_clb_probe.C6HUyhr1",
         "essential_positions": 0,
         "feature_ledger_sha256": "1197f6dc58bee0e0d9325af1474f60f131aaa45fabce64b708d46bdfab090803",
         "seed": 220,
@@ -13,7 +12,6 @@
       {
         "additional_candidates": 36420,
         "bitstream_sha256": "6236173c5994efedf1113bfe5a2ff24dfc737cbb3acb698562e900c2481358f5",
-        "build": "/home/simone/open-xilinx-bitstream/runs/open-mixed_clb_probe.pDfOM9E5",
         "essential_positions": 0,
         "feature_ledger_sha256": "ed9b86abaa22de66f9b3d0354245c8c116f26b00550341800615fe410f32631b",
         "seed": 218,
@@ -22,7 +20,6 @@
       {
         "additional_candidates": 25094,
         "bitstream_sha256": "c8d557741c9326be731f91894ff08c7c6ddba667eda659da4aa9eb59fac99cdb",
-        "build": "/home/simone/open-xilinx-bitstream/runs/open-mixed_clb_probe.LHI6ZWUV",
         "essential_positions": 0,
         "feature_ledger_sha256": "2c71e9b328ac29a6f462dd3c9c52f599d2aa9a0782f447fa7f7f2c478b658637",
         "seed": 219,
@@ -31,7 +28,6 @@
       {
         "additional_candidates": 23830,
         "bitstream_sha256": "1c423f92d7ad346bf34b5ef8e02773bd0bc27855ae14f44bdb39c61e0e1659f7",
-        "build": "/home/simone/open-xilinx-bitstream/runs/open-mixed_clb_probe.EKmuVUrX",
         "essential_positions": 0,
         "feature_ledger_sha256": "9f37f6dce9c91eb1433c8deadf257461f72ff9c8bf197c8c183848ea4d6e2895",
         "seed": 216,
@@ -40,7 +36,6 @@
       {
         "additional_candidates": 19778,
         "bitstream_sha256": "f00d22b4d3b90be3b02215ed2f785f7ca3ae09007df34a8882a447e4ac3cc60a",
-        "build": "/home/simone/open-xilinx-bitstream/runs/open-mixed_clb_probe.tnR9L104",
         "essential_positions": 0,
         "feature_ledger_sha256": "e3ff6f04bee083240ed863f595b4ce3af83aa47bedd65094655197f651940bcd",
         "seed": 221,
