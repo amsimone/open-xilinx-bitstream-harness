@@ -1,0 +1,49 @@
+{
+  "both": 378,
+  "changed_frame_values": {
+    "both": 0,
+    "direct_only": 0,
+    "idelay_only": 0,
+    "neither": 0
+  },
+  "direct_only": 0,
+  "driver_sha256": "aaf0a558e278e5d6a5b21c9ac5b69339de67ec5e62c1187a37e8a02740e7b332",
+  "idelay_only": 138,
+  "ledger_sha256": "ac91f92395818d72bfbc405b2c53a13f889a4dd77b72ab31ba5f3d58f827d5c9",
+  "neither": 92,
+  "package_constraints": [
+    "set_property -dict {PACKAGE_PIN R3 IOSTANDARD LVCMOS33} [get_ports {switches[5]}]",
+    "set_property -dict {PACKAGE_PIN T1 IOSTANDARD LVCMOS33} [get_ports {switches[7]}]",
+    "set_property -dict {PACKAGE_PIN T3 IOSTANDARD LVCMOS33} [get_ports {switches[4]}]",
+    "set_property -dict {PACKAGE_PIN U1 IOSTANDARD LVCMOS33} [get_ports {switches[6]}]",
+    "set_property -dict {PACKAGE_PIN U16 IOSTANDARD LVCMOS33} [get_ports led]",
+    "set_property -dict {PACKAGE_PIN U19 IOSTANDARD LVCMOS33} [get_ports {switches[3]}]",
+    "set_property -dict {PACKAGE_PIN V16 IOSTANDARD LVCMOS33} [get_ports {switches[1]}]",
+    "set_property -dict {PACKAGE_PIN V17 IOSTANDARD LVCMOS33} [get_ports {switches[0]}]",
+    "set_property -dict {PACKAGE_PIN V19 IOSTANDARD LVCMOS33} [get_ports {switches[2]}]",
+    "set_property -dict {PACKAGE_PIN W5 IOSTANDARD LVCMOS33} [get_ports clk]"
+  ],
+  "package_xdc_sha256": "3c7aa865a7890846cb2b61f940b1d20371c8c7c05a6be3a9b05662f0678f56a8",
+  "part": "xc7a35tcpg236-1",
+  "pending_positions": 608,
+  "profiles": {
+    "direct": {
+      "bitstream_sha256": "c8b87973499fdd42acaaaf1b385a22d99bdb9e654c7da5bad2e0e8d79b621137",
+      "checkpoint_sha256": "b559bafe34c63a50b9441128c1957044d7699ac1c09496bf5c83f327a446e15c",
+      "ebc_sha256": "756a15e3dc1871330aedd7d32d93da051595d98af55123a618ae137f29cb3843",
+      "ebd_sha256": "99fd4b295e736596ae6dffdfecb8c9e50fb7cb0702fd2982409614d777320b62",
+      "reference_sha256": "332eafba815927aa2752dc6ab9735f18b3dcb4402afdb1bb9100b07ed01190aa"
+    },
+    "idelay": {
+      "bitstream_sha256": "a53722c8a3c4514dd3ba858358eb7a1c8ec6dc6cce91eb8540079437f85f591e",
+      "checkpoint_sha256": "11c1891efdc5c1a537d2633f6e16085864807d96c0be02e6c4fc20c1a2d2bdea",
+      "ebc_sha256": "39965ab606b0ccb7917b783bfc7a1899d3ad654c23c67ec473a40f2a89da2d8c",
+      "ebd_sha256": "cbc262f66117fdef890ea85a05de91fc5a7c249683af574b17ad6ad14fce1697",
+      "reference_sha256": "99188df3800ab0dc8f353891d2dd8ddcdf96de295503f97d8c89aa1aac395fa2"
+    }
+  },
+  "scope": "Pending essential flags in I/O windows with shared package pin constraints",
+  "status": "same-package-pin-essential-masks-compared",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}
