@@ -27,6 +27,7 @@ from mmcm_fractional_power_fasm import verify_fragment as verify_fractional_powe
 from mmcm_performance_clock_corrections import database_for_run as performance_database_for_run
 from prjxray_corrections import database_for_run
 from ram36_ecc_fasm import ADDED_FASM, routed_ecc_features
+from xadc_assembly import database_for_run as xadc_database_for_run
 
 
 def enabled_features(lines):
@@ -254,6 +255,9 @@ def main():
     if "mmcm_fractional_counter" in metadata:
         source = run / MMCM_COUNTER_FASM
     root, config_center = config_center_database_for_run(run, source, root, metadata.get("config_center_overlay"))
+    if "config_center_overlay" in metadata:
+        source = run / CONFIG_CENTER_FASM
+    root = xadc_database_for_run(run, source, root, metadata.get("xadc_overlay"))
     database = Database(str(root), metadata["part"])
     stats, assignments = inventory(run, database, metadata["part"], metadata.get("ram36_ecc_fasm"),
                                    compensation, metadata.get("mmcm_fractional_power"), metadata.get("mmcm_fractional_counter"),

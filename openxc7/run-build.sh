@@ -135,6 +135,12 @@ if grep -Eq '"type"[[:space:]]*:[[:space:]]*"(ICAP_ICAP|DNA_PORT_DNA_PORT)"' rou
         printf 'config_center_overlay\t%s\n' "${hash%% *}" >> build.tsv
     fi
 fi
+if grep -q '^MONITOR_BOT_X46Y79\.XADC\.IN_USE$' "$assembly_fasm"; then
+    assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/xadc_assembly.py" \
+        "$run_dir" "$assembly_fasm" "$assembly_database" "$definitions")
+    hash=$(sha256sum -- xadc-artix7/overlay.json)
+    printf 'xadc_overlay\t%s\n' "${hash%% *}" >> build.tsv
+fi
 fasm2frames --part "$part" --db-root "$assembly_database" "$assembly_fasm" > design.frames 2> fasm2frames.log
 stage=bitstream-generation
 xc7frames2bit --part_file "$part_file" --part_name "$part" --frm_file design.frames \

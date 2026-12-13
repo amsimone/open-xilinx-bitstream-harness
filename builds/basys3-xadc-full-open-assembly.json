@@ -1,0 +1,55 @@
+{
+  "cases": {
+    "base": {
+      "direct_mappings": 467,
+      "feature_instances": 582,
+      "feature_ledger_sha256": "fa81d941ff17d0fc4edd03a968b556605955e15c3de03bacd31a23bcd336eff0",
+      "frame_audit": {
+        "assembled_frame_count": 4974,
+        "assigned_bits_in_missing_frames": 0,
+        "expected_set_bits_missing": 0,
+        "observed_set_bits": 645,
+        "scope": "Frame data before bitstream headers and integrity fields",
+        "set_bits_without_direct_attribution": 0
+      },
+      "no_direct_bit_entries": 115,
+      "open_bitstream_sha256": "cb57b167eceaad59ec1016cc67c8b98a386025ce052ff42bb27a81759d688967",
+      "open_fasm_sha256": "3425ac350c381bb72a0c609b262f28005f385543c031897c32f372a3cf7a9f00",
+      "overlay_sha256": "394d1a5481004caca01b6b0963609c0806cee89a46b6f25e6539d69d0b3bb4a5",
+      "part": "xc7a35tcpg236-1",
+      "project_payload_sha256": "acb66766fa75d112037d0d499ba8257c15f77956cb87ae162149feab89347bcc",
+      "source_sha256": "e524d02dd9085c67e42625a652135a7a871b48da91a7f71957c0e16a262d6c1b"
+    },
+    "heldout": {
+      "direct_mappings": 687,
+      "feature_instances": 802,
+      "feature_ledger_sha256": "67404b51ac7b23b147b04b80ae686c3220644726c708f3bbbb5b6aed52b5c482",
+      "frame_audit": {
+        "assembled_frame_count": 4974,
+        "assigned_bits_in_missing_frames": 0,
+        "expected_set_bits_missing": 0,
+        "observed_set_bits": 858,
+        "scope": "Frame data before bitstream headers and integrity fields",
+        "set_bits_without_direct_attribution": 0
+      },
+      "no_direct_bit_entries": 115,
+      "open_bitstream_sha256": "3afaddf8f9fe38e23049f75e32a07ee908f53b5649ddc2ab97d651c3a1c4c1ee",
+      "open_fasm_sha256": "5e22b741fe0e2c019d187d053ac610540e4dd872d752b4a6fe26d4cfd58b543d",
+      "overlay_sha256": "489dd0b01a5be730123f994d3ff2a9ac5e615a42303b23df874404f19e528c2d",
+      "part": "xc7a35tcpg236-1",
+      "project_payload_sha256": "76639d3125750124952a25bbe043934082b70d1c0994d67fbe01a2c43f1b7264",
+      "source_sha256": "01dbf4ff58b298eb6e637c5ecdaa6f1bfbd9d27c6af50bc330164ef8e5ba523c"
+    }
+  },
+  "conversion_clock_evidence_sha256": "35ef3f27043fb2a41605c2449db36880687c8b94913c0b0a886823caa3674c18",
+  "hardware": "pending",
+  "monitor_route_evidence_sha256": "f5f4e653fb4c1dd3c37278a97648b5c0131880cc4c1ee3dac26aa786542b85ce",
+  "non_xadc_blinky_seed_3": {
+    "fasm_sha256": "95c257a5415a5dd77ef5eca74a3f3167ef3c7141a46d8f5353496d79a03a07e4",
+    "project_payload_sha256": "67ea2e7d115babe4bb4341094e5cd53eb799a7f7b5111f05bd239e45b53cc4ce"
+  },
+  "part": "xc7a35tcpg236-1",
+  "scope": "Full OpenXC7 and Rust payloads from synthesis through frame assembly for two internal-sensor XADC designs",
+  "settings_evidence_sha256": "13a11d030324eae6a869ddf5871dab5345e82784626a7ab5cc7377446b5ee963",
+  "status": "complete-open-xadc-assembly-verified"
+}

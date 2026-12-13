@@ -26,6 +26,7 @@ from mmcm_fractional_power_fasm import MANIFEST as MMCM_FRACTIONAL_POWER_MANIFES
 from mmcm_performance_clock_corrections import MANIFEST as MMCM_PERFORMANCE_MANIFEST
 from part_layout import BLOCK_TYPES, ECC_MASK, ECC_WORD, FRAME_WORDS, data_mask, read_part_layout
 from prjxray_corrections import MANIFEST as PRJXRAY_OVERLAY_MANIFEST
+from xadc_assembly import MANIFEST as XADC_OVERLAY_MANIFEST
 
 
 PART = "xc7a35tcpg236-1"
@@ -148,7 +149,8 @@ def build_evidence(inventory, build, replay, database_commit, routing_sites):
                           ("mmcm_fractional_power", MMCM_FRACTIONAL_POWER_MANIFEST),
                           ("mmcm_fractional_counter", MMCM_FRACTIONAL_COUNTER_MANIFEST),
                           ("mmcm_performance_overlay", MMCM_PERFORMANCE_MANIFEST),
-                          ("config_center_overlay", CONFIG_CENTER_MANIFEST)):
+                          ("config_center_overlay", CONFIG_CENTER_MANIFEST),
+                          ("xadc_overlay", XADC_OVERLAY_MANIFEST)):
         if overlay := report["build"].get(key):
             if digest(build / manifest) != overlay:
                 raise ValueError(f"Assembly correction evidence changed in {build}")

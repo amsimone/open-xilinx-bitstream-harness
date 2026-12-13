@@ -9,71 +9,19 @@ import subprocess
 import sys
 
 import fasm
-from prjxray.db import Database
-from prjxray.grid_types import BlockType
 
-from compare_fasm_replay import coordinate, position
+from compare_fasm_replay import position
 from slicem_wide_ram import json_text, read_stream
-from verify_xadc_control_profile import SITE, TILE
-from verify_xadc_init_assembly import BANKS, PART, TABLE, digest, populate_overlay
-
-
-EXTRA_FIELDS = {
-    "presence": ("IN_USE", "controlled-xadc-presence-verified"),
-    "dclk-inversion": ("ZINV_DCLK", "controlled-xadc-clock-inversion-verified"),
-    "convstclk-inversion": ("ZINV_CONVSTCLK", "controlled-xadc-clock-inversion-verified"),
-    "control-profile": ("CONTROL_ACTIVE", "controlled-xadc-input-profile-verified"),
-}
-
-
-def load_definitions(definitions):
-    fields, hashes = {}, {}
-    for bank, addresses in BANKS.items():
-        path = definitions / f"basys3-xadc-init-{bank}-words.json"
-        record = json.loads(path.read_text())
-        names = {f"INIT_{address:02X}[{bit}]" for address in addresses for bit in range(16)}
-        if record["part"] != PART or record["status"] != "controlled-xadc-init-verified" or record["field_positions"].keys() != names:
-            raise ValueError(f"Unexpected XADC register definition {path}")
-        fields.update({name: coordinate(coord) for name, coord in record["field_positions"].items()})
-        hashes[path.name] = digest(path)
-    records = {}
-    for source, (name, status) in EXTRA_FIELDS.items():
-        path = definitions / f"basys3-xadc-{source}.json"
-        record = json.loads(path.read_text())
-        if record["part"] != PART or record["status"] != status or record["feature"] != f"MONITOR_BOT.XADC.{name}":
-            raise ValueError(f"Unexpected XADC control definition {path}")
-        records[name] = record
-        hashes[path.name] = digest(path)
-        if status == "controlled-xadc-clock-inversion-verified":
-            (coord,) = record["signed_delta"]["inverted"]
-        elif name == "IN_USE":
-            coord = record["position"]
-        else:
-            coord = record["activity_position"]
-        fields[name] = coordinate(coord)
-    if len(set(fields.values())) != 516:
-        raise ValueError("Overlapping XADC configuration fields")
-    return fields, records, hashes
+from verify_xadc_init_assembly import PART, digest, populate_overlay
+from xadc_assembly import SEGBITS, TILE, load_definitions, setting_entries
 
 
 def write_overlay(overlay, database, fields, records):
-    grid = Database(database, PART).grid()
-    tile = grid.gridinfo_at_tilename(TILE)
-    if tile.sites.get(SITE) != "XADC":
-        raise ValueError(f"Unexpected XADC site in {TILE}")
-    window = tile.bits[BlockType.CLB_IO_CLK]
-    lines = []
-    for name, (frame, word, bit) in sorted(fields.items()):
-        minor, offset = int(frame, 16) - window.base_address, word - window.offset
-        if not 0 <= minor < window.frames or not 0 <= offset < window.words:
-            raise ValueError(f"Unexpected position of the XADC field {name}")
-        token = f"{minor:02d}_{32 * offset + bit}"
-        if name in records and records[name]["feature_token"] != token:
-            raise ValueError(f"The XADC field {name} disagrees with the recorded tile-relative assignment")
-        lines.append(f"MONITOR_BOT.XADC.{name} {token}\n")
+    table = "".join(f"{feature} {bits}\n" for feature, bits in setting_entries(database, fields, records).items())
     overlay.mkdir()
-    populate_overlay(database, overlay, {}, {TABLE})
-    (overlay / TABLE).write_text("".join(lines))
+    populate_overlay(database, overlay, {SEGBITS: table}, {SEGBITS})
+    if not (overlay / SEGBITS).exists():
+        (overlay / SEGBITS).write_text(table)
 
 
 def check_case(run, exports, native, native_hash, tool, part, codec, overlay, layout, fields):
@@ -141,7 +89,7 @@ def main():
                                 args.openxc7, part, args.codec, overlay, layout, fields)
                for name, (image, image_hash) in native.items()}
     print(json_text({"part": PART, "status": "xadc-control-fasm-and-frames-verified", "positions_verified": len(fields),
-                     "definitions_sha256": hashes, "segbits_sha256": digest(overlay / TABLE), "fixtures": results,
+                     "definitions_sha256": hashes, "segbits_sha256": digest(overlay / SEGBITS), "fixtures": results,
                      "verifier_sha256": digest(Path(__file__))}), end="")
 
 
