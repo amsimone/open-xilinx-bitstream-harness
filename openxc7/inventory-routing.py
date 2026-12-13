@@ -63,6 +63,7 @@ def main():
     part = "xc7a35tcpg236-1"
     grid = Database(str(root), part).grid()
     by_tile = defaultdict(Counter)
+    unmapped_native_properties = defaultdict(Counter)
     sampled_in_builds = defaultdict(Counter)
     builds = {path.resolve(strict=True) for path in args.build}
     builds.update(build.resolve(strict=True) for build, _ in args.replay)
@@ -77,9 +78,10 @@ def main():
     ).open("x", newline="") as stream:
         reader = csv.DictReader(source, delimiter="\t")
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        native_columns = [name for name in ("pseudo", "route_through") if name in reader.fieldnames]
         writer.writerow(("tile", "tile_type", "pip", "source_wire", "destination_wire",
                          "candidate_feature", "xray_status", "open_physical_instances",
-                         "replayed_physical_instances"))
+                         "replayed_physical_instances", *native_columns))
         for row in reader:
             match = pattern.fullmatch(row["pip"])
             if match is None or row["directional"] not in {"0", "1"}:
@@ -113,8 +115,14 @@ def main():
                     sampled_in_builds[tile]["choices_observed_in_builds"] += 1
                 if replayed:
                     sampled_in_builds[tile]["choices_matched_in_fixed_route_replay"] += 1
+                if status == "no_named_xray_assignment":
+                    for column in native_columns:
+                        if row[column] not in {"", "0", "1"}:
+                            raise ValueError(f"Unexpected Vivado {column} on {row['pip']}")
+                        value = row[column] or "unavailable"
+                        unmapped_native_properties[tile][f"{column}={value}"] += 1
                 writer.writerow((tile, tile_type, row["pip"], source_wire, destination, feature,
-                                 status, observed, replayed))
+                                 status, observed, replayed, *(row[name] for name in native_columns)))
     result = {
         "part": part,
         "scope": "Directed Vivado routing choices in the sampled tile instances",
@@ -129,6 +137,8 @@ def main():
             "Some choices may be implicit, use an alternative feature name, or need a mapping."
         ),
     }
+    if native_columns:
+        result["unmapped_native_properties"] = unmapped_native_properties
     (args.output / "routing-inventory.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     print(json.dumps(result["tiles"], indent=2, sort_keys=True))
 

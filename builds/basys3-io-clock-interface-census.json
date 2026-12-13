@@ -1,0 +1,141 @@
+{
+  "build_feature_ledgers_sha256": [],
+  "comparator_sha256": "14e40ef46c1060c39c8d6c5b36e4ce4c7a09630f1c3601c7c62cc54928fadc48",
+  "directions": 7810,
+  "meaning_of_no_named_xray_assignment": "The directed PIP name has neither a dedicated segbits entry nor a recorded pseudo-PIP. Some choices may be implicit, use an alternative feature name, or need a mapping.",
+  "native_driver_sha256": "7187e354ebee9fd03216649bdbd7ef48eb7fa8f37f4c26be385a8c77d02d077f",
+  "part": "xc7a35tcpg236-1",
+  "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+  "replay_evidence": [],
+  "sampled_template_choices_with_build_evidence": {},
+  "scope": "Directed Vivado routing choices in the sampled tile instances",
+  "status": "reproduced-native-interface-routing-inventory",
+  "tiles": {
+    "HCLK_CMT_L_X106Y26": {
+      "no_named_xray_assignment": 340,
+      "xray_bit_mapping": 642
+    },
+    "HCLK_CMT_L_X106Y78": {
+      "no_named_xray_assignment": 340,
+      "xray_bit_mapping": 642
+    },
+    "HCLK_CMT_X8Y130": {
+      "no_named_xray_assignment": 336,
+      "pseudo_pip_always": 4,
+      "xray_bit_mapping": 642
+    },
+    "HCLK_CMT_X8Y26": {
+      "no_named_xray_assignment": 336,
+      "pseudo_pip_always": 4,
+      "xray_bit_mapping": 642
+    },
+    "HCLK_CMT_X8Y78": {
+      "no_named_xray_assignment": 336,
+      "pseudo_pip_always": 4,
+      "xray_bit_mapping": 642
+    },
+    "LIOI3_SING_X0Y0": {
+      "no_named_xray_assignment": 128,
+      "pseudo_pip_always": 71
+    },
+    "LIOI3_TBYTESRC_X0Y19": {
+      "no_named_xray_assignment": 114,
+      "pseudo_pip_always": 156,
+      "xray_bit_mapping": 146
+    },
+    "LIOI3_TBYTETERM_X0Y13": {
+      "no_named_xray_assignment": 116,
+      "pseudo_pip_always": 154,
+      "xray_bit_mapping": 144
+    },
+    "LIOI3_X0Y11": {
+      "no_named_xray_assignment": 112,
+      "pseudo_pip_always": 163,
+      "xray_bit_mapping": 146
+    },
+    "RIOI3_SING_X43Y0": {
+      "no_named_xray_assignment": 128,
+      "pseudo_pip_always": 71
+    },
+    "RIOI3_TBYTESRC_X43Y19": {
+      "no_named_xray_assignment": 114,
+      "pseudo_pip_always": 156,
+      "xray_bit_mapping": 146
+    },
+    "RIOI3_TBYTETERM_X43Y13": {
+      "no_named_xray_assignment": 116,
+      "pseudo_pip_always": 154,
+      "xray_bit_mapping": 144
+    },
+    "RIOI3_X43Y25": {
+      "no_named_xray_assignment": 114,
+      "pseudo_pip_always": 163,
+      "xray_bit_mapping": 144
+    }
+  },
+  "unmapped_native_properties": {
+    "HCLK_CMT_L_X106Y26": {
+      "pseudo=0": 340,
+      "route_through=unavailable": 340
+    },
+    "HCLK_CMT_L_X106Y78": {
+      "pseudo=0": 340,
+      "route_through=unavailable": 340
+    },
+    "HCLK_CMT_X8Y130": {
+      "pseudo=0": 336,
+      "route_through=unavailable": 336
+    },
+    "HCLK_CMT_X8Y26": {
+      "pseudo=0": 336,
+      "route_through=unavailable": 336
+    },
+    "HCLK_CMT_X8Y78": {
+      "pseudo=0": 336,
+      "route_through=unavailable": 336
+    },
+    "LIOI3_SING_X0Y0": {
+      "pseudo=0": 121,
+      "pseudo=1": 7,
+      "route_through=unavailable": 128
+    },
+    "LIOI3_TBYTESRC_X0Y19": {
+      "pseudo=0": 100,
+      "pseudo=1": 14,
+      "route_through=unavailable": 114
+    },
+    "LIOI3_TBYTETERM_X0Y13": {
+      "pseudo=0": 102,
+      "pseudo=1": 14,
+      "route_through=unavailable": 116
+    },
+    "LIOI3_X0Y11": {
+      "pseudo=0": 98,
+      "pseudo=1": 14,
+      "route_through=unavailable": 112
+    },
+    "RIOI3_SING_X43Y0": {
+      "pseudo=0": 121,
+      "pseudo=1": 7,
+      "route_through=unavailable": 128
+    },
+    "RIOI3_TBYTESRC_X43Y19": {
+      "pseudo=0": 100,
+      "pseudo=1": 14,
+      "route_through=unavailable": 114
+    },
+    "RIOI3_TBYTETERM_X43Y13": {
+      "pseudo=0": 102,
+      "pseudo=1": 14,
+      "route_through=unavailable": 116
+    },
+    "RIOI3_X43Y25": {
+      "pseudo=0": 100,
+      "pseudo=1": 14,
+      "route_through=unavailable": 114
+    }
+  },
+  "vivado": "2026.2",
+  "vivado_build": "6713330",
+  "vivado_pip_inventory_sha256": "1b0ca07538f44841fd59454812ac01a271e3c4a762a2e30f702535e96bc2e7fd"
+}
