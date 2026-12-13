@@ -17,6 +17,8 @@ from prjxray.grid_types import BlockType
 
 from differential_output_corrections import MANIFEST as DIFFERENTIAL_OVERLAY_MANIFEST
 from dsp_arithmetic_corrections import MANIFEST as DSP_OVERLAY_MANIFEST
+from idelay_pipeline_corrections import MANIFEST as IDELAY_OVERLAY_MANIFEST
+from mmcm_compensation_corrections import MANIFEST as MMCM_OVERLAY_MANIFEST
 from part_layout import BLOCK_TYPES, ECC_MASK, ECC_WORD, FRAME_WORDS, data_mask, read_part_layout
 from prjxray_corrections import MANIFEST as PRJXRAY_OVERLAY_MANIFEST
 
@@ -134,7 +136,9 @@ def build_evidence(inventory, build, replay, database_commit, routing_sites):
     sources.update(top=report["build"]["top"], seed=int(report["build"]["seed"]))
     for key, manifest in (("prjxray_overlay", PRJXRAY_OVERLAY_MANIFEST),
                           ("differential_overlay", DIFFERENTIAL_OVERLAY_MANIFEST),
-                          ("dsp_overlay", DSP_OVERLAY_MANIFEST)):
+                          ("dsp_overlay", DSP_OVERLAY_MANIFEST),
+                          ("idelay_pipeline_overlay", IDELAY_OVERLAY_MANIFEST),
+                          ("mmcm_compensation_overlay", MMCM_OVERLAY_MANIFEST)):
         if overlay := report["build"].get(key):
             if digest(build / manifest) != overlay:
                 raise ValueError(f"Project X-Ray correction evidence changed in {build}")
@@ -228,7 +232,34 @@ def mark_lut_bank(inventory, grid, record, templates):
         raise ValueError("LUT INIT bank evidence count does not match its declared scope")
 
 
-def controlled_evidence(inventory, paths, database):
+def record_controlled_routes(database, record, controlled_sites):
+    grid = database.grid()
+    block = BlockType.CLB_IO_CLK
+    cases = record.get("cases")
+    if not isinstance(cases, dict):
+        return
+    for case in cases.values():
+        if "selected_mux_choices" not in case:
+            continue
+        if (record["verification"] != "exact-decoded-frame-data-match"
+                or not case["bitstream_sha256"] or len(case["selected_mux_choices"]) != case["selections"]):
+            raise ValueError("Input mux choices must be backed by a complete verified frame change")
+        delta = {position(coord): value for coord, value in case["changed_positions"].items()}
+        for choice in case["selected_mux_choices"]:
+            tile, feature = choice["tile"], choice["feature"]
+            info = grid.gridinfo_at_tilename(tile)
+            mapper = database.get_tile_segbits(info.tile_type)
+            if info.tile_type not in INT_TILE_TYPES or feature not in mapper.segbits.get(block, {}):
+                raise ValueError(f"Unknown measured input mux choice {tile}/{feature}")
+            fields = {(bit.word_column, bit.word_bit // 32, bit.word_bit % 32): bit.isset
+                      for _, bit in mapper.feature_to_bits(info.bits, feature)}
+            changes = fields.keys() & delta.keys()
+            if not changes or any(delta[coord] != fields[coord] for coord in changes):
+                raise ValueError(f"The verified frame change does not confirm {tile}/{feature}")
+            controlled_sites[feature].add(tile)
+
+
+def controlled_evidence(inventory, paths, database, controlled_sites):
     sources = {}
     records = {path: json.loads(path.read_text()) for path in paths}
     lut_models = {digest(path): record for path, record in records.items()
@@ -245,6 +276,7 @@ def controlled_evidence(inventory, paths, database):
         "controlled-slicem-cascade-transferred": "controlled-slicem-cascade-extracted",
         "controlled-slicem-wide-ram-transferred": "controlled-slicem-wide-ram-extracted",
         "controlled-io-pci-transferred": "controlled-io-pci-extracted",
+        "controlled-idelay-variable-modes-transferred": "controlled-idelay-variable-modes-verified",
     }
     bank_models = {digest(path): record["status"] for path, record in records.items()
                    if record.get("status") in bank_transfers.values()}
@@ -283,6 +315,9 @@ def controlled_evidence(inventory, paths, database):
                 "controlled-iserdes-width-transferred",
                 "controlled-mmcm-clock-divider-verified",
                 "controlled-mmcm-boolean-verified",
+                "controlled-mmcm-compensation-verified",
+                "controlled-idelay-variable-modes-verified",
+                "controlled-idelay-variable-modes-transferred",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",
                 "controlled-slicem-cascade-extracted", "controlled-slicem-cascade-transferred",
                 "controlled-slicem-wide-ram-extracted", "controlled-slicem-wide-ram-transferred",
@@ -296,7 +331,7 @@ def controlled_evidence(inventory, paths, database):
             }:
                 raise ValueError(f"Unsupported controlled frame masks {path}")
             required_model = bank_transfers.get(data["status"])
-            if required_model and bank_models.get(data["model_sha256"]) != required_model:
+            if required_model and bank_models.get(data.get("model_sha256", data.get("basis_sha256"))) != required_model:
                 raise ValueError(f"The extraction model for {path} must be included")
             if (data["status"] == "controlled-io-pseudo-differential-verified" and data["bank"] == 34
                     and data["source_model_sha256"] not in pseudo_differential_models):
@@ -307,6 +342,8 @@ def controlled_evidence(inventory, paths, database):
                     for frame in range(first, first + address["frames"]):
                         for word, mask in pattern["word_masks"].items():
                             inventory.mark("controlled", frame, int(word), int(mask, 16))
+            if data["status"] == "controlled-routing-verified":
+                record_controlled_routes(database, data, controlled_sites)
         elif "entries" in data:
             if (data["part"] != PART or data["status"] not in {"held-out-verified", "transfer-verified"}):
                 raise ValueError(f"Unsupported LUT evidence {path}")
@@ -420,7 +457,7 @@ def write_tile_stats(inventory, windows, features, excluded, output):
             })
 
 
-def write_int_routing_templates(database, routing_sites, output):
+def write_int_routing_templates(database, routing_sites, controlled_sites, output):
     block = BlockType.CLB_IO_CLK
     grid = database.grid()
 
@@ -431,7 +468,8 @@ def write_int_routing_templates(database, routing_sites, output):
     summary = {}
     with output.open("x", newline="") as stream:
         rows = csv.writer(stream, delimiter="\t", lineterminator="\n")
-        rows.writerow(("tile_type", "feature", "upstream_mapping", "replayed_tiles", "replayed_clock_rows"))
+        columns = ("tile_type", "feature", "upstream_mapping", "replayed_tiles", "replayed_clock_rows")
+        rows.writerow(columns + (("controlled_tiles", "controlled_clock_rows") if controlled_sites else ()))
         for tile_type in INT_TILE_TYPES:
             mapper = database.get_tile_segbits(tile_type)
             direct = mapper.segbits.get(block, {})
@@ -442,7 +480,8 @@ def write_int_routing_templates(database, routing_sites, output):
                     candidates.add(f"{tile_type}.{pip.net_from}.{pip.net_to}")
             counts = Counter()
             for feature in sorted(candidates):
-                sites = routing_sites.get(feature, ())
+                sites = routing_sites.get(feature, set())
+                measured = controlled_sites.get(feature, set())
                 regions = len({clock_row(site) for site in sites})
                 if feature in mapper.ppips:
                     scope = "implicit"
@@ -451,10 +490,15 @@ def write_int_routing_templates(database, routing_sites, output):
                     counts["named_replayed"] += bool(sites)
                     counts["named_replayed_at_multiple_tiles"] += len(sites) > 1
                     counts["named_replayed_in_multiple_clock_rows"] += regions > 1
+                    if controlled_sites:
+                        counts["named_controlled"] += bool(measured)
+                        counts["named_verified"] += bool(sites or measured)
                 else:
                     scope = "without_named_assignment"
                 counts[scope] += 1
-                rows.writerow((tile_type, feature, scope, len(sites), regions))
+                row = (tile_type, feature, scope, len(sites), regions)
+                rows.writerow(row + ((len(measured), len({clock_row(site) for site in measured}))
+                                     if controlled_sites else ()))
             summary[tile_type] = counts
     return summary
 
@@ -516,8 +560,9 @@ def main():
     builds = {run.resolve(strict=True): None for run in args.build}
     builds.update((run.resolve(strict=True), replay.resolve(strict=True)) for run, replay in args.replay)
     routing_sites = defaultdict(set)
+    controlled_sites = defaultdict(set)
     evidence = [build_evidence(inventory, run, replay, database_commit, routing_sites) for run, replay in builds.items()]
-    controlled = controlled_evidence(inventory, args.controlled, database)
+    controlled = controlled_evidence(inventory, args.controlled, database, controlled_sites)
     essential = essential_observations(inventory, args.essential_audit, part)
     references = {path.resolve(strict=True) for path in args.vivado_reference}
     references.update(replay / "replay.bit" for replay in builds.values() if replay)
@@ -542,7 +587,7 @@ def main():
     by_block, observed_counts = write_positions(inventory, args.output / "device-positions.tsv.gz")
     write_tile_stats(inventory, windows, features, excluded, args.output / "tile-coverage.tsv")
     routing_path = args.output / "int-routing-templates.tsv"
-    routing = write_int_routing_templates(database, routing_sites, routing_path)
+    routing = write_int_routing_templates(database, routing_sites, controlled_sites, routing_path)
     totals = Counter()
     for counts in by_block.values():
         totals.update(counts)

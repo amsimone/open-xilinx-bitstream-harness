@@ -47,6 +47,7 @@ nextpnr-xilinx --chipdb "$chipdb" --xdc constraints.xdc --json synthesized.json 
     --seed "$seed" --write routed.json --report timing.json --fasm design.fasm > nextpnr.log 2>&1
 stage=frame-assembly
 assembly_database=$database
+assembly_fasm=design.fasm
 definitions="${BITSTREAM_DEFINITIONS:-$project_dir/../open-xilinx-bitstream-definitions}/devices/$part"
 if grep -Eq '"EN_ECC_(READ|WRITE)"[[:space:]]*:[[:space:]]*"TRUE"' routed.json; then
     "$toolchain/venv/bin/python" "$project_dir/openxc7/ram36_ecc_fasm.py" "$run_dir" "$database" "$part"
@@ -77,7 +78,22 @@ if grep -Fq 'SLICEM_X0.DOUTMUX.MC31' design.fasm; then
     hash=$(sha256sum -- prjxray-artix7/overlay.json)
     printf 'prjxray_overlay\t%s\n' "${hash%% *}" >> build.tsv
 fi
-fasm2frames --part "$part" --db-root "$assembly_database" design.fasm > design.frames 2> fasm2frames.log
+if grep -Eq '^[LR]IOI3(_TBYTESRC)?_X[0-9]+Y[0-9]+\.IDELAY_Y[01]\.IDELAY_TYPE_VAR_LOAD_PIPE([[:space:]]|$)' design.fasm; then
+    assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/idelay_pipeline_corrections.py" \
+        "$run_dir" "$assembly_database" "$definitions/basys3-idelay-variable-modes.json")
+    hash=$(sha256sum -- idelay-artix7/overlay.json)
+    printf 'idelay_pipeline_overlay\t%s\n' "${hash%% *}" >> build.tsv
+fi
+if grep -Eq '"COMPENSATION"[[:space:]]*:[[:space:]]*"ZHOLD"' routed.json; then
+    assembly_database=$("$toolchain/venv/bin/python" "$project_dir/openxc7/mmcm_compensation_corrections.py" \
+        "$run_dir" "$assembly_database" "$definitions/basys3-mmcm-buffered-compensation.json")
+    if [[ -f mmcm-compensation-artix7/overlay.json ]]; then
+        assembly_fasm=mmcm-compensation-artix7/compensation.fasm
+        hash=$(sha256sum -- mmcm-compensation-artix7/overlay.json)
+        printf 'mmcm_compensation_overlay\t%s\n' "${hash%% *}" >> build.tsv
+    fi
+fi
+fasm2frames --part "$part" --db-root "$assembly_database" "$assembly_fasm" > design.frames 2> fasm2frames.log
 stage=bitstream-generation
 xc7frames2bit --part_file "$part_file" --part_name "$part" --frm_file design.frames \
     --output_file design.bit > xc7frames2bit.log 2>&1

@@ -49,7 +49,7 @@ def score(before, after, masks):
     return essential, unchecked
 
 
-def rank_choices(grid, targets, masks):
+def rank_choices(grid, targets, masks, unverified=None):
     inputs_by_type = {}
     for target in targets:
         baseline = target["mux_pip"]
@@ -66,6 +66,8 @@ def rank_choices(grid, targets, masks):
         for source in inputs_by_type[tile_type][mux]:
             if source == original:
                 continue
+            if unverified is not None and f"{tile_type}.{mux}.{source}" not in unverified:
+                continue
             after = pip_assignment(grid, f"{tile}/{tile_type}.{source}->>{mux}")[1]
             essential, unchecked = score(before, after, masks)
             options.append((-essential, -unchecked, source))
@@ -78,12 +80,20 @@ def main():
     parser.add_argument("targets", type=Path)
     parser.add_argument("device_positions", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--unverified-templates", type=Path, metavar="INT_ROUTING_TEMPLATES",
+                        help="rank choices that have neither a fixed replay nor a controlled comparison")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     db = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART)
     with args.targets.open() as source:
         targets = list(csv.DictReader(source, delimiter="\t"))
-    ranks = list(rank_choices(db.grid(), targets, ledger_masks(args.device_positions)))
+    unverified = None
+    if args.unverified_templates:
+        with args.unverified_templates.open() as source:
+            unverified = {row["feature"] for row in csv.DictReader(source, delimiter="\t")
+                          if row["upstream_mapping"] == "named" and not int(row["replayed_tiles"])
+                          and not int(row.get("controlled_tiles", 0))}
+    ranks = list(rank_choices(db.grid(), targets, ledger_masks(args.device_positions), unverified))
     if not ranks:
         raise ValueError("No mapped IMUX choices in the target table")
     with gzip.open(args.device_positions, "rb") as source:

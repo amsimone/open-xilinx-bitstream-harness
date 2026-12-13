@@ -211,6 +211,7 @@ def main():
     parser.add_argument("phase", choices=("predict", "verify"))
     parser.add_argument("source", type=Path)
     parser.add_argument("run", type=Path)
+    parser.add_argument("--record-mux-choices", action="store_true")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
@@ -271,6 +272,12 @@ def main():
         "prjxray_db": subprocess.check_output(["git", "-C", part.parent.parent, "rev-parse", "HEAD"],
                                                text=True).strip(),
     }
+    if args.record_mux_choices:
+        for row in table(args.run / "selected.tsv"):
+            tile, kind, source, destination = PIP.fullmatch(row["selected_pip"]).groups()
+            feature = f"{kind}.{destination}.{source}"
+            case = report["cases"][row["case"]]
+            case.setdefault("selected_mux_choices", []).append({"tile": tile, "feature": feature})
     (args.run / "imux-verification.json").write_text(json_text(report))
     print(f"Verified {len(plan['cases'])} grouped route variants at {len(mask)} positions, including {len(muxes)} IMUX positions")
 

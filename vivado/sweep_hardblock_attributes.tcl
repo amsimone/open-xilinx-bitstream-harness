@@ -3,7 +3,7 @@ if {$argc != 3 || [version -short] ne "2026.2" ||
     error "Expected pinned Vivado, a routed checkpoint, a hard-block primitive, and a settings matrix"
 }
 lassign $argv checkpoint primitive matrix
-if {$primitive ni {DSP48E1 RAMB36E1}} {error "Unsupported bank primitive $primitive"}
+if {$primitive ni {DSP48E1 RAMB36E1 IDELAYE2}} {error "Unsupported bank primitive $primitive"}
 open_checkpoint $checkpoint
 set design [current_design]
 if {[get_property PART $design] ne "xc7a35tcpg236-1" ||

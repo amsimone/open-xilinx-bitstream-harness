@@ -1,9 +1,12 @@
-if {$argc ni {3 4 5} || [version -short] ne "2026.2" ||
+if {$argc ni {3 4 5 6} || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, a baseline checkpoint, target table, and round count"
 }
-lassign $argv checkpoint targets rounds previous priorities
+lassign $argv checkpoint targets rounds previous priorities selection
 if {![string is integer -strict $rounds] || $rounds < 1} {error "Invalid IMUX round count"}
+if {$selection ni {{} ranked-only} || ($selection eq "ranked-only" && $priorities eq {})} {
+    error "A ranked-only round requires the priority table"
+}
 file copy -force [info script] driver.tcl
 
 proc snapshot_pips {nets path} {
@@ -28,11 +31,12 @@ proc route_nodes {route} {
     return [lsort -unique [regexp -all -inline {[^{}\s]+/[^{}\s]+} $route]]
 }
 
-proc selected_options {tile mux sink current preference} {
+proc selected_options {tile mux sink current preference selection} {
     set options {}
     foreach pip [lsort [get_pips -of_objects [get_tiles $tile]]] {
         if {$pip eq $current || ![regexp {/[^.]+\.([^<]+)->>?([^>]+)$} $pip -> input output] ||
                 $output ne [file tail $mux]} {continue}
+        if {$selection eq "ranked-only" && ![dict exists $preference $input]} {continue}
         set from [get_nodes -quiet -of_objects [get_wires -quiet "$tile/$input"]]
         if {[llength $from] == 1 && $from ni [list $mux $sink]} {
             set rank [expr {[dict exists $preference $input] ? [dict get $preference $input] : [dict size $preference]}]
@@ -71,7 +75,9 @@ if {$previous ni {{} -}} {
 }
 set order {}
 if {$priorities ne {}} {
-    file copy -force $priorities priorities.tsv
+    if {[file normalize $priorities] ne [file normalize priorities.tsv]} {
+        file copy -force $priorities priorities.tsv
+    }
     set input [open priorities.tsv r]
     if {![regexp {^device_positions_sha256\t[0-9a-f]{64}$} [gets $input]] ||
             [gets $input] ne "net\tinput_wire\tessential_positions\tunchecked_positions"} {
@@ -113,7 +119,7 @@ for {set round $first} {$round < $first + $rounds} {incr round} {
             error "The baseline path does not match the recorded target $name"
         }
         set preference [expr {[dict exists $order $name] ? [dict get $order $name] : {}}]
-        set candidates [selected_options [file dirname $wire] $wire $end $baseline $preference]
+        set candidates [selected_options [file dirname $wire] $wire $end $baseline $preference $selection]
         set took {}
         reset_net $net
         foreach candidate $candidates {

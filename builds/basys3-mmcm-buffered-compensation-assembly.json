@@ -1,0 +1,33 @@
+{
+  "absolute_field_values": {
+    "0040151c_030_19": 0,
+    "0040151c_031_25": 1,
+    "0040151c_031_27": 1,
+    "0040151c_031_28": 0,
+    "0040151d_030_19": 0,
+    "0040151d_030_22": 1
+  },
+  "complete_open_frame_change": {
+    "0040151c_030_19": 0,
+    "0040151c_031_25": 1,
+    "0040151c_031_27": 1,
+    "0040151c_031_28": 0,
+    "0040151d_030_19": 0,
+    "0040151d_030_22": 1
+  },
+  "definition_sha256": "f77d2c4596abb1fb95fc203f29c31f2b543cc8d242e00bc0edb12607d078b2f3",
+  "encoder_payload_sha256": "76e8e1527344edabbf6fe1bfc76d6f923d166a2601bedefe9b0a97c6366efecf",
+  "feature_ledger_sha256": "01ef639e8d8b8bbc99f8365235534cee9c6e9ab5393b0f38303cf11201b64278",
+  "hardware": "pending",
+  "initial_open_bitstream_sha256": "e69f12b1f740d589b872972b38e4b0a3f9890c3d3bb4cb32322be87b644dbd52",
+  "open_bitstream_sha256": "5b64defdaa23a842e85a4e56aa40f634f56697ac1a069ecc9e61f61903a8de6a",
+  "overlay_manifest_sha256": "c651730678a033ad45eacdea24b5f550ece8aff8b9c0a499fb30253326bd02a6",
+  "part": "xc7a35tcpg236-1",
+  "positions_checked": 6,
+  "routed_sha256": "f363da1bd650246859233256fdb8509337b03b2c266fcd0e505dc49585652e43",
+  "source_sha256": "cb168ace624bffb8e6a35e2ede626437deb2e16abf1c92ed7ce295c0a95855fc",
+  "status": "absolute-mmcm-compensation-and-rust-payload-matched",
+  "vivado": "2026.2",
+  "vivado_bitstream_sha256": "b98aeec0abe21992fb6210998b50068caf2f60d785412091eb8d032b8dab0bd4",
+  "vivado_build": "6713330"
+}
