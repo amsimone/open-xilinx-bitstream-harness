@@ -1,0 +1,33 @@
+{
+  "device_position_ledger_sha256": "86b668558840d7e8003051d026a47836421708a875653a72f5dd1855ae52eb7c",
+  "frame_count": 1024,
+  "init_data_masks_by_relative_word": {
+    "0": "ffffffff",
+    "1": "ffffffff",
+    "2": "ffffffff",
+    "3": "ffffffff",
+    "4": "0000ffff",
+    "5": "ffff0000",
+    "6": "ffffffff",
+    "7": "ffffffff",
+    "8": "ffffffff",
+    "9": "ffffffff"
+  },
+  "input_transfers_sha256": {
+    "basys3-ram-init-transfer-batch1.json": "6ff56f84af9dffe3831bdd7e055f9f6a7715f6f0adad0131217eee629ab16f10",
+    "basys3-ram-init-transfer-batch2.json": "51939d24825cbd85da8ce65a247ae2dfd831e1dbfecd80b1d5fd96603a17da8f"
+  },
+  "part": "xc7a35tcpg236-1",
+  "part_yaml_sha256": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+  "positions": {
+    "addressable_data": 3296256,
+    "set_outside_init_outside_tile_windows": 0,
+    "set_outside_init_within_tile_windows": 0,
+    "unobserved_outside_tile_windows": 224256,
+    "unobserved_within_tile_windows": 307200,
+    "verified_init_and_initp": 2764800
+  },
+  "scope": "Addressable block-RAM frame data and verified initialization fields",
+  "status": "block-ram-frame-coverage-audited",
+  "tile_windows": 75
+}
