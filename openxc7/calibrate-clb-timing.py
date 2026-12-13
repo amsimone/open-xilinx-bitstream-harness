@@ -22,7 +22,7 @@ HOLDOUT_COLUMNS = {18, 19, 48, 49}
 PINS = {f"A{i}": f"I{i - 1}" for i in range(1, 7)}
 REQUEST = ("case", "launch", "lut", "capture", "lut_pin", "vivado_launch", "vivado_lut", "vivado_lut_pin",
            "vivado_capture", "cohort", "separation_group", "separation")
-REGISTER = re.compile(r"((?:CLBLL_R|CLBLM_L)_X\d+Y\d+)_SLICE_X(\d+)Y\d+_([ABCD])_FDRE")
+REGISTER = re.compile(r"(CLBL[LM]_[LR]_X\d+Y\d+)_SLICE_X(\d+)Y\d+_([ABCD])_FDRE")
 PIP = re.compile(r"([^/]+)/[^.]+\.(.+?)(<<->>|<->|->>|->)(.+)")
 MATCHED = {"fixed_route_vivado_replay_matched", "documented_no_direct_bits_always", "documented_no_direct_bits_default"}
 
@@ -49,16 +49,18 @@ def replay_name(cells, name, site_tiles, verilog):
 def prepare(build, replay, run, database, use_model):
     from prjxray.db import Database
     grid = Database(str(database), PART).grid()
-    kind, pairs = ("CLBLM_L", 720) if use_model else ("CLBLL_R", 600)
-    sites = {site: tile for tile in grid.tiles() if tile.startswith(f"{kind}_")
+    sites = {site: tile for tile in grid.tiles() if tile.startswith(("CLBLL_", "CLBLM_"))
              for site in grid.gridinfo_at_tilename(tile).sites}
     cells = routed_cells(build)
     placed = (name for name in cells if name.startswith(("ff_", "lut_")) and name.split("_")[-1].isdigit())
     verilog = (replay / "replay.v").read_text()
     bindings = {name: replay_name(cells, name, sites, verilog) for name in placed}
     sources = {cells[name]["connections"]["Q"][0]: name for name in bindings if name.startswith("ff_")}
-    if len(sources) != pairs:
-        raise ValueError(f"Expected the fully distributed {pairs}-pair {kind} fixture")
+    tile_types = {"_".join(sites[site].split("_")[:2]) for site, _ in bindings.values()}
+    if len(tile_types) != 1 or len(bindings) != 2 * len(sources):
+        raise ValueError("Expected matched LUT and register pairs confined to one CLB tile type")
+    if not use_model and (tile_types != {"CLBLL_R"} or len(sources) != 600):
+        raise ValueError("Expected the fully distributed 600-pair CLBLL_R calibration fixture")
     strata = defaultdict(list)
     for lut in (name for name in bindings if name.startswith("lut_")):
         capture = "ff_" + lut[4:]
@@ -120,9 +122,7 @@ def check_switches(replay, run, cases):
         if case not in cases or connection not in ("data", "local"):
             raise ValueError(f"Unexpected connection {case}/{connection}")
         if not assignment and connection == "local":
-            tile, column, slot = REGISTER.fullmatch(cases[case]["vivado_capture"]).groups()
-            side = int(column) % 2
-            kind = "SLICEM" if tile.startswith("CLBLM_L_") and side == 0 else "SLICEL"
+            tile, side, slot, kind = capture_slice(cases[case]["vivado_capture"])
             feature = f"{tile}.{kind}_X{side}.{slot}FFMUX.O6"
             if statuses.get(feature) != "fixed_route_vivado_replay_matched":
                 raise ValueError(f"Local LUT mux {feature} is missing from the replay")
@@ -141,6 +141,13 @@ def check_switches(replay, run, cases):
         observed[case, connection].update(accepted)
     if len(observed) != 2 * len(cases):
         raise ValueError("A timing path is missing its fabric or slice-local switches")
+
+
+def capture_slice(register):
+    tile, column, slot = REGISTER.fullmatch(register).groups()
+    side = int(column) % 2
+    kind = "SLICEM" if tile.startswith("CLBLM_") and side == 0 else "SLICEL"
+    return tile, side, slot, kind
 
 
 def native_path(run, table, name, case, check):
@@ -255,15 +262,14 @@ def compare_transfer(run, cases, predictions, plan):
     for (name, check) in table:
         case = cases[name]
         reference = native_path(run, table, name, case, check)
-        column = int(REGISTER.fullmatch(case["vivado_capture"]).group(2))
-        kind = "SLICEL" if column % 2 else "SLICEM"
+        _, _, _, kind = capture_slice(case["vivado_capture"])
         baseline = predictions[name]["baseline_ps"]
         fitted = predictions[name]["fitted_ps"][check]
         rows.append({"case": name, "slice_type": kind, "check": check, "reference_ps": reference,
                      "baseline_ps": baseline, "fit_ps": fitted, "baseline_error_ps": baseline - reference["data"],
                      "fit_error_ps": fitted - reference["data"]})
     breakdown = {}
-    for cluster in ("all", "SLICEL", "SLICEM"):
+    for cluster in ("all", *sorted({row["slice_type"] for row in rows})):
         breakdown[cluster] = {}
         for check in CHECKS:
             subset = [row for row in rows if row["check"] == check and (cluster == "all" or row["slice_type"] == cluster)]
@@ -330,7 +336,7 @@ def main():
     for name in ("run", "build", "replay"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--database", type=Path, default=Path.home() / "openxc7/share/prjxray-db/artix7")
-    parser.add_argument("--apply-model", type=Path, help="check the existing calibration on the independent CLBLM_L build")
+    parser.add_argument("--apply-model", type=Path, help="check the existing calibration on a separate placed CLB build")
     args = parser.parse_args()
     if args.phase == "prepare":
         prepare(args.build, args.replay, args.run, args.database, args.apply_model is not None)
