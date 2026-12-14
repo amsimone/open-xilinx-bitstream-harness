@@ -2,12 +2,13 @@ if {$argc ni {2 3 4} || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {error "Expected the pinned Vivado, checkpoint and controls"}
 lassign $argv checkpoint table site primitive
 if {$primitive eq {}} {set primitive MMCME2_ADV}
-if {$primitive ni {MMCME2_ADV PLLE2_ADV}} {error "Unexpected clock primitive $primitive"}
+if {$primitive ni {MMCME2_ADV PLLE2_ADV PHASER_IN_PHY}} {error "Unexpected clock primitive $primitive"}
 if {$site eq {}} {set site "${primitive}_X1Y0"}
-if {$site ni [list "${primitive}_X1Y0" "${primitive}_X1Y1"]} {error "Unexpected $primitive site $site"}
+if {$site ni [list "${primitive}_X1Y0" "${primitive}_X1Y1" {*}[expr {$primitive eq "PHASER_IN_PHY" ? "PHASER_IN_PHY_X1Y4" : ""}]]} {error "Unexpected $primitive site $site"}
 open_checkpoint $checkpoint
 if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected target part"}
 set cell [get_cells -hierarchical -filter "REF_NAME == $primitive"]
+report_property -all -file properties.rpt $cell
 if {[llength $cell] != 1 || [get_property LOC $cell] ne $site} {error "Unexpected $primitive placement"}
 set nets [lsort [get_nets -hierarchical]]
 set cells [lsort [get_cells -hierarchical]]
