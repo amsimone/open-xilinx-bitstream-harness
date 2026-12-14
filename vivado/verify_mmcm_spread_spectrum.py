@@ -34,16 +34,82 @@ def profiles(run, read):
                    "bitstream_sha256": digest(images[name])} for name, parent in CONTROLS.items()}
 
 
+def period_profiles(run, read):
+    with (run / "settings.tsv").open() as table:
+        settings = list(csv.DictReader(table, delimiter="\t"))
+    requested = "".join(f"{row['case']}\t{row['settings']}\n" for row in settings)
+    if requested != (run / "controls.tsv").read_text() or any(row["status"] != "generated" for row in settings):
+        raise ValueError(f"The modulation period sweep differs from the requested legal controls in {run}")
+    base = settings[0]
+    if base["case"] != "base" or base["settings"] != "BANDWIDTH LOW SS_EN TRUE SS_MODE CENTER_HIGH":
+        raise ValueError(f"Expected the default-period CENTER_HIGH baseline first in {run}")
+    reference = read(run / "base.bit")
+    result = {"base": {}}
+    for row in settings[1:]:
+        mode, period = row["case"].split("_")
+        if row["settings"] != f"BANDWIDTH LOW SS_EN TRUE SS_MODE {mode.upper()}_HIGH SS_MOD_PERIOD {period}":
+            raise ValueError(f"Unexpected modulation period settings for {row['case']}")
+        result[row["case"]] = to_absolute(changes(reference, read(run / f"{row['case']}.bit")))
+    return {line.split("\t", 1)[0]: line.split("\t", 1)[1] for line in requested.splitlines()}, result
+
+
+def verify_period_transfer(args, read):
+    plan = json.loads(args.predictions.read_text())
+    lower_settings, lower = period_profiles(args.lower, read)
+    upper_settings, upper = period_profiles(args.upper, read)
+    if digest(args.lower / "controls.tsv") != plan["lower_controls_sha256"] or lower != plan["known_lower_all_profiles"]:
+        raise ValueError("The lower modulation period sweep differs from the sealed source profiles")
+    if any(lower_settings.get(name) != value for name, value in upper_settings.items()):
+        raise ValueError("The upper cases must repeat settings measured in the lower region")
+    if " MMCME2_ADV_X1Y0" not in (args.lower / "vivado.log").read_text() or \
+            " MMCME2_ADV_X1Y1" not in (args.upper / "vivado.log").read_text():
+        raise ValueError("Expected the lower MMCM at X1Y0 and the held-out upper MMCM at X1Y1")
+    all_positions = set()
+    for name, observed in upper.items():
+        predicted = {}
+        for key, value in lower[name].items():
+            address, word, bit = coordinate(key)
+            predicted[position((f"{int(address, 16) - 0x400000:08x}", word, bit))] = value
+        if plan["upper_predicted_signed_deltas"][name] != predicted or observed != predicted:
+            raise ValueError(f"The upper MMCM did not match its complete signed prediction for {name}")
+        all_positions.update(coordinate(key) for key in observed)
+    for name, profile in lower.items():
+        all_positions.update(coordinate(key) for key in profile)
+    periods = sorted({int(name.split("_")[1]) for name in lower if name != "base"})
+    held_out = sorted({int(name.split("_")[1]) for name in upper if name != "base"})
+    return {**TOOL, "status": "controlled-mmcm-spread-period-transferred", "positions": len(all_positions),
+            "scope": ("Fixed 1 GHz VCO, LOW bandwidth, SS_EN TRUE, CENTER_HIGH and DOWN_HIGH modes. Signed changes "
+                      "are relative to CENTER_HIGH with the default modulation period on the same MMCM"),
+            "modes": ["CENTER_HIGH", "DOWN_HIGH"], "measured_periods": periods, "held_out_upper_periods": held_out,
+            "source_site": "MMCME2_ADV_X1Y0", "held_out_site": "MMCME2_ADV_X1Y1",
+            "lower_controls_sha256": digest(args.lower / "controls.tsv"),
+            "upper_controls_sha256": digest(args.upper / "controls.tsv"),
+            "predictions_sha256": digest(args.predictions),
+            "lower_checkpoint_sha256": digest(args.lower_checkpoint),
+            "upper_checkpoint_sha256": digest(args.upper_checkpoint),
+            "controlled_frame_masks": compact_masks(all_positions),
+            "lower_signed_deltas": lower, "upper_signed_deltas": upper,
+            "bitstreams_sha256": {f"{region}/{name}": digest(run / f"{name}.bit")
+                                  for region, run, table in (("lower", args.lower, lower), ("upper", args.upper, upper))
+                                  for name in table}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("lower", "upper", "lower_checkpoint", "upper_checkpoint", "predictions"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
+    parser.add_argument("--period-transfer", action="store_true",
+                        help="verify the sealed upper-region transfer of the lower modulation period sweep")
     args = parser.parse_args()
     part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
 
     def read(path):
         return read_stream(args.openxc7, part, path)
+
+    if args.period_transfer:
+        print(json_text(verify_period_transfer(args, read)), end="")
+        return
 
     lower, upper = (profiles(run, read) for run in (args.lower, args.upper))
     if (args.lower / "controls.tsv").read_bytes() != (args.upper / "controls.tsv").read_bytes():
