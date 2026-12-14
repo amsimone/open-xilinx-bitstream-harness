@@ -1,13 +1,13 @@
 # Basys 3 project handoff
 
-Checkpoint from the evening of 14 December 2026. The goal is to build an open implementation flow for the Basys 3 Artix-7 `xc7a35tcpg236-1`, starting with Project X-Ray and checking new evidence against the installed Vivado 2026.2 SW build 6713330. Full Vivado replacement also requires placement, routing, timing analysis, and board validation.
+Checkpoint from 15 December 2026. The goal is to build an open implementation flow for the Basys 3 Artix-7 `xc7a35tcpg236-1`, starting with Project X-Ray and checking new evidence against the installed Vivado 2026.2 SW build 6713330. Full Vivado replacement also requires placement, routing, timing analysis, and board validation.
 
 ## Where the project stands
 
 | Area | Result |
 | --- | --- |
-| Reproduced device ledger | **7,549,539 of 17,408,352 data positions have independent evidence (43.37%)**. The denominator excludes 70,304 frame ECC positions. The snapshot records 229 observed set positions without an assigned explanation, 5,591 essential flags without a verified role, and 9,260,203 unobserved data positions. These counts describe different ledger categories. All 229 unexplained positions are shared PHASER configuration in frames `151c` and `151d` of both regions. |
-| Fabric routing | All 7,272 named and 216 implicit Project X-Ray INT choices have evidence at one or more placements. Seeds 225 and 226 completed native repair and replay after making three physically equivalent switches explicit in each. All 1,592 and 1,848 fixed nets respectively passed with zero unexplained frame differences. Both are in the reproduced ledger. |
+| Reproduced device ledger | **7,969,150 of 17,408,352 data positions have independent evidence (45.78%)**. The denominator excludes 70,304 frame ECC positions. The snapshot records 229 observed set positions without an assigned explanation, 5,591 essential flags without a verified role, and 8,908,926 unobserved data positions. These counts describe different ledger categories. All 229 unexplained positions are shared PHASER configuration in frames `151c` and `151d` of both regions. |
+| Fabric routing | All 7,272 named and 216 implicit Project X-Ray INT choices have evidence at one or more placements. Seeds 225 and 226 completed native repair and replay after making three physically equivalent switches explicit in each. All 1,592 and 1,848 fixed nets respectively passed with zero unexplained frame differences. Both are in the reproduced ledger. Eleven more ranked 25-lane candidates (seeds 230, 231, 233, 235, 236, 237, 240, 243, 250, 251 and 252) also replayed with zero unexplained frame differences and added 419,611 positions. Most of the remaining gap is INT routing beside INTERFACE, BRAM, IO and GTP/PCIe tiles. |
 | Clock blocks | Open experiments reproduce verified PLL waveforms, MMCM fine-phase controls, and BUFHCE controls. All 24 PHASER reference-clock profiles matched Vivado's signed frame changes. Separate PHASER input and reference presence profiles reproduced on fixed open routes. Individual hard-block field roles and whole-design PHASER compatibility still need evidence. |
 | XADC | Internal-sensor builds assemble end to end. Open routing matched the six native switches per auxiliary pin pair on channels 6, 7, and 15. Isolated pad changes and Rust payload comparisons passed. The channel 15 pair is recorded in the definitions, and the two new native single-pad controls both matched their transferred predictions. |
 | Timing | On 88 independent seed-224 hold paths, the clock-skew model reduced median error from 234 ps to 48 ps and missed failures from 24 to one. Empirical margins classified 34 paths correctly and sent 54 for reference checks. Three measured slacks fell outside the intervals. Use Vivado for sign-off in the current scope. |
@@ -18,21 +18,21 @@ The ledger closes when each addressable position has an evidenced role or exclus
 ## Save and reopen
 
 - Harness at `/home/simone/open-xilinx-bitstream`. The harness commit history records the latest checkpoint.
-- Definitions and Rust codec at `/home/simone/open-xilinx-bitstream-definitions`, checkpoint `af7dc1e23c1dc6b4c6a1fc614d97e4191cffea46`, which also pins the reproduced ledger.
+- Definitions and Rust codec at `/home/simone/open-xilinx-bitstream-definitions`, checkpoint `30854ab9fb86f1014523c207f0032d31983554b6`, which also pins the reproduced ledger.
 - Keep the harness `runs/` directory to resume from the existing experiments. It contains the generated bitstreams, checkpoints, comparisons, and staged symlinks. These artifacts are intentionally Git-ignored. If moving machines, carry both repos and the relevant `runs/` tree, and rebuild the staged symlinks for the new paths. The local toolchain is under `~/openxc7`, Vivado is under `~/2026.2/Vivado`, and the harness uses local dependencies under `tools/`.
 - Read [AGENTS.md](../AGENTS.md) and the [verification skill](../.agents/skills/xc7-bitstream-verification/SKILL.md) before starting a new experiment. No Vivado process was running at handoff.
 
 ## First action when resuming
 
-The latest refresh is `runs/device-coverage-phaser-output-source.NkDSm6Y0`. Its `refresh.sh` lists every controlled record in the ledger. Copy it to a new stage and append new record names for the next refresh. A refresh takes about 20 minutes on this machine.
+The latest refresh is `runs/device-coverage-seeds-final.PQ3bO8CU`. Its `refresh.sh` lists every controlled record in the ledger. Copy it to a new stage and append new record names for the next refresh. A refresh takes about 20 minutes on this machine.
 
-The best next ledger target is the 229 unexplained PHASER positions. `basys3-clock-probe-unresolved-background.json` groups them by experiment. The PHASER_IN output source sweep showed that one former presence position, word 37 bit 22, is the `OUTPUT_CLK_SRC` default. Single-parameter sweeps of the remaining PHASER_IN, PHASER_OUT and PHASER_REF defaults at both sites should assign more of them.
+Unreplayed built candidates in `runs/clb-ranked-candidates227-236.ZPjTUkJs` (seeds 227, 228, 229, 232, 234, 245 to 249) still add new positions; rank them against the latest `device-positions.tsv.gz` with `openxc7/rank-build-coverage.py` before replaying. The best next ledger target is the 229 unexplained PHASER positions. `basys3-clock-probe-unresolved-background.json` groups them by experiment. The PHASER_IN output source sweep showed that one former presence position, word 37 bit 22, is the `OUTPUT_CLK_SRC` default. Single-parameter sweeps of the remaining PHASER_IN, PHASER_OUT and PHASER_REF defaults at both sites should assign more of them.
 
 ## Evidence to review
 
 | Experiment | Saved result and next step |
 | --- | --- |
-| Native CLB replays | `runs/clb-ranked-candidates225-226.T99zWKji/accepted-replay-225.txt` and `accepted-replay-226.txt` identify the accepted evidence directories. Each contains the route counts, complete switch comparison, and per-feature evidence. |
+| Native CLB replays | `runs/clb-ranked-candidates227-236.ZPjTUkJs/accepted-replay-<seed>.txt` (and `runs/clb-ranked-candidates225-226.T99zWKji` for 225 and 226) identify the accepted evidence directories. Each contains the route counts, complete switch comparison, and per-feature evidence. |
 | PHASER input source 1 | `vivado/verify_phaser_input_presence.py --source 1 --source-zero-record` reproduces the result in `basys3-phaser-input-presence-source1-residual.json`. The direct source-0 word prediction failed, as recorded. After Project X-Ray attributed the removed interconnect switches, the 12 residual positions matched source 0 shifted by seven words in both regions. The record has no controlled masks and does not enter the ledger. |
 | PHASER output source | `basys3-phaser-output-source.json`. A sealed prediction transferred from PHASER_IN_PHY_X1Y0 matched at PHASER_IN_PHY_X1Y4. PHASE_REF clears word 37 bit 22, MEM_REF also sets bit 25, and FREQ_REF is the default. It is in the ledger. |
 | MMCM spread period | `vivado/verify_mmcm_spread_spectrum.py --period-transfer` reproduced all nine frozen upper-region predictions. The definitions record `basys3-mmcm-spread-period.json` scopes the result to a 1 GHz VCO, LOW bandwidth, CENTER_HIGH and DOWN_HIGH, measured periods 4000 to 40000, and held-out periods 4000, 8000, 16000 and 40000 at MMCME2_ADV_X1Y1. |
