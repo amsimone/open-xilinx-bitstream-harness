@@ -156,6 +156,48 @@
   },
   "route_verification_sha256": "df476b09c58aa066f6a799db0f6539de596199926429817537abd6a76aa0347b",
   "scope": "Fixed open circuit with no auxiliary pad, positive pad, negative pad, or both analog pads selected",
+  "single_pad_channel_15_holdout": {
+    "base_frames_sha256": "640848adef85fa6e695c1db4c1c503a847ce4616fbea24f968ae31a87f3088ff",
+    "definition_sha256": "c80494e9cd0a8c1c6e8ebd4503526c6b3f050dc16f0a3c20c4df42555e79f828",
+    "initial_fasm_sha256": "5f41e0264a59732e2cea56c37a656bf5c20fbcf7c891573be78e7f51023a81ad",
+    "pair_definition_sha256": "b15ba76433d39de3626e06d30a5f72ee27587171acba61c422e6bf59ce17805e",
+    "reproduced_controls": {
+      "none_frames_identical": true,
+      "pn_frames_identical": true,
+      "pn_rust_payload_sha256": "98af69ea1f018d2a070b73f428d131a1df358ae72fd801126abdaeed8b070504"
+    },
+    "scope": "Open assembly of one channel-15 auxiliary pad at a time from the routed holdout FASM. Each pad adds exactly the six positions cleared by the native single-pad removal. Hardware pending.",
+    "variants": {
+      "n": {
+        "bitstream_sha256": "e89d2f15f01c929ee4496a44e6e68f5c70a7502e49ba35cc872d869911304e23",
+        "complete_signed_delta": {
+          "000015a6_059_02": 1,
+          "000015a6_059_08": 1,
+          "000015a6_059_14": 1,
+          "000015a7_059_09": 1,
+          "000015a7_060_01": 1,
+          "000015a7_060_07": 1
+        },
+        "feature_ledger_sha256": "1041a2ba429312d08fc6b641257b1854bdc53f8286095e45c5392a9124520214",
+        "output_fasm_sha256": "02536b7a565ee93a15099d19340b3f09ca463acff62fedf95f13d3ffb3ec39a7",
+        "rust_payload_sha256": "62e6483acf6803344562026c5ede0e8930d6378190424b8403ff49692d5bbef5"
+      },
+      "p": {
+        "bitstream_sha256": "2b4e44981f8ea1b9949b7481e515ec30042eaac202326fa591f48299d0497f0d",
+        "complete_signed_delta": {
+          "000015a6_061_24": 1,
+          "000015a6_061_30": 1,
+          "000015a6_062_22": 1,
+          "000015a7_062_17": 1,
+          "000015a7_062_23": 1,
+          "000015a7_062_29": 1
+        },
+        "feature_ledger_sha256": "2650b6fdfff6e5dba4e1024e15986a2e530d5bc179d1b046d5ca72a7ce3411af",
+        "output_fasm_sha256": "4fd0c4f0851e2c67f0795c5ce98bb2bde7e9dc0011120734cc3f2a8fc0028ad6",
+        "rust_payload_sha256": "9217865cc956c5ea435474738c0069fc28e62e62e54f679f72f2b338bdc7556f"
+      }
+    }
+  },
   "status": "experimental-xadc-auxiliary-routing-and-assembly-verified",
   "variants": {
     "n": {

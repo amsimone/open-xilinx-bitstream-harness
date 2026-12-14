@@ -106,12 +106,61 @@ def verify_pair_transfer(run, known, read, grid, prediction_path):
             "route_counts": route_counts(run / "detached/route-status.rpt")}
 
 
+def verify_per_pad_transfer(run, known, read, grid, holdout):
+    """Compare single-pad removals on channel 15 with the accepted per-pad fields."""
+    source = json.loads(known.read_text())
+    tile = "RIOB33_X43Y79"
+    if source["part"] != PART or source["status"] != "controlled-xadc-auxiliary-pads-transferred":
+        raise ValueError("Expected the accepted Basys 3 auxiliary pad definitions")
+    window = grid.gridinfo_at_tilename(tile).bits[BlockType.CLB_IO_CLK]
+    reference = holdout / "reference.bit"
+    baseline = read(reference)
+    cases, signed = {}, {}
+    for side, pin, pad in (("p", "N2", 0), ("n", "N1", 1)):
+        variant = run / side
+        log = (variant / "vivado.log").read_text()
+        if f"{holdout.resolve() / 'reference.dcp'} 15 {side}" not in log:
+            raise ValueError(f"The {side} removal did not start from the channel-15 holdout checkpoint")
+        observed = changes(baseline, read(variant / "detached.bit"))
+        relative = relative_fields(observed, window)
+        if (len(relative) != len(observed) or len(observed) != 6
+                or to_relative(relative) != source["tile_relative_pad_fields"][side]):
+            raise ValueError(f"The complete signed change for channel 15 pad {side} differs from the accepted field")
+        analog = {row["port"]: row for row in read_table(variant / "auxiliary-routes.tsv")}
+        row = analog[f"aux_{side}"]
+        expected = f"{tile}/RIOB33.IOB_PADOUT{pad}->RIOB_MONITOR_{side.upper()}"
+        if (row["pin"] != pin or row["standard"] != "LVCMOS18"
+                or row["monitor_pin"] != f"monitor/VAUX{side.upper()}[15]" or expected not in row["pips"].split()):
+            raise ValueError(f"Unexpected physical analog source for channel 15 pad {side}")
+        signed[side] = observed
+        cases[side] = {"pin": pin, "buffer_site": row["buffer_site"], "pips": row["pips"],
+                       "complete_signed_delta": to_absolute(observed),
+                       "detached_sha256": digest(variant / "detached.bit"),
+                       "route_counts": route_counts(variant / "route-status.rpt")}
+    if signed["p"].keys() & signed["n"].keys():
+        raise ValueError("The channel 15 single-pad changes overlap")
+    paired = changes(baseline, read(holdout / "detached/detached.bit"))
+    if signed["p"] | signed["n"] != paired:
+        raise ValueError("The channel 15 single-pad changes do not compose to the paired removal")
+    return {**TOOL, "status": "controlled-xadc-auxiliary-single-pads-transferred", "channel": 15, "tile": tile,
+            "scope": ("Removal of one auxiliary pad buffer at a time on channel 15 with fixed XADC INIT, "
+                      "the other pad routed, and unrelated placement and routing unchanged"),
+            "prediction": ("tile_relative_pad_fields p and n of the source definition, translated to the "
+                           "RIOB33_X43Y79 CLB_IO_CLK window"),
+            "source_definition_sha256": digest(known), "reference_sha256": digest(reference),
+            "paired_detached_sha256": digest(holdout / "detached/detached.bit"),
+            "controlled_frame_masks": compact_masks(paired), "pads": cases}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("pilot", "heldout", "predictions"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--pair-transfer", action="store_true",
                         help="use the accepted pad definitions, channel-15 work directory and sealed pair prediction")
+    parser.add_argument("--per-pad-transfer", action="store_true",
+                        help="use the accepted pad definitions, the channel-15 single-pad work directory, "
+                             "and the channel-15 holdout directory in place of the prediction")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     db = args.openxc7 / "share/prjxray-db/artix7"
@@ -119,6 +168,9 @@ def main():
     with (db / PART / "package_pins.csv").open() as stream:
         pins = {row["pin"]: row for row in csv.DictReader(stream)}
     read = partial(read_stream, args.openxc7, db / PART / "part.yaml")
+    if args.per_pad_transfer:
+        print(json_text(verify_per_pad_transfer(args.heldout, args.pilot, read, grid, args.predictions)), end="")
+        return
     if args.pair_transfer:
         print(json_text(verify_pair_transfer(args.heldout, args.pilot, read, grid, args.predictions)), end="")
         return

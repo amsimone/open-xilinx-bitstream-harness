@@ -12,6 +12,7 @@ from xadc_assembly import merge_entries, prepare as prepare_monitor
 
 DEFINITION = "basys3-xadc-auxiliary-pads.json"
 PAIR_TRANSFER = "basys3-xadc-auxiliary-channel15-pair.json"
+SINGLE_TRANSFER = "basys3-xadc-auxiliary-channel15-single-pads.json"
 
 
 def route_features(channel, pad):
@@ -39,9 +40,18 @@ def prepare(fasm, database, definitions, channel, selected, output):
         trace = json.loads(pair_path.read_text())
         if (trace["part"] != PART or trace["channel"] != channel
                 or trace["status"] != "controlled-xadc-auxiliary-pad-pair-transferred"
-                or trace["source_definition_sha256"] != hashes[definition.name] or selected not in ("", "pn")):
+                or trace["source_definition_sha256"] != hashes[definition.name]):
             raise ValueError("Expected the measured Basys 3 channel-15 pair or its detached control")
         hashes[pair_path.name] = digest(pair_path)
+        if selected in ("p", "n"):
+            single_path = definitions / SINGLE_TRANSFER
+            single = json.loads(single_path.read_text())
+            if (single["part"] != PART or single["channel"] != channel or single["tile"] != trace["tile"]
+                    or single["status"] != "controlled-xadc-auxiliary-single-pads-transferred"
+                    or single["source_definition_sha256"] != hashes[definition.name]
+                    or single["paired_detached_sha256"] != trace["detached_sha256"]):
+                raise ValueError("Expected the measured Basys 3 channel-15 single-pad removals")
+            hashes[single_path.name] = digest(single_path)
     else:
         trace = record["channels"][str(channel)]
     tile = trace["tile"]
