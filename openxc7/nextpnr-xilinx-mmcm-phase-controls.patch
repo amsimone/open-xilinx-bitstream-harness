@@ -1,0 +1,37 @@
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -2922,6 +2922,10 @@
+             }
+ 
+             write_bit(name + "_CLKOUT1_OUTPUT_ENABLE[0]");
++            auto mx_feature = name + (is_clkout_5_or_6 ? "_CLKOUT2_FRACTIONAL_MX[0]" : "_CLKOUT2_MX[0]");
++            write_bit(mx_feature, str_or_default(ci->params, ctx->id(name + "_USE_FINE_PS"), "FALSE") == "TRUE");
++            if (name == "CLKOUT4")
++                write_bit(name + "_CLKOUT2_MX[1]", str_or_default(ci->params, ctx->id("CLKOUT4_CASCADE"), "FALSE") == "TRUE");
+             write_int_vector(name + "_CLKOUT1_HIGH_TIME[5:0]", high, 6);
+             write_int_vector(name + "_CLKOUT1_LOW_TIME[5:0]", low, 6);
+ 
+@@ -2964,6 +2968,7 @@
+         push(get_tile_name(ci->bel.tile));
+         push("MMCME2_ADV");
+         write_bit("IN_USE");
++        write_bit("STARTUP_WAIT", str_or_default(ci->params, ctx->id("STARTUP_WAIT"), "FALSE") == "TRUE");
+         // FIXME: should be INV not ZINV (XRay error?)
+         write_bit("ZINV_PWRDWN", bool_or_default(ci->params, id_IS_PWRDWN_INVERTED, false));
+         write_bit("ZINV_RST", bool_or_default(ci->params, id_IS_RST_INVERTED, false));
+@@ -3359,7 +3364,14 @@
+ 
+         // Vivado enables the additional phase circuitry when an active
+         // integer counter selects a phase other than 0 or half a VCO cycle.
+-        write_int_vector("POWER_REG_POWER_REG_POWER_REG[15:0]", needs_phase_power ? 0x9900 : 0x100, 16);
++        bool uses_fine_phase = str_or_default(ci->params, ctx->id("CLKFBOUT_USE_FINE_PS"), "FALSE") == "TRUE";
++        for (int index = 0; index < 7; ++index) {
++            std::string port = "CLKOUT" + std::to_string(index);
++            if (get_net_or_empty(ci, ctx->id(port)) != nullptr)
++                uses_fine_phase |= str_or_default(ci->params, ctx->id(port + "_USE_FINE_PS"), "FALSE") == "TRUE";
++        }
++        const int power = (needs_phase_power ? 0x9900 : 0x100) | int(uses_fine_phase);
++        write_int_vector("POWER_REG_POWER_REG_POWER_REG[15:0]", power, 16);
+         write_bit("LOCKREG3_RESERVED[0]");
+         write_int_vector("TABLE[9:0]", filter_lookup[clkfbout_mult - 1], 10);
+         pop(2);

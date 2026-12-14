@@ -1,0 +1,106 @@
+{
+  "fixed_open_mixed_case": {
+    "complete_signed_delta": {
+      "0040151d_021_31": 1,
+      "0040151d_026_19": 1,
+      "0040151d_029_03": 1,
+      "0040151d_030_03": 1
+    },
+    "feature_ledger_sha256": "c6638fea26e11334592239b9e9f8c4439f8121a086a3ba6df3b9f91e51708762",
+    "merged_fasm_sha256": "979288e71a370c5b6fc6c864360b2ead78ab8ee8bb77f81e57d4e94e0192589f",
+    "native_baseline_sha256": "6566a39b7fefcff87bb979e793e2ae13761188232eaf966870298fcff6524339",
+    "native_mixed_sha256": "cfee3e4a3527c54eaa58df3c8c3818f999b7f5d627660bb226b2c2bf9778fd7f",
+    "open_baseline_sha256": "13aba32b5557fd3f763d22207cfbd8f8025d3ecfc4a8d931677ca36fb81fbda6",
+    "open_bitstream_sha256": "bcf735988e943bcec4b6d98aa57af717b7fbb25347105e072d2cbb2164b8eee2",
+    "part": "xc7a35tcpg236-1",
+    "positions": 4,
+    "rust_payload_sha256": "d559311f9916cd63499a207b4725c8b82e425358dc18cc8e0a747dfb645ee729",
+    "status": "fixed-open-mmcm-fine-phase-delta-verified"
+  },
+  "hardware": "pending",
+  "lower_open_cases": {
+    "cascade": {
+      "complete_signed_delta": {
+        "0040151c_027_19": 1
+      },
+      "open_bitstream_sha256": "e13cdceb09762b4732ca2b1c8bca4870fee3e8d31cc0f0b091f3dbf86b07a58e",
+      "rust_payload_sha256": "98021775b737e8905920a96d70abc8076ed34258ce2f5696245bd559e692922f"
+    },
+    "feedback_fine": {
+      "complete_signed_delta": {
+        "0040151d_021_31": 1,
+        "0040151d_026_19": 1
+      },
+      "open_bitstream_sha256": "07e66465eadc655a37bf8144b0edc01b16286a53c1390b9d6b1aae472d4500a0",
+      "rust_payload_sha256": "ffbf488af603716df73c2ffa6d72f2dcd1e18cf17e3acf0f571cc2c322dabd7e"
+    },
+    "fine0": {
+      "complete_signed_delta": {
+        "0040151d_021_31": 1,
+        "0040151d_029_19": 1
+      },
+      "open_bitstream_sha256": "adcc3bd3f687fd08cee7057d1a9e0b8628aabdf164d9b79dd32593e4019bbe9a",
+      "rust_payload_sha256": "1028f42cbf443bdce39c7bed69f1b3a3a6a2769f194f5baa97339956d53c38cf"
+    },
+    "fine1": {
+      "complete_signed_delta": {
+        "0040151d_021_31": 1,
+        "0040151d_029_03": 1
+      },
+      "open_bitstream_sha256": "7f67dd0e4ecbc7a9ab9d8c4e435174f75f5c35c1b12b72fa8002faafb9c00a8f",
+      "rust_payload_sha256": "7b91f9bff1efce58337aacee158619e7a8a82b021098c2e730a77ab96c3e1bf6"
+    },
+    "fine2": {
+      "complete_signed_delta": {
+        "0040151d_021_31": 1,
+        "0040151d_028_19": 1
+      },
+      "open_bitstream_sha256": "6ef2fe5f6a045a3e1a5b19f9aa0f08c32830d8f32b3715e0ae8229983990f997",
+      "rust_payload_sha256": "4da9782e3a7cd5093a2af281161b39531a33bf1d111b764e34d2a3fc6f4e89db"
+    },
+    "fine3": {
+      "complete_signed_delta": {
+        "0040151d_021_31": 1,
+        "0040151d_028_03": 1
+      },
+      "open_bitstream_sha256": "6c01817963f99aa5e9aef3574d455dbb3885ef2f8cca670bf2b106a2ebae27d9",
+      "rust_payload_sha256": "277c84376d6a66e2d99a8b951df11e7d9d581d9f99a10cc506a0ad88deb760b6"
+    },
+    "fine4": {
+      "complete_signed_delta": {
+        "0040151d_021_31": 1,
+        "0040151d_027_19": 1
+      },
+      "open_bitstream_sha256": "02e4b6280097f8e54a701c7c8750225f2ac8bc18823fa26adf7ee61e435a4671",
+      "rust_payload_sha256": "63031a2382748c69e220b207293b8ba4602de7497a213cd6bea87bcb7f6bda01"
+    },
+    "fine5": {
+      "complete_signed_delta": {
+        "0040151d_021_31": 1,
+        "0040151d_030_03": 1
+      },
+      "open_bitstream_sha256": "75bbf7a666ea69604f25c6d4166f6ed6f03ae91d75c0e4ebde9d37cbc726560d",
+      "rust_payload_sha256": "1e855d6937022e9536372a0ce1524a52bc5a8e0b25f2e48bd08ee7ae69909553"
+    },
+    "fine6": {
+      "complete_signed_delta": {
+        "0040151d_021_31": 1,
+        "0040151d_027_03": 1
+      },
+      "open_bitstream_sha256": "a4e2f3b8983c9f8a8550a92fb7a233efa867addbeb5a4903abce96942c219bf0",
+      "rust_payload_sha256": "e5b6852e459446b49ef84cf4bb69c9b8559d454b6e29fb94f8b97995fe237cec"
+    },
+    "startup_wait": {
+      "complete_signed_delta": {
+        "0040151d_002_30": 1
+      },
+      "open_bitstream_sha256": "1363a3cd0f13c4997feb1770ee82b6b59949cd8504b23162176a66c62b6dfec1",
+      "rust_payload_sha256": "7eb30e0a7082c3faa2c540b9703a991be7262d920bed6a1ab9753ccb8711e054"
+    }
+  },
+  "native_boolean_controls_sha256": "751d80ae40d25b74485a863ae9b77f98ea42b2992a8eca9761a48cf592d34ffd",
+  "native_model_sha256": "d0d7ede1cff354fdcd247188eb71ac6dcfcc006ad1effcf11193d1a88dd68728",
+  "part": "xc7a35tcpg236-1",
+  "patch_sha256": "ef6cfa3ae5a6407393f1f356e82b5f844e7b4b2cf1ee47e0539942f3ca5ff380",
+  "status": "open-mmcm-phase-controls-verified"
+}
