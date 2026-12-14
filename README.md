@@ -11,6 +11,8 @@ Put generated fixtures, checkpoints, reports, logs, and run-specific scripts und
 
 The [project verification skill](.agents/skills/xc7-bitstream-verification/SKILL.md) defines how to scope experiments, count coverage, distinguish mapped positions from unobserved ones, and close a milestone.
 
+The [project handoff](docs/resume-basys3.md) records the current verification status and the command for the next staged ledger refresh.
+
 Use `openxc7/screen-device-transfer.py <family:source-part> <family:target-part> ...` in the OpenXC7 Python environment to compare target frame layouts and signed relative assignments for INT, CLB, BRAM and DSP tiles. Seven representative 7-series targets share all 7,272 named Artix-7 INT assignments in the pinned database. Use the screen to choose target replay fixtures and include any grid, package or tile differences in their verification scope. [Transfer candidate screen](builds/basys3-7series-transfer-screen.json)
 
 ## Build ledger
