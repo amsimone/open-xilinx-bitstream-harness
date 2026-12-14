@@ -1,6 +1,57 @@
 {
+  "aux_source_patch_sha256": "427e71dee69713088a55c0a7677937f00816f5303f1ea44ffb9af89ff85e9524",
   "channel": 6,
   "hardware": "pending",
+  "held_out_channel": 7,
+  "held_out_variants": {
+    "n": {
+      "bitstream_sha256": "db25c86d2b0ef1b87b3fb9b7ed9745423ab6f329db1e9746c061a095ac58b94d",
+      "complete_signed_delta": {
+        "000015a6_063_02": 1,
+        "000015a6_063_08": 1,
+        "000015a6_063_14": 1,
+        "000015a7_063_09": 1,
+        "000015a7_064_01": 1,
+        "000015a7_064_07": 1
+      },
+      "payload_sha256": "0da8d7c240f0a0dbf3c37f78965a5e5ad28270e86e8f23a8aab7a94b0577fd31"
+    },
+    "noaux": {
+      "bitstream_sha256": "016834a6ffa7021186a6d480bd71239d9df330d35e9ac01163ae426f5b6ac0f9",
+      "complete_signed_delta": {},
+      "payload_sha256": "f26dc36f187bd8d825d27f1c983857cf8e0b8486751fd29f91b13b9e69e799f8"
+    },
+    "p": {
+      "bitstream_sha256": "52408b322ac52bf63b86c4d4b25bccc893a906ff0e6caf4951fb0027c74c6988",
+      "complete_signed_delta": {
+        "000015a6_065_24": 1,
+        "000015a6_065_30": 1,
+        "000015a6_066_22": 1,
+        "000015a7_066_17": 1,
+        "000015a7_066_23": 1,
+        "000015a7_066_29": 1
+      },
+      "payload_sha256": "45963d517cb34bc12f35d0bb2a6139e9b5b0f350b6a9ad00027e663219711956"
+    },
+    "pn": {
+      "bitstream_sha256": "28875d073bcd86da3c86847c96c92d5401c12b06ff5613e38f9998b7d96e34cd",
+      "complete_signed_delta": {
+        "000015a6_063_02": 1,
+        "000015a6_063_08": 1,
+        "000015a6_063_14": 1,
+        "000015a6_065_24": 1,
+        "000015a6_065_30": 1,
+        "000015a6_066_22": 1,
+        "000015a7_063_09": 1,
+        "000015a7_064_01": 1,
+        "000015a7_064_07": 1,
+        "000015a7_066_17": 1,
+        "000015a7_066_23": 1,
+        "000015a7_066_29": 1
+      },
+      "payload_sha256": "9c397a5d191b2a9124d4bd97a694881cd564593243b2c40fe3b5502cde502f64"
+    }
+  },
   "initial_open_fasm_sha256": "80fcce03096f2429ae07276271a71e3b73d50e8b2d59dd7be5670ebf6cd1839c",
   "native_route_table_sha256": "68e7625881d0335d3d3fd7f0e5e02620606b7034f22197a04eecbf056bb991e0",
   "native_transfer_source_sha256": "a2f332749927700281e0f88bf2cf62e6ce8223f297da820af1c5b668ffbcbc5e",
@@ -27,6 +78,57 @@
     }
   },
   "remaining_whole_build_differences": 776,
+  "reproduced_open_routes": {
+    "6": {
+      "fasm_sha256": "80fcce03096f2429ae07276271a71e3b73d50e8b2d59dd7be5670ebf6cd1839c",
+      "pins": {
+        "aux_n": {
+          "monitor_input": "monitor/VAUXN[6]",
+          "package_pin": "K3",
+          "switches": [
+            "MONITOR_BOT_X46Y79.MONITOR_VAUXN6.MONITOR_VERT_VAUXN6",
+            "MONITOR_MID_X46Y89.MONITOR_VERT_VAUXN6.MONITOR_HORIZ_VAUXN6",
+            "RIOB33_X43Y85.RIOB_MONITOR_N.IOB_PADOUT1"
+          ]
+        },
+        "aux_p": {
+          "monitor_input": "monitor/VAUXP[6]",
+          "package_pin": "J3",
+          "switches": [
+            "MONITOR_BOT_X46Y79.MONITOR_VAUXP6.MONITOR_VERT_VAUXP6",
+            "MONITOR_MID_X46Y89.MONITOR_VERT_VAUXP6.MONITOR_HORIZ_VAUXP6",
+            "RIOB33_X43Y85.RIOB_MONITOR_P.IOB_PADOUT0"
+          ]
+        }
+      },
+      "routes_sha256": "ac6f1a557ae92c91f49f50f2152464995a8fb6d6edf5c51240569d8c103217cb"
+    },
+    "7": {
+      "fasm_sha256": "a7839eb474e4d8c4a750840e329bbbaca3847b0515ba8ae0b0907faf3a955b4f",
+      "pins": {
+        "aux_n": {
+          "monitor_input": "monitor/VAUXN[7]",
+          "package_pin": "M1",
+          "switches": [
+            "MONITOR_BOT_X46Y79.MONITOR_VERT_VAUXN7.MONITOR_HORIZ_VAUXN7",
+            "MONITOR_BOT_X46Y79.MONITOR_VAUXN7.MONITOR_VERT_VAUXN7",
+            "RIOB33_X43Y81.RIOB_MONITOR_N.IOB_PADOUT1"
+          ]
+        },
+        "aux_p": {
+          "monitor_input": "monitor/VAUXP[7]",
+          "package_pin": "M2",
+          "switches": [
+            "MONITOR_BOT_X46Y79.MONITOR_VERT_VAUXP7.MONITOR_HORIZ_VAUXP7",
+            "MONITOR_BOT_X46Y79.MONITOR_VAUXP7.MONITOR_VERT_VAUXP7",
+            "RIOB33_X43Y81.RIOB_MONITOR_P.IOB_PADOUT0"
+          ]
+        }
+      },
+      "routes_sha256": "e48c4c45d9faf31cba47c7d96a946719afc999c585fcfc052987cf446804afea"
+    }
+  },
+  "route_verification_sha256": "df476b09c58aa066f6a799db0f6539de596199926429817537abd6a76aa0347b",
   "scope": "Fixed open circuit with no auxiliary pad, positive pad, negative pad, or both analog pads selected",
   "status": "experimental-xadc-auxiliary-routing-and-assembly-verified",
   "variants": {

@@ -1,0 +1,42 @@
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -193,6 +193,39 @@
+
+     NPNR_ASSERT(bel != BelId());
+
++    const auto *cell = getBoundBelCell(bel);
++    if (cell != nullptr && pin == id_OUT &&
++            (cell->type == id_IOB33M_INBUF_EN || cell->type == id_IOB33S_INBUF_EN || cell->type == id_IOB33_INBUF_EN)) {
++        static const auto sources = [] {
++            std::map<std::string, std::pair<std::string, std::string>> endpoints;
++            const char *path = getenv("NEXTPNR_XADC_AUXILIARY_SOURCES");
++            if (path == nullptr)
++                return endpoints;
++            std::ifstream input(path);
++            if (!input)
++                log_error("Cannot read the XADC auxiliary source table.\n");
++            std::string site, port, wire;
++            while (input >> site >> port >> wire) {
++                if (!endpoints.emplace(site, std::make_pair(port, wire)).second)
++                    log_error("Duplicate XADC auxiliary source for %s.\n", site.c_str());
++            }
++            return endpoints;
++        }();
++        auto mapping = sources.find(getBelSite(bel));
++        if (mapping != sources.end()) {
++            const auto &port = cell->ports.at(pin);
++            if (port.net != nullptr && port.net->users.size() == 1) {
++                const auto &sink = port.net->users.front();
++                if (sink.cell->type == id("XADC_XADC") && sink.port == id(mapping->second.first)) {
++                    auto analog_wire = getWireByName(id(mapping->second.second));
++                    if (analog_wire == WireId())
++                        log_error("Unknown physical XADC auxiliary pad source.\n");
++                    return analog_wire;
++                }
++            }
++        }
++    }
++
+     const bool debug_this = false;
+
+     int num_bel_wires = locInfo(bel).bel_data[bel.index].num_bel_wires;
