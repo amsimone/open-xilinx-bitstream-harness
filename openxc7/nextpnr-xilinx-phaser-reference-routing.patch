@@ -1,0 +1,36 @@
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -350,6 +350,16 @@
+ 
+ void Arch::setup_pip_blacklist()
+ {
++    std::set<std::string> phaser_allowlist;
++    if (const char *path = getenv("NEXTPNR_PHASER_ROUTE_ALLOWLIST")) {
++        std::ifstream stream(path);
++        if (!stream)
++            log_error("Cannot read the PHASER routing probe allowlist.\n");
++        for (std::string feature; std::getline(stream, feature);)
++            if (!feature.empty())
++                phaser_allowlist.insert(feature);
++    }
++
+     for (int i = 0; i < chip_info->num_tiletypes; i++) {
+         auto &td = chip_info->tile_types[i];
+         std::string type = IdString(td.type).str(this);
+@@ -470,8 +480,14 @@
+             auto &pd = td.pip_data[j];
+             std::string dest_name = IdString(td.wire_data[pd.dst_index].name).str(this);
+             std::string src_name = IdString(td.wire_data[pd.src_index].name).str(this);
+-            if (boost::contains(dest_name, "PHASER") || boost::contains(src_name, "PHASER"))
+-                blacklist_pips[td.type].insert(j);
++            const bool touches_phaser =
++                    boost::contains(dest_name, "PHASER") || boost::contains(src_name, "PHASER");
++            if (touches_phaser) {
++                const bool phaser_terminal = !phaser_allowlist.empty() && boost::starts_with(type, "CMT_TOP_L_") &&
++                        (pd.flags == PIP_SITE_ENTRY || pd.flags == PIP_SITE_EXIT);
++                if (!phaser_terminal && !phaser_allowlist.count(type + "." + dest_name + "." + src_name))
++                    blacklist_pips[td.type].insert(j);
++            }
+         }
+         if (boost::starts_with(type, "HCLK_CMT")) {
+             for (int j = 0; j < td.num_pips; j++) {
