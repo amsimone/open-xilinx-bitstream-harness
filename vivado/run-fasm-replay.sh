@@ -1,15 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# != 1 && ( $# != 2 || $2 != --readable-edif ) ]]; then
-    printf 'Usage: %s <Basys 3 open build run> [--readable-edif]\n' "$0" >&2
+if [[ $# -lt 1 || $# -gt 3 ]]; then
+    printf 'Usage: %s <Basys 3 open build run> [--readable-edif] [--exact-lookups]\n' "$0" >&2
     exit 2
 fi
-replay_args=()
-if [[ $# == 2 ]]; then
-    replay_args+=(-tclargs readable-edif)
-fi
 build=$(realpath -e -- "$1")
+shift
+replay_options=()
+exact_lookups=false
+for option in "$@"; do
+    case "$option" in
+        --readable-edif) replay_options+=(readable-edif) ;;
+        --exact-lookups) replay_options+=(exact-lookups); exact_lookups=true ;;
+        *) printf 'Unknown replay option %s\n' "$option" >&2; exit 2 ;;
+    esac
+done
+replay_args=()
+if (( ${#replay_options[@]} )); then
+    replay_args=(-tclargs "${replay_options[@]}")
+fi
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 toolchain=$(realpath -e -- "${OPENXC7:-$HOME/openxc7}")
 vivado=${VIVADO_BIN:-$HOME/2026.2/Vivado/bin/vivado}
@@ -40,6 +50,10 @@ if grep '^// ERROR' fasm2bels.log | grep -vE 'CLK_BUFG_BOT_R_X60Y48(/CLK_BUFG_BU
 fi
 sed -i 's/^set_property FIXED_ROUTE \$route \$net$/if {[string trim $route] ne {}} { set_property FIXED_ROUTE $route $net }/' replay.tcl
 python3 "$project/vivado/prepare_wide_mux_replay.py"
+if [[ $exact_lookups == true ]]; then
+    mv replay.tcl replay-original.tcl
+    python3 "$project/vivado/prepare_replay_lookups.py" replay-original.tcl replay.tcl
+fi
 
 cat "$build/design.fasm" "$project/vivado/basys3-pudc-b.fasm" > pudc.fasm
 "$toolchain/bin/fasm2frames" --part "$part" --db-root "$database" pudc.fasm > pudc.frames 2> pudc.log

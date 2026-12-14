@@ -1,0 +1,24 @@
+{
+  "complete_frame_differences": 0,
+  "constraint_driver_sha256": "16425ecaf1db5d4ca12276686be09736bf5b90cdb1e8a108bb73353411dc8009",
+  "new_constraints_sha256": "9b11b536fc6a21fd3518d5ea814a092e1cc92d247ec78731e318088cc96b17fe",
+  "old_constraints_sha256": "8627f38e9a60b27ad1eb926f900693763056beb9b5956a17593fe6639247a7eb",
+  "original_runtime_seconds": 451,
+  "original_sha256": "54d941d4afe23d1790d6fd738e987e4b00ef19ac99c61a246622660ce9ec10a9",
+  "part": "xc7a35tcpg236-1",
+  "reference_routes": {
+    "fully routed nets": 1343,
+    "nets with fixed routing": 1343,
+    "nets with routing errors": 0,
+    "routable nets": 1343
+  },
+  "runtime_native_constraint_application_seconds": 210.845,
+  "scope": "A same-seed comparison of equivalent FASM2BELs constraints and all resulting frame data for one native flat CLB replay",
+  "seed": 224,
+  "source_verilog_sha256": "1e66bde3f2c0941f7ed57e060f9d627d77134980979cf107de56c5964fd3b577",
+  "status": "optional-flat-replay-exact-lookups-verified",
+  "test_runtime_seconds": 375,
+  "test_sha256": "22c5cce69c519f53c9afa3eb91d398ba1b967aff2efc4fea9b3fd19a2f9d066c",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}

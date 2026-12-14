@@ -1,7 +1,26 @@
 # Reimplement the physical netlist and constraints exported by FASM2BELs.
 read_verilog replay.v
 synth_design -top replay -part xc7a35tcpg236-1
-source replay.tcl
+if {"exact-lookups" in $argv} {
+    proc replay_exact_get_cells {name} {
+        if {[dict exists $::replay_cell_cache $name]} {return [dict get $::replay_cell_cache $name]}
+        set found [get_cells -quiet $name]
+        if {[llength $found] != 1} {set found [get_cells *$name]}
+        dict set ::replay_cell_cache $name $found
+        return $found
+    }
+    proc replay_exact_get_pins {name} {
+        set found [get_pins -quiet $name]
+        if {[llength $found] != 1} {set found [get_pins *$name]}
+        return $found
+    }
+    set ::replay_cell_cache [dict create]
+    set replay_started [clock milliseconds]
+    source -notrace replay.tcl
+    puts "Replay constraint application milliseconds: [expr {[clock milliseconds] - $replay_started}]"
+} else {
+    source replay.tcl
+}
 create_clock -period 10.0 [get_ports clk]
 set_property CFGBVS VCCO [current_design]
 set_property CONFIG_VOLTAGE 3.3 [current_design]
@@ -27,6 +46,6 @@ report_route_status -file route-status.rpt
 report_timing_summary -file timing.rpt
 write_checkpoint replay.dcp
 write_bitstream -bin_file replay.bit
-if {$argv eq {readable-edif}} {
+if {"readable-edif" in $argv} {
     write_edif replay.edf
 }
