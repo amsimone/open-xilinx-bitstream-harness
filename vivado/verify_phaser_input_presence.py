@@ -48,13 +48,13 @@ def removed_route_positions(work, region, grid, site):
     return {coord: sorted(pips) for coord, pips in sorted(owners.items())}
 
 
-def comparison(work, region, baseline, column, words, read):
+def comparison(work, region, baseline, column, words, read, expected_count=38):
     image = work / f"{region}-removed.bit"
     difference = changes(read(baseline), read(image))
     site = {coord: value for coord, value in difference.items()
             if int(coord[0], 16) & ~0x7f == column and coord[1] in words}
-    if len(site) != 38 or any(site.values()):
-        raise ValueError(f"The {region} PHASER site-local profile does not clear its 38 measured positions")
+    if (expected_count is not None and len(site) != expected_count) or any(site.values()):
+        raise ValueError(f"The {region} PHASER site-local profile does not clear its {expected_count} measured positions")
     with (work / f"{region}-other-route-changes.tsv").open() as stream:
         alterations = {row["net"] for row in csv.DictReader(stream, delimiter="\t")}
     if any(not name.startswith(("GND_", "VCC_")) for name in alterations):
@@ -65,12 +65,49 @@ def comparison(work, region, baseline, column, words, read):
                                "routes": route_counts(route_report), "other_route_changes": sorted(alterations)}
 
 
+def site_attribution(args, grid, read, words, plan):
+    """Compare the source residual after interconnect attribution with the accepted source-0 residual."""
+    source = json.loads(args.source_zero_record.read_text())
+    if (source["part"] != PART or source["source_index"] != 0
+            or source["status"] != "controlled-phaser-input-presence-profile-transferred"):
+        raise ValueError("Expected the accepted Basys 3 PHASER input source-0 presence profile")
+    shift = words[0] - source["site_data_words"][0]
+    regions = {}
+    for name, reference, column in (("lower", args.lower_reference, 0x401500), ("upper", args.upper_reference, 0x1500)):
+        delta, evidence = comparison(args.work, name, reference, column, words, read, expected_count=None)
+        predicted = plan["site_local_deltas"][name]
+        routing = removed_route_positions(args.work, name, grid, delta)
+        residual = {key: value for key, value in delta.items() if key not in routing}
+        expected = {}
+        for key in source["regions"][name]["unassigned_presence_positions"]:
+            frame, word, bit = key.split("_")
+            expected[f"{frame}_{int(word) + shift:03d}_{bit}"] = 0
+        if residual != expected:
+            raise ValueError(f"The {name} residual differs from the translated source-0 presence positions")
+        regions[name] = {**evidence, "site_local_signed_delta": delta, "removed_routing_assignments": routing,
+                         "presence_residual": sorted(residual),
+                         "direct_prediction": {"matched": delta == predicted,
+                                               "predicted_only": sorted(predicted.keys() - delta.keys()),
+                                               "observed_only": sorted(delta.keys() - predicted.keys())}}
+    return {**TOOL, "status": "phaser-input-presence-residual-transferred", "source_index": args.source,
+            "scope": ("PHASER input source 1 presence residual in both regions after attributing the removed "
+                      "interconnect switches. The direct translation of the complete source-0 word profile failed "
+                      "because the interconnect differs at this site"),
+            "comparison_dependency": "Project X-Ray segbits attribute the removed interconnect switches",
+            "site_data_words": list(words), "word_shift_from_source_0": shift,
+            "source_zero_record_sha256": digest(args.source_zero_record),
+            "predictions_sha256": digest(args.predictions), "regions": regions,
+            "individual_roles": "Pending for residual positions without separate setting evidence"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("work", "lower_reference", "upper_reference", "predictions"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--source", type=int, choices=(0, 1), default=0)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
+    parser.add_argument("--source-zero-record", type=Path,
+                        help="compare the residual after interconnect attribution with this accepted source-0 record")
     args = parser.parse_args()
     database = args.openxc7 / "share/prjxray-db/artix7"
     grid = Database(str(database), PART).grid()
@@ -78,6 +115,9 @@ def main():
     first_word = 37 + 7 * args.source
     words = range(first_word, first_word + 3)
     plan = json.loads(args.predictions.read_text())
+    if args.source_zero_record is not None:
+        print(json_text(site_attribution(args, grid, read, words, plan)), end="")
+        return
     regions = {}
     for name, reference, column in (("lower", args.lower_reference, 0x401500), ("upper", args.upper_reference, 0x1500)):
         delta, evidence = comparison(args.work, name, reference, column, words, read)
