@@ -2,15 +2,50 @@
 """Compare the measured site-local PHASER input presence profile across clock regions."""
 
 import argparse
+from collections import defaultdict
 import csv
 from functools import partial
 import json
 from pathlib import Path
+import re
+
+from prjxray.db import Database
 
 from compare_fasm_replay import route_counts
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
+
+
+PIP = re.compile(r"([^/]+)/([^.]+)\.(.+?)(<<->>|<->|->>|->)(.+)")
+
+
+def removed_route_positions(work, region, grid, site):
+    before, after = (set((work / f"{region}-{state}-pips.txt").read_text().splitlines())
+                     for state in ("reference", "removed"))
+    owners = defaultdict(set)
+    for pip in sorted(before - after):
+        match = PIP.fullmatch(pip)
+        if match is None:
+            raise ValueError(f"Unexpected native PIP syntax {pip}")
+        tile, kind, source, direction, sink = match.groups()
+        info = grid.gridinfo_at_tilename(tile)
+        if not info.bits:
+            continue
+        candidates = [f"{kind}.{sink}.{source}"]
+        if direction.startswith("<"):
+            candidates.append(f"{kind}.{source}.{sink}")
+        segbits = grid.get_tile_segbits_at_tilename(tile)
+        for candidate in candidates:
+            try:
+                bits = list(segbits.feature_to_bits(info.bits, candidate))
+            except KeyError:
+                continue
+            for _, bit in bits:
+                coord = f"{bit.word_column:08x}_{bit.word_bit // 32:03d}_{bit.word_bit % 32:02d}"
+                if coord in site and bit.isset:
+                    owners[coord].add(pip)
+    return {coord: sorted(pips) for coord, pips in sorted(owners.items())}
 
 
 def comparison(work, region, baseline, column, words, read):
@@ -37,7 +72,9 @@ def main():
     parser.add_argument("--source", type=int, choices=(0, 1), default=0)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    read = partial(read_stream, args.openxc7, args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml")
+    database = args.openxc7 / "share/prjxray-db/artix7"
+    grid = Database(str(database), PART).grid()
+    read = partial(read_stream, args.openxc7, database / PART / "part.yaml")
     first_word = 37 + 7 * args.source
     words = range(first_word, first_word + 3)
     plan = json.loads(args.predictions.read_text())
@@ -52,9 +89,14 @@ def main():
             expected = plan["site_local_deltas"][name]
         if delta != expected:
             raise ValueError(f"The {name} site-local PHASER presence delta differs from the sealed prediction")
-        regions[name] = {**evidence, "site_local_signed_delta": delta}
+        routing = removed_route_positions(args.work, name, grid, delta)
+        remainder = sorted(delta.keys() - routing.keys())
+        if args.source == 0 and len(remainder) != 12:
+            raise ValueError(f"The {name} source-zero profile differs after removing the interconnect assignments")
+        regions[name] = {**evidence, "site_local_signed_delta": delta, "removed_routing_assignments": routing,
+                         "unassigned_presence_positions": remainder}
     result = {**TOOL, "status": "controlled-phaser-input-presence-profile-transferred", "source_index": args.source,
-              "scope": "Site-local PHASER input configuration with regional clock load moved to the system clock",
+              "scope": "PHASER input presence and interconnect sharing the same frame words, with regional clock load moved to the system clock",
               "site_data_words": list(words), "predictions_sha256": digest(args.predictions), "regions": regions,
               "individual_roles": "Pending for profile positions without separate setting or routing evidence"}
     print(json_text(result), end="")
