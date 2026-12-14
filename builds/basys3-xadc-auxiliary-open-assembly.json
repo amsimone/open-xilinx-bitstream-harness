@@ -1,0 +1,81 @@
+{
+  "channel": 6,
+  "hardware": "pending",
+  "initial_open_fasm_sha256": "80fcce03096f2429ae07276271a71e3b73d50e8b2d59dd7be5670ebf6cd1839c",
+  "native_route_table_sha256": "68e7625881d0335d3d3fd7f0e5e02620606b7034f22197a04eecbf056bb991e0",
+  "native_transfer_source_sha256": "a2f332749927700281e0f88bf2cf62e6ce8223f297da820af1c5b668ffbcbc5e",
+  "open_route_trace_sha256": "4536b92acd4640d7047d76dc3055ba14b6ace840c54b5bca3c61ac1ce38e7c14",
+  "part": "xc7a35tcpg236-1",
+  "physical_routes": {
+    "aux_n": {
+      "native_target": "monitor/VAUXN[6]",
+      "physical_features": [
+        "MONITOR_BOT_X46Y79.MONITOR_VAUXN6.MONITOR_VERT_VAUXN6",
+        "MONITOR_MID_X46Y89.MONITOR_VERT_VAUXN6.MONITOR_HORIZ_VAUXN6",
+        "RIOB33_X43Y85.RIOB_MONITOR_N.IOB_PADOUT1"
+      ],
+      "pin": "K3"
+    },
+    "aux_p": {
+      "native_target": "monitor/VAUXP[6]",
+      "physical_features": [
+        "MONITOR_BOT_X46Y79.MONITOR_VAUXP6.MONITOR_VERT_VAUXP6",
+        "MONITOR_MID_X46Y89.MONITOR_VERT_VAUXP6.MONITOR_HORIZ_VAUXP6",
+        "RIOB33_X43Y85.RIOB_MONITOR_P.IOB_PADOUT0"
+      ],
+      "pin": "J3"
+    }
+  },
+  "remaining_whole_build_differences": 776,
+  "scope": "Fixed open circuit with no auxiliary pad, positive pad, negative pad, or both analog pads selected",
+  "status": "experimental-xadc-auxiliary-routing-and-assembly-verified",
+  "variants": {
+    "n": {
+      "bitstream_sha256": "42da223b16f20760bfa98ac4ddf709b603b170d9f52eee24c6e607cea90f4483",
+      "complete_signed_delta": {
+        "000015a6_071_02": 1,
+        "000015a6_071_08": 1,
+        "000015a6_071_14": 1,
+        "000015a7_071_09": 1,
+        "000015a7_072_01": 1,
+        "000015a7_072_07": 1
+      },
+      "payload_sha256": "c318cb4ead290ef256d67aa43b45b7180a95d05e5e5aa086b29eaf6b326c0886"
+    },
+    "noaux": {
+      "bitstream_sha256": "85e5dd3eb4fd7ee8968539b70884d725daa843fb2545fc000c7f6e5b66c19b46",
+      "complete_signed_delta": {},
+      "payload_sha256": "1d9a55d9f78fad794c63a48fb63ee522da32ca413f43186ec46c7603aa4b258b"
+    },
+    "p": {
+      "bitstream_sha256": "faeabd5179ac26f471d6f134c298a83a3bd67c7f7a8e5ed8e081faac924c43ac",
+      "complete_signed_delta": {
+        "000015a6_073_24": 1,
+        "000015a6_073_30": 1,
+        "000015a6_074_22": 1,
+        "000015a7_074_17": 1,
+        "000015a7_074_23": 1,
+        "000015a7_074_29": 1
+      },
+      "payload_sha256": "262fd907cd5f53a69a6d5b56f3e49ae11215a550af0a2374ed43b2670ee950f1"
+    },
+    "pn": {
+      "bitstream_sha256": "f4a139ca0970aeb52f650e38b4484f141477b25b78490fb7d912ab77c80230db",
+      "complete_signed_delta": {
+        "000015a6_071_02": 1,
+        "000015a6_071_08": 1,
+        "000015a6_071_14": 1,
+        "000015a6_073_24": 1,
+        "000015a6_073_30": 1,
+        "000015a6_074_22": 1,
+        "000015a7_071_09": 1,
+        "000015a7_072_01": 1,
+        "000015a7_072_07": 1,
+        "000015a7_074_17": 1,
+        "000015a7_074_23": 1,
+        "000015a7_074_29": 1
+      },
+      "payload_sha256": "74889d34ea4934ed04ef6f633f389e0879ec462be1edc0a4e92c49c6bba5eb69"
+    }
+  }
+}
