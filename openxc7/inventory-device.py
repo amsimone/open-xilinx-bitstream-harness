@@ -332,6 +332,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-iserdes-states-verified",
                 "controlled-mmcm-clock-divider-verified",
                 "controlled-mmcm-boolean-verified",
+                "controlled-mmcm-fine-phase-transferred",
                 "controlled-mmcm-compensation-verified",
                 "controlled-mmcm-fractional-power-verified",
                 "controlled-mmcm-fractional-counter-verified",
