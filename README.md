@@ -2,7 +2,7 @@
 
 This repository contains the experiments and verification tools for an open Xilinx 7-series bitstream flow. The first target is the Digilent Basys 3 and its Artix-7 `xc7a35tcpg236-1`. The reference tool is Vivado **2026.2, SW build 6713330**. Project X-Ray provides the starting database.
 
-The reproduced Basys 3 ledger has independent evidence for **7,459,052 of 17,408,352 frame data positions (42.85%)**. This software milestone includes fixed-route replays, controlled bitstream comparisons, and timing benchmarks. Board programming, masked readback, and functional validation are pending. [Status and restart guide](docs/resume-basys3.md) · [Reproduced coverage record](https://github.com/amsimone/open-xilinx-bitstream-definitions/blob/2466cd2ee7711c70ec543c96bb45f254a8013e10/devices/xc7a35tcpg236-1/basys3-device-coverage.json)
+The reproduced Basys 3 ledger has independent evidence for **7,549,524 of 17,408,352 frame data positions (43.37%)**. This software milestone includes fixed-route replays, controlled bitstream comparisons, and timing benchmarks. Board programming, masked readback, and functional validation are pending. [Status and restart guide](docs/resume-basys3.md) · [Reproduced coverage record](https://github.com/amsimone/open-xilinx-bitstream-definitions/blob/51c6bf5dc331efb27a5ef4d0d2c9efd7f77e27be/devices/xc7a35tcpg236-1/basys3-device-coverage.json)
 
 ## Repository layout
 
