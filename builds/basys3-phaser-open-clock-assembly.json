@@ -1,0 +1,138 @@
+{
+  "absolute_profiles_sha256": "b8f3abe15275f4255f9e2b442c7e942b168d085eadeba0c7def1212164a0deef",
+  "assembler_sha256": "e60e6c210ba4a871137de5812ff99c60db5742f434a9d959bdda44b4ccef3e0e",
+  "complete_signed_comparisons": 24,
+  "hardware": "pending",
+  "matrix_verification_sha256": "ac36c4564e34af14a07667c5c70a9c995d03f490f64d139a017bca25e1fa6ede",
+  "native_profile_matrix_sha256": "17e9fa0a61be26b0bfe92ec6723a07c82a8f229bd67167c63b4cd7fca0776e93",
+  "open_clock_path_evidence_sha256": "beae1b60c6c36dc2df24f006a17d3614e053ca487266296b54e7eff1b1dcb504",
+  "part": "xc7a35tcpg236-1",
+  "profiles": {
+    "lower": {
+      "f0m1": {
+        "bitstream_sha256": "1b4b676c885a24bc6a9f9c08aed9d257432218a006f3831ac5568dc2a4338547",
+        "fasm_sha256": "b73138c55dc4f519d7a763367ee99a35051b2f083097aff922d9a75b92ddc88b"
+      },
+      "f0m2": {
+        "bitstream_sha256": "ec89df80904afbae37770e438f24960ec3a999a4716e0ca43b5dfc2adf57fc6a",
+        "fasm_sha256": "02795c7236f75e7d88506211ef4037029510040316b080d345a2744fc724c09a"
+      },
+      "f0m3": {
+        "bitstream_sha256": "a9a39ce4f907099e7c23326c6f2364eaead47fe6030ec62b122efce7cdab366c",
+        "fasm_sha256": "3b791cfca962986eff29959a0d53fbc10bcacc77914e64d525a9e3a200c46c32"
+      },
+      "f1m0": {
+        "bitstream_sha256": "2aa426704429ef45fb207df69f22c5a6e578a5480dd0b99e1f423499ed566bf1",
+        "fasm_sha256": "642f8ba8585147ca2aa97fe7b2a475624e84e4351a605bcda7a1017e5596dbe4"
+      },
+      "f1m2": {
+        "bitstream_sha256": "caf2ace829573866b6ee4f5ddedadd12bf316d5f37aec3fe81a7874de5d632ad",
+        "fasm_sha256": "7a77e989336d189842aff975300cfb33d2ea9f2ef5c84c7919ee8ce1ee616db4"
+      },
+      "f1m3": {
+        "bitstream_sha256": "f3c4a68f2471a4c19f647a327451080387b1a08cda517bb595dd5adba11f9f0e",
+        "fasm_sha256": "d1aa26c0e8500593676f68f38d5ffcae279ac6ba4734b220e78453342ab545be"
+      },
+      "f2m0": {
+        "bitstream_sha256": "bb556613a1fa9836b6ad81db4c1f9001c65f130cf878df63f5d9cb6cc42a8863",
+        "fasm_sha256": "cb7e76a5d62a6489850bc9515a74a9f78da1c054c3cbfff55fcbbc8fc38bd4bb"
+      },
+      "f2m1": {
+        "bitstream_sha256": "11231dd1f9b48b30b262fe3ad68bab528b9783bfb7be092a366451ecb2518cc9",
+        "fasm_sha256": "f7c3aadb99ec634b82a327a4eb2103a2c07a11880e81dcbfc74d75cc48f794d2"
+      },
+      "f2m3": {
+        "bitstream_sha256": "4cb25292c6608f23d8bdea531539789a1ae28b3f0a6244abe52d77f918040de5",
+        "fasm_sha256": "6112efb8df51e394935ceca83097cd99b50693d2fb0e88fe2c1e6e986af4974d"
+      },
+      "f3m0": {
+        "bitstream_sha256": "0bee7d35752bf81475ac809898b3e0c7eaa01912b48a53559a9379c60f229f8b",
+        "fasm_sha256": "0cb0d408c6b12c4ac3e2dae174e9bcf7f5cf84c0fe69b46a9eb80a067dcfc415"
+      },
+      "f3m1": {
+        "bitstream_sha256": "d29f8e40301203b16d71c60b0365876ab816fff1ed3c37f463da8bbb45c1cce8",
+        "fasm_sha256": "4f4e776f1b84531eb6fdbc40641845ce87460d27350b450aabd6f188bde04994"
+      },
+      "f3m2": {
+        "bitstream_sha256": "01be5a551492744d7dbd243f1cd4c75ba802f79f7231dea71add4380214d9912",
+        "fasm_sha256": "a184da3b18ab374556fcb8c4aaa880d1fcec40cc5890c3d450eb780d29abf6c4"
+      }
+    },
+    "upper": {
+      "f0m1": {
+        "bitstream_sha256": "51ecb1fca2a3ff95eb4ddb94c7643f56188ab3de0b91c384aab1f9c3eea02ae7",
+        "fasm_sha256": "9b1f34172aea232a37ff2956c8f4c3dc5dedca5b638e26e6207b60594a62a97b"
+      },
+      "f0m2": {
+        "bitstream_sha256": "a5505abab829d26642529f111e8e6e9f8112e0bcf80a43a1f45f9bdb85d4fdb9",
+        "fasm_sha256": "31c9dba650d0360ec48d8f50033817483a67d80646098aad7129e59cc5f1e96a"
+      },
+      "f0m3": {
+        "bitstream_sha256": "1370314377f2f7175c1506362b5c5a86b6715877e51cc24ff3c7b4d94e040793",
+        "fasm_sha256": "079f8846661b5b6066acb13f5222ddcfb5111cc1347c80c7845f482d443a2103"
+      },
+      "f1m0": {
+        "bitstream_sha256": "3542d28c05935452eca2df7ba12b44a160aaa77fd7476dcbf41bafb5a2d30ce3",
+        "fasm_sha256": "7e20897387bcabb3376c02950cd4c89150a818acf6f67256d58b182caacd0fea"
+      },
+      "f1m2": {
+        "bitstream_sha256": "465282bf6776223dbe1d392a1cd2b3abf05369ef2635eed2d5ba743cb155bf81",
+        "fasm_sha256": "5c0a35e7e514173a6983cb223b14cca5ed47fdfa5cf916d5a34731af05882de4"
+      },
+      "f1m3": {
+        "bitstream_sha256": "4ae2b185626e0f7e3d980f64d2c2f6bdd49f85f6ed6c4d979345163de8e78130",
+        "fasm_sha256": "f7c19da56c9ae1c2f11bdf0c959b5e4747c36c21ad13df0c70a6590d145c8d0d"
+      },
+      "f2m0": {
+        "bitstream_sha256": "b4bfdc7c70fb79c5ab514d7e7ffd4388a001cefc638d72a6f5c61f6419d9a1cc",
+        "fasm_sha256": "4c3ea87574be13c185f2339eb90972a2d94918387538f3a10d343e22ba51f549"
+      },
+      "f2m1": {
+        "bitstream_sha256": "a5061a7b2424e9f6ec6acd9dfbe3edf18d1d871d46fb573389011cae94ea75b4",
+        "fasm_sha256": "983164e633c821549a2e158e3ac229349c2001bcca840e959389b4a0be2b1913"
+      },
+      "f2m3": {
+        "bitstream_sha256": "663350de826531356821a8945abfb4c89ce139c98a147729a588876f20343268",
+        "fasm_sha256": "beb23e6d225da94d246b8e229f33ec7a07ad617c1e612fbd3a035ca5ad18eed0"
+      },
+      "f3m0": {
+        "bitstream_sha256": "6af99eb7b43a2ad72d64ef6eb750c047fdc9419d1474cde62d66f27beabc8062",
+        "fasm_sha256": "ddb543ca21bc324f35f3eb2a1c59660717162560b00abc7688dfd603cbb5e3e7"
+      },
+      "f3m1": {
+        "bitstream_sha256": "08bc2796f84dca17245d545b5f23735322a4dfeedc64e9ed05a4d52d319464c4",
+        "fasm_sha256": "7663a66f8f763b68df4d17bfb3616e5c34f3b0e0d6eddfb467a9a6722ac9705b"
+      },
+      "f3m2": {
+        "bitstream_sha256": "ba6a31f53909f63ac4e7356b706b52e96796f577b1b906d555bdf9ec02fb7868",
+        "fasm_sha256": "b20eba9c2e8e13fca628107ed53abe867caa324d3d0351bb4000360d38df9f28"
+      }
+    }
+  },
+  "routed_reference_profile": "f0m1",
+  "routed_reference_profile_evidence": {
+    "lower": {
+      "bitstream_sha256": "fdba96e61cc8387ef2279b43d38c6b0c42c3e7088038b25b742b68191d2eded0",
+      "fasm_sha256": "b73138c55dc4f519d7a763367ee99a35051b2f083097aff922d9a75b92ddc88b",
+      "native_performance_channel_zero_mismatches": [],
+      "native_reference_sha256": "40b644d68a1b9a8809c082e6f97ad06ae4d38e9c70b7359cf29b5f951dc8411b",
+      "reference_clock_positions_matched": 40,
+      "remaining_whole_design_frame_differences": 436,
+      "reusable_frames_sha256": "1115626e6eaaaec9a33e7f80bbe8b241c4b49943c65d7f66d1c0a991a6b88ccc"
+    },
+    "upper": {
+      "bitstream_sha256": "cb5fcee1651b01c3cf4955e37a6bcc0e2ed8bc70bca8e49cd915bef8e497f167",
+      "fasm_sha256": "9b1f34172aea232a37ff2956c8f4c3dc5dedca5b638e26e6207b60594a62a97b",
+      "native_performance_channel_zero_mismatches": [],
+      "native_reference_sha256": "680f8239689d691268ac2deec7832aab586f3dbda974a993d79c8a73039a685d",
+      "reference_clock_positions_matched": 40,
+      "remaining_whole_design_frame_differences": 578,
+      "reusable_frames_sha256": "d5eb2535459d858d2586c00c58520712fcd23d057799e4438bb0a269ebb2dcc5"
+    }
+  },
+  "scope": "Complete signed open frame differences for changes to active PHASER reference clock channels, using fixed FASM outside the measured switch paths",
+  "static_input_connections": "unconnected in open routing fixture",
+  "status": "experimental-phaser-clock-fields-assembled",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}

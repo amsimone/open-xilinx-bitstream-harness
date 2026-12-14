@@ -50,11 +50,51 @@ def profiles(directory, base, read, expected, region):
     return result
 
 
+def absolute_clock_profiles(sites, baselines, matrix):
+    channel_pairs = [(f"f{frequency}m{memory}", frequency, memory)
+                     for frequency in range(4) for memory in range(4) if frequency != memory]
+    signatures = {}
+    for channel in range(4):
+        signatures[tuple(channel in (f, m) for _, f, m in channel_pairs)] = "occupied", channel
+        signatures[tuple(channel == m for _, _, m in channel_pairs)] = "memory_selector", channel
+    for weight in (1, 2):
+        signatures[tuple(bool(f & weight) for _, f, _ in channel_pairs)] = "frequency_index_bit", weight
+        signatures[tuple(bool(m & weight) for _, _, m in channel_pairs)] = "memory_index_bit", weight
+
+    regions = {}
+    frame_positions = set()
+    for region, addend in (("lower", 0x400000), ("upper", 0)):
+        records = sites[region]
+        coordinates = sorted({coordinate(key) for case in records.values() for key in case["complete_signed_delta"]})
+        frame_positions.update(coordinates)
+        groups = {}
+        for address, word, bit in coordinates:
+            coord = address, word, bit
+            key = f"{address}_{word:03d}_{bit:02d}"
+            pattern = tuple(bool(records[name]["complete_signed_delta"].get(key, coord in baselines[region]))
+                            for name, _, _ in channel_pairs)
+            if pattern not in signatures:
+                raise ValueError(f"The measured PHASER clock behavior at {key} has no supported expression")
+            role, factor = signatures[pattern]
+            relative = f"{int(address, 16) - addend:08x}_{word:03d}_{bit:02d}"
+            groups.setdefault(role, {}).setdefault(str(factor), []).append(relative)
+        regions[region] = groups
+    if regions["upper"] != regions["lower"] or len(frame_positions) != 80:
+        raise ValueError("The absolute PHASER clock profiles did not transfer across both regions")
+    return {**TOOL, "status": "controlled-phaser-reference-clock-absolute-profiles-verified",
+            "scope": "Both reference clocks active on distinct channels with fixed MMCM and PHASER endpoints",
+            "positions_normalized_to": "upper clock region",
+            "normalized_role_positions": regions["upper"], "controlled_frame_masks": compact_masks(frame_positions),
+            "channel_matrix_sha256": digest(matrix)}
+
+
 def main():
     parser = argparse.ArgumentParser()
     for name in ("combined", "matrix", "single", "lower_reference", "upper_reference"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
+    parser.add_argument("--clock-profiles", type=Path,
+                        help="write the absolute channel encoding shared by the two clock regions")
     args = parser.parse_args()
     combined_path = args.combined / "predictions.json"
     matrix_path = args.matrix / "predictions.json"
@@ -105,6 +145,9 @@ def main():
               "roles": roles, "controlled_frame_masks": masks,
               "single_transition_sha256": digest(args.single), "combined_predictions_sha256": digest(combined_path),
               "matrix_predictions_sha256": digest(matrix_path)}
+    if args.clock_profiles:
+        with args.clock_profiles.open("x") as output:
+            output.write(json_text(absolute_clock_profiles(result, data, matrix_path)))
     print(json_text(record), end="")
 
 
