@@ -6,12 +6,66 @@ import csv
 from functools import partial
 import json
 from pathlib import Path
+import re
 
-from compare_fasm_replay import coordinate, route_counts
+from prjxray.db import Database
+from prjxray.grid_types import BlockType
+
+from compare_fasm_replay import coordinate, position, route_counts
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, checked_bits, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+
+
+CONTROLS = {"base": {}, "inverted": {"IS_CE_INVERTED": 1}, "async": {"CE_TYPE": "ASYNC"},
+            "init_one": {"INIT_OUT": 1}, "mixed": {"IS_CE_INVERTED": 1, "CE_TYPE": "ASYNC", "INIT_OUT": 1}}
+
+
+def prepare(root, openxc7):
+    database = openxc7 / "share/prjxray-db/artix7"
+    grid = Database(database, PART).grid()
+    source = Path(__file__).with_name("bufhce_controls_probe.v").read_text()
+    for region, site, sample in (("upper", "BUFHCE_X1Y12", "SLICE_X44Y55"), ("lower", "BUFHCE_X1Y0", "SLICE_X44Y5")):
+        run = root / region
+        run.mkdir(parents=True)
+        fixture = source.replace("BUFHCE_X1Y12", site).replace("SLICE_X44Y55", sample)
+        native = run / "probe-native.v"
+        native.write_text(re.sub(r', BEL = "[^"]+"', "", fixture))
+        (run / "probe.v").write_text(fixture)
+        controls = run / "controls.tsv"
+        with controls.open("x") as stream:
+            for case, settings in CONTROLS.items():
+                effective = " ".join(f"{key} {value}" for key, value in settings.items())
+                stream.write(f"{case}\t{effective}\n")
+                directory = run / f"open-{case}"
+                directory.mkdir()
+                if settings:
+                    values = {key: f"1'b{value}" if isinstance(value, int) else json.dumps(value)
+                              for key, value in settings.items()}
+                    parameters = ", ".join(f".{key}({value})" for key, value in values.items())
+                    case_fixture = fixture.replace("BUFHCE regional_buffer", f"BUFHCE #({parameters}) regional_buffer")
+                else:
+                    case_fixture = fixture
+                (directory / "probe.v").write_text(case_fixture)
+        tile, = (name for name in grid.tiles() if site in grid.gridinfo_at_tilename(name).sites)
+        info = grid.gridinfo_at_tilename(tile)
+        window = info.bits[BlockType.CLB_IO_CLK]
+        mapper = grid.get_tile_segbits_at_tilename(tile).segbits[BlockType.CLB_IO_CLK]
+        fields = {}
+        for name in ("IN_USE", "ZINV_CE", "INIT_OUT", "CE_TYPE.ASYNC"):
+            assignment, = mapper[f"{info.tile_type}.BUFHCE.BUFHCE_X1Y0.{name}"]
+            if not assignment.isset:
+                raise ValueError(f"Unexpected BUFHCE coordinate polarity for {site}/{name}")
+            fields[name] = position((f"{window.base_address + assignment.word_column:08x}",
+                                     window.offset + assignment.word_bit // 32, assignment.word_bit % 32))
+        baseline = {coordinate: int(name in ("IN_USE", "ZINV_CE")) for name, coordinate in fields.items()}
+        deltas = {"base": {}, "inverted": {fields["ZINV_CE"]: 0}, "async": {fields["CE_TYPE.ASYNC"]: 1},
+                  "init_one": {fields["INIT_OUT"]: 1}}
+        deltas["mixed"] = deltas["inverted"] | deltas["async"] | deltas["init_one"]
+        plan = {"part": PART, "site": site, "tile": tile, "mapped_fields": fields, "absolute_base": baseline,
+                "complete_signed_deltas": deltas, "fixture_sha256": digest(native), "controls_sha256": digest(controls)}
+        (run / "predictions.json").write_text(json_text(plan))
 
 
 def verify(run, read):
@@ -72,10 +126,18 @@ def verify(run, read):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("first", type=Path)
-    parser.add_argument("second", type=Path)
+    parser.add_argument("first", type=Path, nargs="?")
+    parser.add_argument("second", type=Path, nargs="?")
+    parser.add_argument("--prepare", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
+    if args.prepare:
+        if args.first or args.second:
+            parser.error("--prepare requires only the new fixture directory")
+        prepare(args.prepare, args.openxc7)
+        return
+    if not args.first or not args.second:
+        parser.error("supply two native and open BUFHCE runs")
     part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
     read = partial(read_stream, args.openxc7, part)
     measured = {result["site"]: result for result in (verify(args.first, read), verify(args.second, read))}
