@@ -359,6 +359,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-xadc-clock-inversion-verified",
                 "controlled-xadc-presence-verified",
                 "controlled-xadc-input-profile-verified",
+                "controlled-xadc-auxiliary-pads-transferred",
                 "controlled-idelay-variable-modes-verified",
                 "controlled-idelay-variable-modes-transferred",
                 "controlled-slicem-storage-extracted", "controlled-slicem-storage-transferred",
