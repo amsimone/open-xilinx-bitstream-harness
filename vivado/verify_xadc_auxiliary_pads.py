@@ -76,10 +76,42 @@ def native_changes(run, read, grid, tile):
     return signed, comparison, record
 
 
+def verify_pair_transfer(run, known, read, grid, prediction_path):
+    source = json.loads(known.read_text())
+    plan = json.loads(prediction_path.read_text())
+    tile = "RIOB33_X43Y79"
+    if source["part"] != PART or plan["channel"] != 15:
+        raise ValueError("Expected the Basys 3 channel-15 auxiliary pair prediction")
+    reference, detached = run / "reference.bit", run / "detached/detached.bit"
+    observed = changes(read(reference), read(detached))
+    window = grid.gridinfo_at_tilename(tile).bits[BlockType.CLB_IO_CLK]
+    relative = to_relative(relative_fields(observed, window))
+    if (to_absolute(observed) != plan["signed_delta"] or len(observed) != 12
+            or relative != source["tile_relative_pad_fields"]["pn"]):
+        raise ValueError("The complete signed channel-15 changes do not match the earlier paired pad profile")
+    analog = read_table(run / "detached/auxiliary-routes.tsv")
+    if {row["monitor_pin"] for row in analog} != {"monitor/VAUXP[15]", "monitor/VAUXN[15]"}:
+        raise ValueError("Unexpected XADC monitor routes for the channel-15 holdout")
+    for row in analog:
+        positive = row["monitor_pin"].endswith("P[15]")
+        side, pin, pad = ("P", "N2", 0) if positive else ("N", "N1", 1)
+        expected = f"{tile}/RIOB33.IOB_PADOUT{pad}->RIOB_MONITOR_{side}"
+        if row["pin"] != pin or row["standard"] != "LVCMOS18" or expected not in row["pips"].split():
+            raise ValueError(f"Unexpected physical analog source for channel 15 pad {side}")
+    return {**TOOL, "status": "controlled-xadc-auxiliary-pad-pair-transferred", "channel": 15, "tile": tile,
+            "scope": "Removal of the paired auxiliary pad buffers on channel 15 with fixed XADC INIT and unrelated routing",
+            "source_definition_sha256": digest(known), "predictions_sha256": digest(prediction_path),
+            "controlled_frame_masks": compact_masks(observed), "complete_signed_delta": to_absolute(observed),
+            "reference_sha256": digest(reference), "detached_sha256": digest(detached), "analog_routes": analog,
+            "route_counts": route_counts(run / "detached/route-status.rpt")}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("channel6", "channel7", "digital_plan"):
+    for name in ("pilot", "heldout", "predictions"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--pair-transfer", action="store_true",
+                        help="use the accepted pad definitions, channel-15 work directory and sealed pair prediction")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     db = args.openxc7 / "share/prjxray-db/artix7"
@@ -87,15 +119,18 @@ def main():
     with (db / PART / "package_pins.csv").open() as stream:
         pins = {row["pin"]: row for row in csv.DictReader(stream)}
     read = partial(read_stream, args.openxc7, db / PART / "part.yaml")
+    if args.pair_transfer:
+        print(json_text(verify_pair_transfer(args.heldout, args.pilot, read, grid, args.predictions)), end="")
+        return
     results = {}
-    for expected, run in (("6", args.channel6), ("7", args.channel7)):
+    for expected, run in (("6", args.pilot), ("7", args.heldout)):
         channel, routes, observed = check_region(run, read, grid, pins)
         if expected != channel:
             raise ValueError(f"The reference at {run} does not use channel {expected}")
         results[channel] = observed
         observed[2]["analog_routes"] = routes
     (lower, lower_digital, _), (upper, upper_digital, _) = results.values()
-    plan = json.loads(args.digital_plan.read_text())
+    plan = json.loads(args.predictions.read_text())
     if lower != upper or lower_digital != plan["predicted_tile_delta"]:
         raise ValueError("The held-out auxiliary pad changes or the digital calibration inputs differ")
     positive = {key for key, value in upper_digital.items() if value}
@@ -107,7 +142,7 @@ def main():
         physical.extend(coordinate(key) for key in record["native_cases"]["pn"]["signed_delta"])
     result = {**TOOL, "status": "controlled-xadc-auxiliary-pads-transferred",
               "scope": "Dedicated analog auxiliary pads on Basys 3 package channels 6 and 7 with fixed XADC INIT and placement",
-              "controlled_frame_masks": compact_masks(physical), "digital_plan_sha256": digest(args.digital_plan),
+              "controlled_frame_masks": compact_masks(physical), "digital_plan_sha256": digest(args.predictions),
               "analog_selectors": sorted(positive), "tile_relative_pad_fields": {p: to_relative(bits) for p, bits in upper.items()},
               "channels": {key: payload[2] for key, payload in results.items()}}
     print(json_text(result), end="")
