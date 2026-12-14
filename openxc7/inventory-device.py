@@ -341,6 +341,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-mmcm-performance-clock-enables-verified",
                 "controlled-pll-settings-transferred",
                 "controlled-pll-waveforms-predicted",
+                "controlled-bufhce-settings-transferred",
                 "controlled-phaser-performance-clock-verified",
                 "controlled-phaser-parameters-transferred",
                 "controlled-phaser-parameters-transferred-to-upper-region",
