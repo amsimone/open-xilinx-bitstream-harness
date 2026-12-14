@@ -1,0 +1,105 @@
+{
+  "fasm_sha256": "1778c19a1ea299234a6ee669986af6f3bc3fb25042578c37ff7afcc8dc653506",
+  "fixture": {
+    "across_clock_regions": true,
+    "across_columns": true,
+    "control_taps": [
+      3,
+      12
+    ],
+    "per_group": 14,
+    "row_offset": 36,
+    "tap_offsets": [
+      1,
+      4,
+      6,
+      8,
+      11,
+      13
+    ]
+  },
+  "hardware": "pending",
+  "native_replay_summary": {
+    "assigned_positions": 170797,
+    "build_feature_ledger_sha256": "196419bcdc12fd8409d6ca3d64405d1013c7a5badfd497c5919870681af7b0fc",
+    "build_seed": 222,
+    "build_top": "mixed_clb_probe",
+    "fasm2bels_local_patch_sha256": "bcb841e8c74dbc2e73816aa7acdf370ed76c650de4ba143726cad9286e1de3dd",
+    "feature_instances_by_evidence": {
+      "documented_no_direct_bits_always": 15662,
+      "documented_no_direct_bits_default": 12,
+      "fixed_route_vivado_replay_matched": 89887,
+      "open_policy_sets_clock_spine_terminal": 2
+    },
+    "frame_decoder_part_yaml_sha256": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+    "hardware": "pending",
+    "open_bitstream_sha256": "20fff8bc5792c1b7de690dc27af3dd041c3c2a5f50ce820904c6a845c676bcfb",
+    "open_only_clock_spine_terminal_positions": [
+      "00020b9b_073_01",
+      "00400b9b_024_03"
+    ],
+    "open_only_positions_seen_with_expanded_clock_load": [],
+    "open_only_positions_seen_with_pll_load": [],
+    "open_set_positions": 145325,
+    "pudc_control_fasm_sha256": "72713160870db4b616d41a65c3492ab341ebfea79cf36390ff0d2e6b42569d10",
+    "pudc_control_only_positions": [],
+    "reference_set_positions": 145332,
+    "replay_constraints_sha256": "fde644d3debfb087fe8c6ae7ba467dc83caf9f51ced693d9a5f5fe7325ae70c5",
+    "replay_feature_evidence_sha256": "a0a273b1b9b696d90a358357ff0f72dc7db8d8195d0cbda465667402b98162e4",
+    "replay_netlist_sha256": "95a5e2a5222213aed4fb752f5c6c155c9d4e8f2fcf408d1a3357276622c00b3c",
+    "replay_only_positions_explained_by_pudc_b_pullup": [
+      "00400026_089_22",
+      "00400026_089_30",
+      "00400026_090_22",
+      "00400027_089_21",
+      "00400027_089_23",
+      "00400027_089_29",
+      "00400027_090_17",
+      "00400027_090_23",
+      "00400027_090_29"
+    ],
+    "scope": "Routed Basys 3 build, FASM replay and controlled default/clock comparisons",
+    "unresolved_open_only_positions": [],
+    "unresolved_replay_only_positions": [],
+    "vivado_clock_spine_sha256": "e49cd0db4c1e8adb8516ad5ddc222edd5be5bd9ab8bfa2037221e22ebca4dfcc",
+    "vivado_cmt_clock_bitstream_sha256": "dc2cbe460091c31a6741e01e18bfec2e838a35f82f593453ef7009dfa62973cc",
+    "vivado_cmt_clock_driver_sha256": "2adfdc2165c9172aed026598a0f373a918b85ff92cdde12d0d9598908a138ec5",
+    "vivado_cmt_clock_pips_sha256": "4f1f999676897b433293132e8ed2ca31d5a45859e0644e8e90b8a0a1fcfe2a7f",
+    "vivado_expanded_clock_bitstream_sha256": "e7ca9082871b647a839c30250452cd2454a30fb30487ea1709a3dce288158f58",
+    "vivado_expanded_clock_driver_sha256": "11048c1f43ee29974771c38ba1d16cb937b8450b4d07ed6da0752bdd8486eca4",
+    "vivado_replay_bitstream_sha256": "e2617266185bdc0f6f4e9e5fea60b5305439fce9a18992dcbc9fe10d0e0cd2d1",
+    "vivado_replay_routes": {
+      "fully routed nets": 1265,
+      "nets with fixed routing": 1265,
+      "nets with routing errors": 0,
+      "routable nets": 1265
+    },
+    "vivado_route_status_sha256": "a9953c0c9bafbafbf2acdcb4e228f8e27b5188af23faeb02662982ad31ecba37"
+  },
+  "open_switch_change": {
+    "added_fasm": [
+      "INT_R_X15Y149.IMUX47.WL1END3"
+    ],
+    "candidate_open_bitstream_sha256": "20fff8bc5792c1b7de690dc27af3dd041c3c2a5f50ce820904c6a845c676bcfb",
+    "complete_signed_delta": {
+      "00020792_100_31": 1,
+      "00020793_100_31": 0,
+      "00020796_100_30": 0,
+      "00020797_100_30": 1
+    },
+    "original_open_bitstream_sha256": "5f5d73c768f19398b05c200fb0c48716507fdc0aade20ff5390ff99cb1b6b21d",
+    "part": "xc7a35tcpg236-1",
+    "removed_fasm": [
+      "INT_R_X15Y149.IMUX47.WR1END_S1_0"
+    ],
+    "scope": "One physically equivalent top-row INT switch in two open builds",
+    "seed": 222
+  },
+  "part": "xc7a35tcpg236-1",
+  "project_encoder_payload_sha256": "e76236dc06908bda2c06c7cd2ac033b73b008ea9d776e4f4f7b3d98dae835fbf",
+  "readable_edif_sha256": "d0da3ca8e6a7e8778958a67c59ab2ec64eab968b39719e2b0ccef941d7752b0b",
+  "scope": "Mixed Basys 3 CLB routing across columns and clock regions, with a targeted native-compatible physical switch choice",
+  "seed": 222,
+  "source_sha256": "91eff73d73a72eabd1b52454d761477856d2b5f0d9e4c748fa7494d114798623",
+  "status": "fixed-route-replay-verified"
+}
