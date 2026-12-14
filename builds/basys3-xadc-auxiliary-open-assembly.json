@@ -57,6 +57,31 @@
   "native_route_table_sha256": "68e7625881d0335d3d3fd7f0e5e02620606b7034f22197a04eecbf056bb991e0",
   "native_transfer_source_sha256": "a2f332749927700281e0f88bf2cf62e6ce8223f297da820af1c5b668ffbcbc5e",
   "open_route_trace_sha256": "4536b92acd4640d7047d76dc3055ba14b6ace840c54b5bca3c61ac1ce38e7c14",
+  "paired_channel_15_holdout": {
+    "base_sha256": "bdfdd1118b5c781ef4e006377634a9d1e7d57c7c710d01da7253503199b6be66",
+    "complete_signed_delta": {
+      "000015a6_059_02": 0,
+      "000015a6_059_08": 0,
+      "000015a6_059_14": 0,
+      "000015a6_061_24": 0,
+      "000015a6_061_30": 0,
+      "000015a6_062_22": 0,
+      "000015a7_059_09": 0,
+      "000015a7_060_01": 0,
+      "000015a7_060_07": 0,
+      "000015a7_062_17": 0,
+      "000015a7_062_23": 0,
+      "000015a7_062_29": 0
+    },
+    "definition_sha256": "b15ba76433d39de3626e06d30a5f72ee27587171acba61c422e6bf59ce17805e",
+    "initial_fasm_sha256": "5f41e0264a59732e2cea56c37a656bf5c20fbcf7c891573be78e7f51023a81ad",
+    "matched_native_physical_switches": 6,
+    "paired_sha256": "be11e88d1bbf7878e11a3cc788c2503fcdd3ccac928dd69f3783cba6f21ca4c9",
+    "rust_payloads_sha256": {
+      "noaux": "f1142b1431ff423264d08c6b47d5863aaf760c6deae10b1c0ae779906ea609c6",
+      "pn": "98af69ea1f018d2a070b73f428d131a1df358ae72fd801126abdaeed8b070504"
+    }
+  },
   "part": "xc7a35tcpg236-1",
   "physical_routes": {
     "aux_n": {

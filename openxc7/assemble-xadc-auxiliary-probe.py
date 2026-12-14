@@ -11,6 +11,7 @@ from xadc_assembly import merge_entries, prepare as prepare_monitor
 
 
 DEFINITION = "basys3-xadc-auxiliary-pads.json"
+PAIR_TRANSFER = "basys3-xadc-auxiliary-channel15-pair.json"
 
 
 def route_features(channel, pad):
@@ -32,7 +33,17 @@ def prepare(fasm, database, definitions, channel, selected, output):
     record = json.loads(definition.read_text())
     if record["part"] != PART or record["status"] != "controlled-xadc-auxiliary-pads-transferred":
         raise ValueError("Expected measured Basys 3 XADC analog pad settings")
-    trace = record["channels"][str(channel)]
+    hashes = {definition.name: digest(definition)}
+    if channel == 15:
+        pair_path = definitions / PAIR_TRANSFER
+        trace = json.loads(pair_path.read_text())
+        if (trace["part"] != PART or trace["channel"] != channel
+                or trace["status"] != "controlled-xadc-auxiliary-pad-pair-transferred"
+                or trace["source_definition_sha256"] != hashes[definition.name] or selected not in ("", "pn")):
+            raise ValueError("Expected the measured Basys 3 channel-15 pair or its detached control")
+        hashes[pair_path.name] = digest(pair_path)
+    else:
+        trace = record["channels"][str(channel)]
     tile = trace["tile"]
     lines = fasm.read_text().splitlines()
     expected = {pad: route_features(trace, pad) for pad in ("p", "n")}
@@ -68,7 +79,7 @@ def prepare(fasm, database, definitions, channel, selected, output):
     result = output / "auxiliary.fasm"
     result.write_text("\n".join(updated) + "\n")
     evidence = {"part": PART, "channel": channel, "selected_pads": selected or "none",
-                "definition_sha256": digest(definition), "fasm_sha256": digest(fasm),
+                "definitions_sha256": hashes, "fasm_sha256": digest(fasm),
                 "output_fasm_sha256": digest(result), "tables_sha256": {name: digest(overlay / name) for name in tables}}
     (output / "auxiliary-profile.json").write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
 
@@ -77,7 +88,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("fasm", "database", "definitions"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("channel", type=int, choices=(6, 7))
+    parser.add_argument("channel", type=int, choices=(6, 7, 15))
     parser.add_argument("pads", choices=("none", "p", "n", "pn"))
     parser.add_argument("output", type=Path)
     args = parser.parse_args()

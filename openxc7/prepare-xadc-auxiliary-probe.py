@@ -48,7 +48,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("netlist", type=Path)
     parser.add_argument("database", type=Path, help="Project X-Ray artix7 database")
-    parser.add_argument("channel", type=int, choices=(6, 7))
+    parser.add_argument("channel", type=int, choices=(6, 7, 15))
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     with (args.database / PART / "package_pins.csv").open() as stream:
