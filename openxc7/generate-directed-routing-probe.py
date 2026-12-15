@@ -48,6 +48,18 @@ def load_uncovered(path):
     return result
 
 
+def subtract_build(uncovered, run):
+    """Clear positions that an accepted but not yet inventoried replay already sets."""
+    import csv
+    with (run / "feature-ledger.tsv").open() as source:
+        for row in csv.DictReader(source, delimiter="\t"):
+            for field in filter(None, row["frame_bits"].split(";")):
+                frame, word, bit = field.split("=")[0].split("_")
+                key = (int(frame, 16), int(word))
+                if key in uncovered:
+                    uncovered[key] &= ~(1 << int(bit))
+
+
 def load_nodes(path):
     """Map (tile, wire) to a node name and the node to its INT members."""
     node_of, members = {}, collections.defaultdict(list)
@@ -350,6 +362,8 @@ def main():
                         help="LUT input left to the router for the flip-flop ring")
     parser.add_argument("--fraction", type=float, default=1.0,
                         help="share of slices to fill; four letters need a few free slices for the LED logic")
+    parser.add_argument("--covered-build", type=Path, action="append", default=[],
+                        help="open build directory of an accepted replay not yet in the ledger (repeatable)")
     parser.add_argument("--pass-through", action="store_true",
                         help="first route flip-flop outputs through switches in INT tiles without LUTs")
     parser.add_argument("--no-bounce", action="store_true", help="only direct and one-launch paths")
@@ -358,7 +372,10 @@ def main():
     if set(args.letters) - set("ABCD") or len(set(args.letters)) != len(args.letters):
         parser.error("--letters takes distinct positions from ABCD")
     database = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART)
-    fabric = Fabric(database, load_uncovered(args.ledger), load_nodes(args.nodes))
+    uncovered = load_uncovered(args.ledger)
+    for run in args.covered_build:
+        subtract_build(uncovered, run)
+    fabric = Fabric(database, uncovered, load_nodes(args.nodes))
     layout = clb_layout(Path(database.db_root))
     passed = [0]
     cells, source, fixed, directed, new_total = generate(fabric, layout, args.seed, args.letters, args.ring_pin,
