@@ -33,7 +33,16 @@ def sweep(run, site, read):
     if default is None or default[1] != "FREQ_REF":
         raise ValueError(f"Expected the FREQ_REF output source in the baseline at {run}")
     base = read(run / "base.bit")
-    return {case: to_absolute(changes(base, read(run / f"{case}.bit"))) for case in CASES}
+    deltas = {case: to_absolute(changes(base, read(run / f"{case}.bit"))) for case in CASES}
+    # The report only names the default. The images must also show it: the explicit FREQ_REF case has to
+    # reproduce the baseline exactly, otherwise the baseline image used another source.
+    if deltas["freq_source"]:
+        raise ValueError(f"The explicit FREQ_REF case differs from the baseline image in {run}")
+    encoded = {case: {key[9:]: value for key, value in delta.items()} for case, delta in deltas.items()}
+    if (encoded["phase_source"] != {"037_22": 0} or encoded["memory_source"] != {"037_22": 0, "037_25": 1}
+            or len({key[:8] for delta in deltas.values() for key in delta}) != 1):
+        raise ValueError(f"The PHASE_REF and MEM_REF changes do not match the recorded encoding in {run}")
+    return deltas
 
 
 def main():

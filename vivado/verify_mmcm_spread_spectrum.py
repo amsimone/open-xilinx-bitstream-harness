@@ -64,6 +64,15 @@ def verify_period_transfer(args, read):
     if " MMCME2_ADV_X1Y0" not in (args.lower / "vivado.log").read_text() or \
             " MMCME2_ADV_X1Y1" not in (args.upper / "vivado.log").read_text():
         raise ValueError("Expected the lower MMCM at X1Y0 and the held-out upper MMCM at X1Y1")
+    sealed = set(plan["upper_predicted_signed_deltas"])
+    if set(upper) != sealed or len(sealed - {"base"}) == 0:
+        raise ValueError("The upper sweep must contain every sealed case and at least one period change: "
+                         f"missing {sorted(sealed - set(upper))}, unplanned {sorted(set(upper) - sealed)}")
+    for run, checkpoint in ((args.lower, args.lower_checkpoint), (args.upper, args.upper_checkpoint)):
+        opened = [line.split("open_checkpoint ", 1)[1].strip() for line in (run / "vivado.log").read_text().splitlines()
+                  if line.startswith("Command: open_checkpoint ")]
+        if len(opened) != 1 or Path(opened[0]).resolve() != checkpoint.resolve():
+            raise ValueError(f"{checkpoint} is not the checkpoint opened by the Vivado run in {run}")
     all_positions = set()
     for name, observed in upper.items():
         predicted = {}

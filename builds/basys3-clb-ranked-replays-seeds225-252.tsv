@@ -1,0 +1,14 @@
+seed	per_group	variant	row_offset	tap_offsets	control_taps	across_clock_regions	ledger	work
+225	18	225	44	1 4 7 8 12 16	5 13	yes	runs/device-coverage-pll-waveforms-seed224.gdJ6FAZF/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates225-226.T99zWKji
+226	21	226	11	2 3 5 11 16 19	4 15	yes	runs/device-coverage-pll-waveforms-seed224.gdJ6FAZF/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates225-226.T99zWKji
+230	23	54	37	2 3 9 12 17 21	5 19	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+231	19	55	41	1 5 8 11 14 18	2 16	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+233	21	57	53	1 4 7 12 15 20	6 17	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+235	17	59	61	2 6 7 10 12 16	4 14	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+236	23	60	67	1 3 8 11 15 22	7 20	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+237	25	61	71	2 5 9 13 18 23	4 20	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+240	25	64	83	1 6 11 14 17 22	8 19	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+243	25	67	101	2 4 10 13 19 21	6 23	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+250	25	76	137	3 7 10 12 18 24	2 17	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+251	25	77	139	1 5 8 15 17 21	9 22	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
+252	25	78	149	2 3 9 13 16 20	5 24	yes	runs/device-coverage-phaser-output-source.NkDSm6Y0/reproduced/device-positions.tsv.gz	runs/clb-ranked-candidates227-236.ZPjTUkJs
