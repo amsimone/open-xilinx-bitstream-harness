@@ -142,14 +142,53 @@ def clb_layout(root):
 
 
 def load_hard_inputs(path):
-    """Map DSP48E1 site -> [(pin, INT tile, IMUX wire, pips from the IMUX wire to the pin)]."""
-    sites = collections.defaultdict(list)
+    """Map DSP48E1 and RAMB18 sites -> (site type, [(pin, INT tile, IMUX wire, pips from the IMUX wire to the pin)])."""
+    sites = {}
     with gzip.open(path, "rt") as handle:
         for line in handle:
             site, site_type, pin, _, int_tile, imux, chain = line.rstrip("\n").split("\t")
-            if site_type == "DSP48E1":
-                sites[site].append((pin, int_tile, imux, [pip for pip in chain.split(",") if pip]))
+            if site_type != "DSP48E1" and bram_port(pin) is None:
+                continue
+            sites.setdefault(site, (site_type, []))[1].append(
+                (pin, int_tile, imux, [pip for pip in chain.split(",") if pip]))
     return sites
+
+
+# RAMB18E1 logical ports by physical site pin. The lower half of a BRAM tile is a FIFO18E1 site with its
+# own names for three of them; WEA1, WEA3, the upper WEBWE pins and ADDR*TIEHIGH have no port of their own.
+BRAM_BUSES = {"ADDRARDADDR": 14, "ADDRBWRADDR": 14, "DIADI": 16, "DIBDI": 16, "DIPADIP": 2, "DIPBDIP": 2,
+              "WEA": 2, "WEBWE": 4}
+BRAM_SINGLE = {"ENARDEN": "ENARDEN", "RDEN": "ENARDEN", "ENBWREN": "ENBWREN", "WREN": "ENBWREN",
+               "REGCEAREGCE": "REGCEAREGCE", "REGCE": "REGCEAREGCE", "REGCEB": "REGCEB"}
+
+
+def bram_port(pin):
+    """(port, bit or None) of the RAMB18E1 port that a physical site pin carries, or None."""
+    if pin in BRAM_SINGLE:
+        return BRAM_SINGLE[pin], None
+    match = re.fullmatch(r"([A-Z]+?)(\d+)", pin)
+    if not match or match.group(1) not in BRAM_BUSES:
+        return None
+    port, index = match.group(1), int(match.group(2))
+    if port == "WEA":
+        return (port, index // 2) if index in (0, 2) else None
+    return (port, index) if index < BRAM_BUSES[port] else None
+
+
+def bram_instance(number, site, driven):
+    """A RAMB18E1 at site, 18 bits wide on both ports, whose physical pins take the given nets."""
+    logical = {bram_port(pin): net for pin, net in driven.items()}
+    ports = []
+    for bus, width in BRAM_BUSES.items():
+        bits = [logical.get((bus, index), "1'b0") for index in reversed(range(width))]
+        ports.append(f".{bus}({{{', '.join(bits)}}})")
+    zero = "1'b0"
+    for port in dict.fromkeys(BRAM_SINGLE.values()):
+        ports.append(f".{port}({logical.get((port, None), zero)})")
+    return (f'    (* BEL = "{site}/RAMB18E1", keep *) RAMB18E1 #(.RAM_MODE("TDP"), .READ_WIDTH_A(18), '
+            f'.WRITE_WIDTH_A(18), .READ_WIDTH_B(18), .WRITE_WIDTH_B(18), .DOA_REG(0), .DOB_REG(0)) b{number} '
+            f"(.CLKARDCLK(clk), .CLKBWRCLK(clk), {', '.join(ports)}, .RSTRAMARSTRAM(1'b0), .RSTRAMB(1'b0), "
+            f".RSTREGARSTREG(1'b0), .RSTREGB(1'b0), .DOADO(bram_do[{16 * number + 15}:{16 * number}]));")
 
 
 DSP_BUSES = {"A": 30, "B": 18, "C": 48, "ALUMODE": 4, "CARRYINSEL": 3, "OPMODE": 7}
@@ -173,7 +212,7 @@ def dsp_instance(number, site, driven):
 
 
 def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None,
-             hard=None, dsp_count=0):
+             hard=None, dsp_count=0, bram_count=0):
     rng = Random(seed)
     passed = passed if passed is not None else [0, 0, 0]
     # Slices in CLB tiles with an INT tile at the same coordinates.
@@ -237,12 +276,16 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         routes[net].append(f"{tile}/{pin_wire}->SITEWIRE/{site}/{letter}{pin + 1}")
 
     # DSP inputs first: their IMUX wires have no other use, so each one is a fresh switch choice.
-    dsp_sites = sorted(hard) if hard else []
+    hard = hard or {}
+    dsp_sites = sorted(site for site, (kind, _) in hard.items() if kind == "DSP48E1")
+    bram_sites = sorted(site for site, (kind, _) in hard.items() if kind != "DSP48E1")
     rng.shuffle(dsp_sites)
+    rng.shuffle(bram_sites)
     dsp_sites = sorted(dsp_sites[:dsp_count])
-    dsp_driven = {site: {} for site in dsp_sites}
+    bram_sites = sorted(bram_sites[:bram_count])
+    dsp_driven = {site: {} for site in dsp_sites + bram_sites}
     clb_int_tiles = {cell[2] for cell in cells}
-    sinks = [(site, entry) for site in dsp_sites for entry in hard[site]]
+    sinks = [(site, entry) for site in dsp_sites + bram_sites for entry in hard[site][1]]
     rng.shuffle(sinks)
     for site, (pin, int_tile, sink, chain) in sinks:
         kind = int_tile[:5]
@@ -318,6 +361,11 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         clb_int = {cell[2] for cell in cells}
         others = sorted(tile for tile in fabric.base if tile not in clb_int)
         rng.shuffle(others)
+        if pass_through == "all":
+            # Then switches in INT tiles beside CLBs, whose launches the per-input search rarely reaches.
+            inner = sorted(clb_int)
+            rng.shuffle(inner)
+            others += inner
         for middle in others:
             kind = middle[:5]
             for dst, sources in fabric.pips[kind].items():
@@ -413,9 +461,16 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         for number, site in enumerate(dsp_sites):
             driven = {pin: f"state[{net}]" for pin, net in dsp_driven[site].items()}
             # Pins without a useful directed path still take a flip-flop, so every IMUX-fed pin is routed.
-            for pin, *_ in hard[site]:
+            for pin, *_ in hard[site][1]:
                 driven.setdefault(pin, f"state[{rng.randrange(count)}]")
             lines.append(dsp_instance(number, site, driven))
+    if bram_sites:
+        lines.append(f"    wire [{16 * len(bram_sites) - 1}:0] bram_do;")
+        for number, site in enumerate(bram_sites):
+            driven = {pin: f"state[{net}]" for pin, net in dsp_driven[site].items()}
+            for pin, *_ in hard[site][1]:
+                driven.setdefault(pin, f"state[{rng.randrange(count)}]")
+            lines.append(bram_instance(number, site, driven))
     nearby = collections.defaultdict(list)
     for number, cell in enumerate(cells):
         match = TILE.match(cell[0])
@@ -455,6 +510,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     for output in range(4):
         taps = [f"state[{number}]" for number in range(output, count, max(1, count // 6))][:6]
         taps += [f"dsp_p[{48 * number}]" for number in range(output, len(dsp_sites), 4)]
+        taps += [f"bram_do[{16 * number}]" for number in range(output, len(bram_sites), 4)]
         lines.append(f"    assign led[{output}] = " + " ^ ".join(taps) + ";")
     lines += ["endmodule", ""]
     fixed = []
@@ -477,10 +533,12 @@ def main():
                         help="share of slices to fill; four letters need a few free slices for the LED logic")
     parser.add_argument("--covered-build", type=Path, action="append", default=[],
                         help="open build directory of an accepted replay not yet in the ledger (repeatable)")
-    parser.add_argument("--pass-through", action="store_true",
-                        help="first route flip-flop outputs through switches in INT tiles without LUTs")
+    parser.add_argument("--pass-through", nargs="?", const="all", choices=("hard", "all"),
+                        help="first route flip-flop outputs through switches in INT tiles without LUTs, "
+                             "then (default 'all') through those beside CLBs too; 'hard' stops after the first")
     parser.add_argument("--hard-inputs", type=Path, help="DSP and RAM input table from vivado/DumpHardBlockInputs.java")
     parser.add_argument("--dsps", type=int, default=0, help="DSP48E1 sites to fill, chosen at random (part limit 90)")
+    parser.add_argument("--brams", type=int, default=0, help="RAMB18 sites to fill, chosen at random (part limit 100)")
     parser.add_argument("--no-bounce", action="store_true", help="only direct and one-launch paths")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
@@ -497,15 +555,15 @@ def main():
                                                           not args.no_bounce, args.fraction,
                                                           args.pass_through, passed,
                                                           load_hard_inputs(args.hard_inputs) if args.hard_inputs else None,
-                                                          args.dsps)
+                                                          args.dsps, args.brams)
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "fixed-routes.txt").write_text(fixed)
     (args.output / "placements.tsv").write_text(
         "site\tbel\n" + "".join(f"{cell[4]}\t{cell[5]}6LUT\n" for cell in cells))
     print(f"Prepared {len(cells)} LUT and flip-flop pairs; {directed} inputs directed through choices "
-          f"that would set {new_total} positions without evidence ({passed[0]} pass through INT tiles without LUTs; "
-          f"{passed[1]} DSP inputs set {passed[2]})")
+          f"that would set {new_total} positions without evidence ({passed[0]} pass-through paths; "
+          f"{passed[1]} DSP and RAM inputs set {passed[2]})")
 
 
 if __name__ == "__main__":

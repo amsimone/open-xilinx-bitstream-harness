@@ -5,7 +5,7 @@ import com.xilinx.rapidwright.device.Site;
 import java.util.ArrayList;
 import java.util.List;
 
-// For every input pin of the RAMB18E1, RAMB36E1 and DSP48E1 sites, follow the uphill switches
+// For every input pin of the RAMB18E1, FIFO18E1 (lower RAMB18) and DSP48E1 sites, follow the uphill switches
 // from the pin back to the INT tile IMUX wire that drives it, through the interface tiles.
 // Output: site <TAB> site type <TAB> pin <TAB> pin tile/wire <TAB> INT tile <TAB> IMUX wire
 //         <TAB> comma-separated tile/src->tile/dst pips between the IMUX wire and the pin (may be empty)
@@ -47,7 +47,7 @@ class DumpHardBlockInputs {
         for (var tile : device.getAllTiles()) {
             for (Site site : tile.getSites()) {
                 String type = site.getSiteTypeEnum().toString();
-                if (!type.equals("RAMB18E1") && !type.equals("RAMB36E1") && !type.equals("DSP48E1")) continue;
+                if (!type.equals("RAMB18E1") && !type.equals("FIFO18E1") && !type.equals("DSP48E1")) continue;
                 for (int p = 0; p < site.getSitePinCount(); p++) {
                     if (!site.isInputPin(p)) continue;
                     String pin = site.getPinName(p);
