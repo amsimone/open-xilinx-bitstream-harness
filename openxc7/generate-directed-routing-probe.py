@@ -108,6 +108,9 @@ class Fabric:
         # Vivado sets those choices one frame over (as with BYP_ALT0.BYP_BOUNCE_N3_3 at the bottom row).
         if y % 25 == 0 and WRAPPED.search(src):
             return False
+        # Probe q1: SR1BEG2 and ER1BEG2 launched in row 0 set bits that Vivado did not reproduce.
+        if y % 25 == 0 and dst.startswith(("SR1BEG", "ER1BEG")):
+            return False
         # Launches toward the configuration column from INT_L_X36 set none of the predicted bits.
         if x == 36 and dst.startswith(("EE4BEG", "WL1BEG_N3")):
             return False
