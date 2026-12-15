@@ -28,7 +28,7 @@ def slices(grid):
     return sorted(result)
 
 
-def offset(rng, profile):
+def offset(rng, profile, shape="vertical"):
     kind = rng.random()
     if kind < profile[0]:
         span = 2
@@ -37,12 +37,18 @@ def offset(rng, profile):
     else:
         span = 30
     while True:
-        dx, dy = rng.randint(-span // 2, span // 2), rng.randint(-span, span)
+        if shape == "vertical":
+            dx, dy = rng.randint(-span // 2, span // 2), rng.randint(-span, span)
+        elif shape == "horizontal":
+            dx, dy = rng.randint(-span, span), rng.randint(-span // 4, span // 4)
+        else:
+            reach = rng.randint(1, span)
+            dx, dy = rng.choice((-1, 1)) * reach, rng.choice((-1, 1)) * max(1, reach // 2)
         if (dx, dy) != (0, 0):
             return dx, dy
 
 
-def generate(grid, seed, fraction, letters, profile, bypass):
+def generate(grid, seed, fraction, letters, profile, bypass, shape="vertical"):
     rng = Random(seed)
     every = slices(grid)
     chosen = sorted(rng.sample(every, round(len(every) * fraction)))
@@ -55,7 +61,7 @@ def generate(grid, seed, fraction, letters, profile, bypass):
     def source_near(number):
         x, y, _, _ = cells[number]
         for _ in range(20):
-            dx, dy = offset(rng, profile)
+            dx, dy = offset(rng, profile, shape)
             if (x + dx, y + dy) in by_site:
                 return rng.choice(by_site[x + dx, y + dy])
         return rng.choice(by_site[x, y])
@@ -108,13 +114,15 @@ def main():
                         help="probabilities of a one-tile and an eight-row source offset; the rest reach 30 rows")
     parser.add_argument("--bypass", type=float, default=0.3,
                         help="share of flip-flops whose data input comes from a LUT in another slice")
+    parser.add_argument("--shape", choices=("vertical", "horizontal", "diagonal"), default="vertical",
+                        help="favour row offsets, column offsets, or two-to-one diagonal offsets for LUT sources")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     grid = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART).grid()
     letters = args.letters or "ABCD"[:args.luts]
     if not letters or set(letters) - set("ABCD") or len(set(letters)) != len(letters):
         parser.error("--letters takes distinct positions from ABCD")
-    cells, source = generate(grid, args.seed, args.fraction, letters, args.profile, args.bypass)
+    cells, source = generate(grid, args.seed, args.fraction, letters, args.profile, args.bypass, args.shape)
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "placements.tsv").write_text(
