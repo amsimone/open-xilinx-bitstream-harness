@@ -47,7 +47,10 @@ export PYTHONPATH="$fasm_source:$toolchain/src/prjxray"
     --connection_database "$project/tools/fasm2bels-$part.sqlite" \
     --fasm_file "$build/design.fasm" --input_xdc "$build/constraints.xdc" \
     --top replay --verilog_file replay.v --xdc_file replay.tcl > fasm2bels.log 2>&1
-if grep '^// ERROR' fasm2bels.log | grep -vE 'CLK_BUFG_BOT_R_X60Y48(/CLK_BUFG_BUFGCTRL0_I1\)|_BUFGCTRL_X0Y0_I1 not found)$'; then
+# RAMB18 output-register clocks (REGCLK*, RDRCLK on the FIFO18 site) and their BRAM_CLK feeds stay unrouted
+# without DO*_REG; fasm2bels masks those sinks after reporting them. The frame comparison still checks the result.
+if grep '^// ERROR' fasm2bels.log | grep -vE 'CLK_BUFG_BOT_R_X60Y48(/CLK_BUFG_BUFGCTRL0_I1\)|_BUFGCTRL_X0Y0_I1 not found)$' \
+        | grep -vE '(/BRAM_CLK[01]_[0-9]\)|/BRAM_(RAMB18|FIFO18)_REGCLK(ARDRCLK|B)\)|_RAMB18_X[0-9]+Y[0-9]+_(REGCLKARDRCLK|REGCLKB|RDRCLK) not found)$'; then
     printf 'The replay has an unexpected orphaned sink.\n' >&2
     exit 1
 fi

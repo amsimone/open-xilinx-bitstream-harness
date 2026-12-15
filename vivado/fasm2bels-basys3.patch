@@ -1,5 +1,5 @@
 diff --git a/fasm2bels/fasm2bels.py b/fasm2bels/fasm2bels.py
-index 4154f74..e4127c1 100644
+index 4154f74..e1e73fa 100644
 --- a/fasm2bels/fasm2bels.py
 +++ b/fasm2bels/fasm2bels.py
 @@ -39,6 +39,7 @@ from .net_map import create_net_list
@@ -10,7 +10,7 @@ index 4154f74..e4127c1 100644
  from .models.clb_models import process_clb
  from .models.clk_models import process_hrow, process_bufg
  from .models.iob_models import process_iobs, ibufs_append_iostandard_params
-@@ -87,6 +88,13 @@ PROCESS_TILE = {
+@@ -87,6 +88,15 @@ PROCESS_TILE = {
      'CLBLM_R': process_clb,
      'INT_L': null_process,
      'INT_R': null_process,
@@ -19,11 +19,37 @@ index 4154f74..e4127c1 100644
 +    'IO_INT_INTERFACE_R': null_process,
 +    'INT_INTERFACE_L': null_process,
 +    'INT_INTERFACE_R': null_process,
++    'BRAM_INT_INTERFACE_L': null_process,
++    'BRAM_INT_INTERFACE_R': null_process,
 +    'DSP_L': process_dsp,
 +    'DSP_R': process_dsp,
      'LIOB33': process_iobs,
      'RIOB33': process_iobs,
      'LIOB33_SING': process_iobs,
+diff --git a/fasm2bels/models/bram_models.py b/fasm2bels/models/bram_models.py
+index 4fc8351..38c71a9 100644
+--- a/fasm2bels/models/bram_models.py
++++ b/fasm2bels/models/bram_models.py
+@@ -659,7 +659,6 @@ def process_bram_site(top, features, set_features):
+             "REGCLKARDRCLK",
+             "REGCLKB",
+     ):
+-
+         wire_inverted = (not 'ZINV_{}'.format(wire) in set_features)
+         site_pips = make_inverter_path(wire, wire_inverted)
+ 
+@@ -1372,8 +1371,9 @@ def process_bram(conn, top, tile, features):
+         assert 'FIFO_MODE' not in f
+ 
+     # TODO: Add support for data cascade.
+-    assert 'RAMB36.RAM_EXTENSION_A_NONE_OR_UPPER' in tile_features
+-    assert 'RAMB36.RAM_EXTENSION_B_NONE_OR_UPPER' in tile_features
++    # nextpnr leaves the extension fields unset when only RAMB18 halves are used; only cascades are unsupported.
++    assert 'RAMB36.RAM_EXTENSION_A_LOWER' not in tile_features
++    assert 'RAMB36.RAM_EXTENSION_B_LOWER' not in tile_features
+ 
+     # TODO: Add support for ECC mode.
+     assert 'RAMB36.EN_ECC_READ' not in tile_features
 diff --git a/fasm2bels/models/clb_models.py b/fasm2bels/models/clb_models.py
 index 7f0a20f..aed4f55 100644
 --- a/fasm2bels/models/clb_models.py

@@ -1,0 +1,30 @@
+diff --git a/xilinx/fasm.cc b/xilinx/fasm.cc
+index bb007db..caeff0b 100644
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -2578,6 +2578,25 @@ struct FasmBackend
+                 }
+                 write_bram_half(tile, 0, l);
+                 write_bram_half(tile, 1, u);
++                // Vivado ties the output-register clocks of a RAMB18 without DOA_REG and DOB_REG to a constant:
++                // the INT tiles at offsets 0 and 4 of the BRAM drive CLK_L<half> (CLK<half> on the right) from
++                // FAN_BOUNCE5. Without the tie the pins float and the frames differ from a Vivado build.
++                for (int half = 0; half < 2; half++) {
++                    CellInfo *ci = half == 0 ? l : u;
++                    if (ci == nullptr || ci->type != id_RAMB18E1_RAMB18E1 ||
++                        bool_or_default(ci->params, ctx->id("DOA_REG"), false) ||
++                        bool_or_default(ci->params, ctx->id("DOB_REG"), false))
++                        continue;
++                    bool left = type == "BRAM_L";
++                    auto xy = name.substr(name.find("_X"));
++                    int x = std::stoi(xy.substr(2, xy.find('Y') - 2)), y = std::stoi(xy.substr(xy.find('Y') + 1));
++                    for (int dy : {0, 4}) {
++                        push(stringf("%s_X%dY%d", left ? "INT_L" : "INT_R", x, y + dy));
++                        push(stringf("%s%d", left ? "CLK_L" : "CLK", half));
++                        write_bit("FAN_BOUNCE5");
++                        pop(2);
++                    }
++                }
+                 blank();
+             }
+         }
