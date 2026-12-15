@@ -1,0 +1,67 @@
+diff --git a/xilinx/arch.cc b/xilinx/arch.cc
+index 3090d52..dc8542a 100644
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -1261,6 +1261,13 @@ bool Arch::gtClockTemplateRoute(NetInfo *clk_net, PortRef &usr)
+ // a true freeze must lock them).  '#' begins a comment; blank lines ignored.
+ // The net name must match a net in the loaded design.  writeFixedRoutes() emits
+ // exactly this form.
++// canonicalWireId() expects a tile-local wire. Bel-pin lookups and earlier canonicalisation already return
++// nodal wires as (tile -1, node), which must pass through unchanged.
++static WireId canonicalOrNodal(const ChipInfoPOD *chip_info, WireId w)
++{
++    return w.tile == -1 ? w : canonicalWireId(chip_info, w.tile, w.index);
++}
++
+ void Arch::applyFixedRoutes(const std::string &filename)
+ {
+     std::ifstream in(filename);
+@@ -1345,7 +1352,7 @@ void Arch::applyFixedRoutes(const std::string &filename)
+             continue;
+         int home = bp.tile;
+         std::function<void(WireId, int)> rec = [&](WireId w, int depth) {
+-            WireId cw = canonicalWireId(chip_info, w.tile, w.index);
++            WireId cw = canonicalOrNodal(chip_info, w);
+             // A wire reachable from TWO different drivers is a shared OUTMUX
+             // (xMUX) output that several cells could drive -- mapping it to one
+             // driver is a guess that binds the wrong net, so mark it ambiguous
+@@ -1373,8 +1380,8 @@ void Arch::applyFixedRoutes(const std::string &filename)
+             WireId d = getWireByName(id(trim(ps.substr(arrow + 2))));
+             if (s == WireId() || d == WireId())
+                 return false;
+-            src = canonicalWireId(chip_info, s.tile, s.index);
+-            dst = canonicalWireId(chip_info, d.tile, d.index);
++            src = canonicalOrNodal(chip_info, s);
++            dst = canonicalOrNodal(chip_info, d);
+             return true;
+         }
+         size_t slash = ps.find('/'), dot = ps.rfind('.');
+@@ -1487,8 +1494,8 @@ void Arch::applyFixedRoutes(const std::string &filename)
+             // Vivado-extracted names may be ANY member wire of a node (Vivado's
+             // node root differs from ours); pips attach only to the canonical
+             // node-root WireId, so canonicalise before the pip scan.
+-            src = canonicalWireId(chip_info, src.tile, src.index);
+-            dst = canonicalWireId(chip_info, dst.tile, dst.index);
++            src = canonicalOrNodal(chip_info, src);
++            dst = canonicalOrNodal(chip_info, dst);
+             for (auto p : getPipsDownhill(src))
+                 if (getPipDstWire(p) == dst) {
+                     pip = p;
+@@ -1619,7 +1626,7 @@ void Arch::applyFixedRoutes(const std::string &filename)
+             // returns whichever is bound first -- the WRONG net.  The net golden
+             // routes to THIS pin arrives on the DIRECT tile input wire whose name
+             // ends in the same pin id (belpin "D5" <- "..._D5"); match only that.
+-            WireId csw = canonicalWireId(chip_info, sw.tile, sw.index);
++            WireId csw = canonicalOrNodal(chip_info, sw);
+             std::string swn = nameOfWire(sw);
+             std::string pin = swn.substr(swn.rfind('/') + 1); // e.g. "D5"
+             std::string want = "_" + pin;
+@@ -1634,7 +1641,7 @@ void Arch::applyFixedRoutes(const std::string &filename)
+                     if (stail.size() < want.size() ||
+                         stail.compare(stail.size() - want.size(), want.size(), want) != 0)
+                         continue; // not the direct tile input for this belpin
+-                    NetInfo *bn = getBoundWireNet(canonicalWireId(chip_info, s.tile, s.index));
++                    NetInfo *bn = getBoundWireNet(canonicalOrNodal(chip_info, s));
+                     if (bn != nullptr && fixed_nets.count(bn)) {
+                         dnet = bn;
+                         break;

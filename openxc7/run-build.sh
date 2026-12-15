@@ -7,6 +7,7 @@ if [[ $# -ne 4 || ! $3 =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ || ! $4 =~ ^[0-9]+$ ]]; then
 fi
 rtl=$(realpath -e -- "$1")
 constraints=$(realpath -e -- "$2")
+fixed_routes_file=${OPEN_FIXED_ROUTES:+$(realpath -e -- "$OPEN_FIXED_ROUTES")}
 top=$3
 seed=$4
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -37,7 +38,20 @@ fi
     printf 'prjxray\t%s\n' "$(git -C "$toolchain/src/prjxray" rev-parse HEAD)"
     printf 'prjxray_db\t%s\n' "$(git -C "$database" rev-parse HEAD)"
 } > build.tsv
-sha256sum -- source.v constraints.xdc "$chipdb" "$part_file" > inputs.sha256
+# OPEN_FIXED_ROUTES names a nextpnr --fixed-routes file (net and pip per line) that locks chosen
+# routing before router2 completes the rest. Directed routing probes use it.
+# The stock binary crashes on nodal wires in that path, so such builds use nextpnr-xilinx-fixedroutes,
+# built from the same source with openxc7/nextpnr-fixed-routes-nodal-wires.patch applied.
+fixed_routes=()
+nextpnr=nextpnr-xilinx
+if [[ -n $fixed_routes_file ]]; then
+    cp -- "$fixed_routes_file" fixed-routes.txt
+    fixed_routes=(--fixed-routes fixed-routes.txt)
+    nextpnr=nextpnr-xilinx-fixedroutes
+    printf 'fixed_routes\t%s\n' "$(wc -l < fixed-routes.txt)" >> build.tsv
+    printf 'nextpnr_binary\t%s\n' "$(sha256sum < "$(command -v "$nextpnr")" | cut -d' ' -f1)" >> build.tsv
+fi
+sha256sum -- source.v constraints.xdc "$chipdb" "$part_file" ${fixed_routes[@]:+fixed-routes.txt} > inputs.sha256
 
 trap 'printf "Open build failed in %s. See %s\n" "$stage" "$run_dir" >&2' ERR
 stage=synthesis
@@ -50,8 +64,8 @@ if [[ ${OPEN_SYNTH_ABC9:-1} == 0 ]]; then
 fi
 yosys -p "synth_xilinx -flatten $abc_flag -arch xc7 -top $top; write_json synthesized.json" source.v > yosys.log 2>&1
 stage=place-and-route
-nextpnr-xilinx --chipdb "$chipdb" --xdc constraints.xdc --json synthesized.json \
-    --seed "$seed" --write routed.json --report timing.json --fasm design.fasm > nextpnr.log 2>&1
+"$nextpnr" --chipdb "$chipdb" --xdc constraints.xdc --json synthesized.json \
+    --seed "$seed" "${fixed_routes[@]}" --write routed.json --report timing.json --fasm design.fasm > nextpnr.log 2>&1
 stage=frame-assembly
 assembly_database=$database
 assembly_fasm=design.fasm
