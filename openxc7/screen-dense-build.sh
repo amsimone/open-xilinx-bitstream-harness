@@ -5,4 +5,5 @@
 # Rebuild such probes with another nextpnr seed before replaying them.
 # Usage: screen-dense-build.sh <open-build-directory>
 build="$1"
+test -s "$build/design.fasm" || { echo "missing $build/design.fasm" >&2; exit 2; }
 ! grep -qE '^INT_[LR]_X[0-9]+Y0\.BYP_ALT0\.BYP_BOUNCE_N3_3( |$)' "$build/design.fasm"
