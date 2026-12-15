@@ -411,7 +411,11 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     if dsp_sites:
         lines.append(f"    wire [{48 * len(dsp_sites) - 1}:0] dsp_p;")
         for number, site in enumerate(dsp_sites):
-            lines.append(dsp_instance(number, site, {pin: f"state[{net}]" for pin, net in dsp_driven[site].items()}))
+            driven = {pin: f"state[{net}]" for pin, net in dsp_driven[site].items()}
+            # Pins without a useful directed path still take a flip-flop, so every IMUX-fed pin is routed.
+            for pin, *_ in hard[site]:
+                driven.setdefault(pin, f"state[{rng.randrange(count)}]")
+            lines.append(dsp_instance(number, site, driven))
     nearby = collections.defaultdict(list)
     for number, cell in enumerate(cells):
         match = TILE.match(cell[0])

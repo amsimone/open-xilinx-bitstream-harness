@@ -1,0 +1,36 @@
+diff --git a/xilinx/pack.cc b/xilinx/pack.cc
+index 329d5b0..4c877c8 100644
+--- a/xilinx/pack.cc
++++ b/xilinx/pack.cc
+@@ -1002,7 +1002,10 @@ void XilinxPacker::pack_constants()
+             disconnect_port(ctx, ci, pname);
+         }
+ 
+-        if (!cval && invertible_pins.count(ci->type) && invertible_pins.at(ci->type).count(pname)) {
++        // DSP48E1 constants stay as written: Vivado ties them with the tile's DSP_GND/DSP_VCC switches and no
++        // inversion, and the VCC-plus-inversion form sets neither switch.
++        if (!cval && ci->type != ctx->id("DSP48E1") && invertible_pins.count(ci->type) &&
++            invertible_pins.at(ci->type).count(pname)) {
+             // Invertible pins connected to zero are optimised to a connection to Vcc (which is easier to route)
+             // and an inversion
+             ci->params[ctx->id("IS_" + pname.str(ctx) + "_INVERTED")] = Property(1);
+diff --git a/xilinx/pack_dsp_xc7.cc b/xilinx/pack_dsp_xc7.cc
+index c78250a..c5f1958 100644
+--- a/xilinx/pack_dsp_xc7.cc
++++ b/xilinx/pack_dsp_xc7.cc
+@@ -123,10 +123,11 @@ void XC7Packer::pack_dsps()
+                 // this saves us from having to route those externally
+                 if (boost::starts_with(n, "D") ||
+                     boost::starts_with(n, "RSTD") ||
+-                    // TODO: these seem to be inverted for unknown reasons
+-                    // boost::starts_with(n, "INMODE") ||
+-                    // boost::starts_with(n, "ALUMODE2") ||
+-                    // boost::starts_with(n, "ALUMODE3") ||
++                    // Tied like Vivado once pack_constants no longer turns their zeros into inverted ones.
++                    boost::starts_with(n, "INMODE") ||
++                    boost::starts_with(n, "ALUMODE2") ||
++                    boost::starts_with(n, "ALUMODE3") ||
++                    n == "OPMODE6" ||
+                     boost::starts_with(n, "CARRYINSEL2") ||
+                     boost::starts_with(n, "CED") ||
+                     boost::starts_with(n, "CEAD") ||

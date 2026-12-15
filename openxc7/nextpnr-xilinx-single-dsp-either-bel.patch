@@ -1,0 +1,19 @@
+diff --git a/xilinx/pack_dsp_xc7.cc b/xilinx/pack_dsp_xc7.cc
+index c78250a..75c1545 100644
+--- a/xilinx/pack_dsp_xc7.cc
++++ b/xilinx/pack_dsp_xc7.cc
+@@ -159,9 +159,12 @@ void XC7Packer::pack_dsps()
+     }
+ 
+     for (auto root : dsp_roots) {
+-        root->constr_abs_z = true;
+-        root->constr_z = BEL_LOWER_DSP;
+         walk_dsp(root, root, BEL_UPPER_DSP);
++        // Only a cascade needs its root in the lower DSP; a single DSP may take either bel of the tile.
++        if (!root->constr_children.empty()) {
++            root->constr_abs_z = true;
++            root->constr_z = BEL_LOWER_DSP;
++        }
+     }
+ }
+ 

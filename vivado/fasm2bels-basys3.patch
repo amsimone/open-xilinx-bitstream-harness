@@ -1,14 +1,26 @@
 diff --git a/fasm2bels/fasm2bels.py b/fasm2bels/fasm2bels.py
-index 4154f74..28b619f 100644
+index 4154f74..e4127c1 100644
 --- a/fasm2bels/fasm2bels.py
 +++ b/fasm2bels/fasm2bels.py
-@@ -87,6 +87,9 @@ PROCESS_TILE = {
+@@ -39,6 +39,7 @@ from .net_map import create_net_list
+ from .models.verilog_modeling import Module
+ from .models.cmt_models import process_cmt_upper_t, process_cmt_lower_b
+ from .models.bram_models import process_bram
++from .models.dsp_models import process_dsp
+ from .models.clb_models import process_clb
+ from .models.clk_models import process_hrow, process_bufg
+ from .models.iob_models import process_iobs, ibufs_append_iostandard_params
+@@ -87,6 +88,13 @@ PROCESS_TILE = {
      'CLBLM_R': process_clb,
      'INT_L': null_process,
      'INT_R': null_process,
 +    'BRKH_INT': null_process,
 +    'IO_INT_INTERFACE_L': null_process,
 +    'IO_INT_INTERFACE_R': null_process,
++    'INT_INTERFACE_L': null_process,
++    'INT_INTERFACE_R': null_process,
++    'DSP_L': process_dsp,
++    'DSP_R': process_dsp,
      'LIOB33': process_iobs,
      'RIOB33': process_iobs,
      'LIOB33_SING': process_iobs,
@@ -19,7 +31,7 @@ index 7f0a20f..aed4f55 100644
 @@ -1760,6 +1760,16 @@ def process_slice(top, s):
      if any_srls:
          can_have_carry4 = False
-
+ 
 +    # Nextpnr clock/register-only slices leave the unused carry mux at its default.
 +    # Instantiate CARRY4 only when the stream selected a carry input or carries
 +    # an explicit output selection.
@@ -33,3 +45,162 @@ index 7f0a20f..aed4f55 100644
      if can_have_carry4:
          bel = Bel('CARRY4', priority=1)
          bel.set_bel('CARRY4')
+diff --git a/fasm2bels/models/dsp_models.py b/fasm2bels/models/dsp_models.py
+new file mode 100644
+index 0000000..b658b7b
+--- /dev/null
++++ b/fasm2bels/models/dsp_models.py
+@@ -0,0 +1,153 @@
++""" DSP48E1 model for fasm2bels.
++
++Reconstructs a DSP48E1 from Project X-Ray DSP_L / DSP_R features: pipeline registers, input
++inversions, MASK and PATTERN, and the mode selections X-Ray documents. Cascade inputs and outputs
++(ACIN, BCIN, PCIN, CARRYCASCIN, MULTSIGNIN and their outputs) are left unconnected, so cascaded
++DSP chains are not supported.
++"""
++import re
++
++from .verilog_modeling import Bel, Site, make_inverter_path
++
++INPUT_BUSES = [('A', 30), ('B', 18), ('C', 48), ('D', 25), ('ALUMODE', 4), ('CARRYINSEL', 3),
++               ('INMODE', 5), ('OPMODE', 7)]
++INPUT_SINGLES = ['CARRYIN', 'CEA1', 'CEA2', 'CEAD', 'CEALUMODE', 'CEB1', 'CEB2', 'CEC', 'CECARRYIN',
++                 'CECTRL', 'CED', 'CEINMODE', 'CEM', 'CEP', 'CLK', 'RSTA', 'RSTALLCARRYIN',
++                 'RSTALUMODE', 'RSTB', 'RSTC', 'RSTCTRL', 'RSTD', 'RSTINMODE', 'RSTM', 'RSTP']
++OUTPUT_BUSES = [('P', 48), ('CARRYOUT', 4)]
++OUTPUT_SINGLES = ['OVERFLOW', 'UNDERFLOW', 'PATTERNDETECT', 'PATTERNBDETECT']
++INVERTIBLE_BUSES = {'ALUMODE': 4, 'INMODE': 5, 'OPMODE': 7}
++INVERTIBLE_SINGLES = ('CARRYIN', 'CLK')
++REGISTERS = ('ADREG', 'ALUMODEREG', 'CARRYINREG', 'CARRYINSELREG', 'CREG', 'DREG', 'INMODEREG',
++             'MREG', 'OPMODEREG', 'PREG')
++UNCONNECTED = [('ACIN', 30, 'input'), ('BCIN', 18, 'input'), ('PCIN', 48, 'input'),
++               ('CARRYCASCIN', None, 'input'), ('MULTSIGNIN', None, 'input'),
++               ('ACOUT', 30, 'output'), ('BCOUT', 18, 'output'), ('PCOUT', 48, 'output'),
++               ('CARRYCASCOUT', None, 'output'), ('MULTSIGNOUT', None, 'output')]
++
++
++def get_dsp_site(db, grid, tile, site):
++    """ DSP_0 is the lower DSP48E1 site of the tile, DSP_1 the upper. """
++    gridinfo = grid.gridinfo_at_tilename(tile)
++    tile_type = db.get_tile_type(gridinfo.tile_type)
++    sites = sorted((s for s in tile_type.get_instance_sites(gridinfo) if s.type == 'DSP48E1'),
++                   key=lambda s: s.y)
++    return sites[int(site[-1])]
++
++
++def bits_of(set_features, name, width):
++    value = 0
++    for feature in set_features:
++        match = re.fullmatch(re.escape(name) + r'\[(\d+)\]', feature)
++        if match and int(match.group(1)) < width:
++            value |= 1 << int(match.group(1))
++    return value
++
++
++def process_dsp_site(top, tile, site_name, features, set_features):
++    dsp_site = get_dsp_site(top.db, top.grid, tile, site_name)
++    site = Site(features, dsp_site)
++
++    bel = Bel('DSP48E1')
++    bel.set_bel('DSP48E1')
++    site.add_bel(bel, name='DSP48E1')
++
++    def plain(name):
++        return name in set_features or '{}[0]'.format(name) in set_features
++
++    for reg in ('A', 'B'):
++        if plain('{}REG_0'.format(reg)):
++            bel.parameters['{}REG'.format(reg)] = 0
++            bel.parameters['{}CASCREG'.format(reg)] = 0
++        elif plain('{}REG_2'.format(reg)):
++            bel.parameters['{}REG'.format(reg)] = 2
++            # ZAREG_2_ACASCREG_1 is cleared only for AREG=2 with ACASCREG=1.
++            bel.parameters['{}CASCREG'.format(reg)] = 2 if plain('Z{}REG_2_{}CASCREG_1'.format(reg, reg)) else 1
++        else:
++            bel.parameters['{}REG'.format(reg)] = 1
++            bel.parameters['{}CASCREG'.format(reg)] = 1
++    for reg in REGISTERS:
++        bel.parameters[reg] = 0 if plain('Z{}'.format(reg)) else 1
++
++    inverted_bits = {}
++    for bus, width in INVERTIBLE_BUSES.items():
++        mask = bits_of(set_features, 'ZIS_{}_INVERTED'.format(bus), width)
++        inverted = ~mask & ((1 << width) - 1)
++        inverted_bits[bus] = inverted
++        bel.parameters['IS_{}_INVERTED'.format(bus)] = "{}'b{:0{}b}".format(width, inverted, width)
++    for pin in INVERTIBLE_SINGLES:
++        bel.parameters['IS_{}_INVERTED'.format(pin)] = int(not plain('ZIS_{}_INVERTED'.format(pin)))
++
++    bel.parameters['MASK'] = "48'h{:012x}".format(bits_of(set_features, 'MASK', 48))
++    bel.parameters['PATTERN'] = "48'h{:012x}".format(bits_of(set_features, 'PATTERN', 48))
++    bel.parameters['A_INPUT'] = '"CASCADE"' if plain('A_INPUT') else '"DIRECT"'
++    bel.parameters['B_INPUT'] = '"CASCADE"' if plain('B_INPUT') else '"DIRECT"'
++    bel.parameters['USE_DPORT'] = '"TRUE"' if plain('USE_DPORT') else '"FALSE"'
++    if plain('USE_SIMD_FOUR12'):
++        bel.parameters['USE_SIMD'] = '"FOUR12"'
++    elif plain('USE_SIMD_FOUR12_TWO24'):
++        bel.parameters['USE_SIMD'] = '"TWO24"'
++    if plain('AUTORESET_PATDET_RESET'):
++        bel.parameters['AUTORESET_PATDET'] = '"RESET_MATCH"'
++    elif plain('AUTORESET_PATDET_RESET_NOT_MATCH'):
++        bel.parameters['AUTORESET_PATDET'] = '"RESET_NOT_MATCH"'
++    if plain('SEL_MASK_C'):
++        bel.parameters['SEL_MASK'] = '"C"'
++    elif plain('SEL_MASK_ROUNDING_MODE1'):
++        bel.parameters['SEL_MASK'] = '"ROUNDING_MODE1"'
++    elif plain('SEL_MASK_ROUNDING_MODE2'):
++        bel.parameters['SEL_MASK'] = '"ROUNDING_MODE2"'
++
++    for bus, width in INPUT_BUSES:
++        bel.set_port_width(bus, width)
++        for idx in range(width):
++            pin = '{}{}'.format(bus, idx)
++            site_pips = []
++            if bus in INVERTIBLE_BUSES:
++                site_pips = make_inverter_path(pin, inverted_bits[bus] >> idx & 1)
++            site.add_sink(bel, '{}[{}]'.format(bus, idx), pin, bel.bel, pin, site_pips=site_pips)
++    for pin in INPUT_SINGLES:
++        site_pips = []
++        if pin in INVERTIBLE_SINGLES:
++            site_pips = make_inverter_path(pin, bel.parameters['IS_{}_INVERTED'.format(pin)])
++        site.add_sink(bel, pin, pin, bel.bel, pin, site_pips=site_pips)
++
++    for bus, width in OUTPUT_BUSES:
++        bel.set_port_width(bus, width)
++        for idx in range(width):
++            pin = '{}{}'.format(bus, idx)
++            site.add_source(bel, '{}[{}]'.format(bus, idx), pin, bel.bel, pin)
++    for pin in OUTPUT_SINGLES:
++        site.add_source(bel, pin, pin, bel.bel, pin)
++
++    for name, width, direction in UNCONNECTED:
++        bel.add_unconnected_port(name, width, direction=direction)
++        if width is None:
++            bel.map_bel_pin_to_cell_pin(bel.bel, name, name)
++        else:
++            for idx in range(width):
++                bel.map_bel_pin_to_cell_pin(bel.bel, '{}{}'.format(name, idx), '{}[{}]'.format(name, idx))
++
++    top.add_site(site)
++    return site
++
++
++def process_dsp(conn, top, tile, features):
++    sites = {'DSP_0': ([], set()), 'DSP_1': ([], set())}
++    for f in features:
++        if f.value == 0:
++            continue
++        parts = f.feature.split('.')
++        if len(parts) >= 4 and parts[1] == 'DSP48' and parts[2] in sites:
++            sites[parts[2]][0].append(f)
++            name = '.'.join(parts[3:])
++            if f.start is None:
++                sites[parts[2]][1].add(name)
++            else:
++                # The parser keeps indices apart: NAME[end:start] = value becomes one entry per set bit.
++                for bit in range((f.end if f.end is not None else f.start) - f.start + 1):
++                    if f.value >> bit & 1:
++                        sites[parts[2]][1].add('{}[{}]'.format(name, f.start + bit))
++    for site_name, (site_features, set_features) in sites.items():
++        if site_features:
++            process_dsp_site(top, tile, site_name, site_features, set_features)
