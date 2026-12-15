@@ -141,9 +141,41 @@ def clb_layout(root):
     return layout
 
 
-def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None):
+def load_hard_inputs(path):
+    """Map DSP48E1 site -> [(pin, INT tile, IMUX wire, pips from the IMUX wire to the pin)]."""
+    sites = collections.defaultdict(list)
+    with gzip.open(path, "rt") as handle:
+        for line in handle:
+            site, site_type, pin, _, int_tile, imux, chain = line.rstrip("\n").split("\t")
+            if site_type == "DSP48E1":
+                sites[site].append((pin, int_tile, imux, [pip for pip in chain.split(",") if pip]))
+    return sites
+
+
+DSP_BUSES = {"A": 30, "B": 18, "C": 48, "ALUMODE": 4, "CARRYINSEL": 3, "OPMODE": 7}
+DSP_SINGLE = ("CARRYIN", "CEA1", "CEA2", "CEB1", "CEB2", "CEC", "CECARRYIN", "CECTRL", "CEM", "CEP",
+              "RSTALLCARRYIN", "RSTALUMODE", "RSTCTRL", "RSTINMODE", "RSTA", "RSTB", "RSTC", "RSTM", "RSTP")
+
+
+def dsp_instance(number, site, driven):
+    """A combinational DSP48E1 at site whose listed physical pins take the given nets."""
+    ports = []
+    for bus, width in DSP_BUSES.items():
+        bits = [driven.get(f"{bus}{index}", "1'b0") for index in reversed(range(width))]
+        ports.append(f".{bus}({{{', '.join(bits)}}})")
+    zero = "1'b0"
+    for pin in DSP_SINGLE:
+        ports.append(f".{pin}({driven.get(pin, zero)})")
+    return (f'    (* BEL = "{site}/DSP48E1", keep *) DSP48E1 #(.AREG(0), .ACASCREG(0), .BREG(0), .BCASCREG(0), '
+            f'.CREG(0), .MREG(0), .PREG(0), .ADREG(0), .DREG(0), .ALUMODEREG(0), .CARRYINREG(0), '
+            f'.CARRYINSELREG(0), .OPMODEREG(0), .INMODEREG(0), .USE_DPORT("FALSE")) d{number} '
+            f"(.CLK(clk), {', '.join(ports)}, .D(25'b0), .INMODE(5'b0), .P(dsp_p[{48 * number + 47}:{48 * number}]));")
+
+
+def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None,
+             hard=None, dsp_count=0):
     rng = Random(seed)
-    passed = passed if passed is not None else [0]
+    passed = passed if passed is not None else [0, 0, 0]
     # Slices in CLB tiles with an INT tile at the same coordinates.
     cells, clb_of = [], {}
     for tile in sorted(fabric.grid.tiles()):
@@ -203,6 +235,68 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
             routes[net].append(f"{t}/{s}->{t}/{d}")
         routes[net].append(f"{tile}/{tile_type[:5]}_IMUX{imux[pin_wire]}->{tile}/{pin_wire}")
         routes[net].append(f"{tile}/{pin_wire}->SITEWIRE/{site}/{letter}{pin + 1}")
+
+    # DSP inputs first: their IMUX wires have no other use, so each one is a fresh switch choice.
+    dsp_sites = sorted(hard) if hard else []
+    rng.shuffle(dsp_sites)
+    dsp_sites = sorted(dsp_sites[:dsp_count])
+    dsp_driven = {site: {} for site in dsp_sites}
+    clb_int_tiles = {cell[2] for cell in cells}
+    sinks = [(site, entry) for site in dsp_sites for entry in hard[site]]
+    rng.shuffle(sinks)
+    for site, (pin, int_tile, sink, chain) in sinks:
+        kind = int_tile[:5]
+        if int_tile not in fabric.base:
+            continue
+        sink_node = fabric.node(int_tile, sink)
+        best = None
+        for src in fabric.pips[kind].get(sink, ()):
+            if (sink, src) not in fabric.bits[kind]:
+                continue
+            gain_last = fabric.new_positions(int_tile, sink, src, claimed)
+            options = []
+            for up in fabric.drivers(int_tile, src):
+                if (up[0], up[2]) in source_at:
+                    options.append([up, (int_tile, sink, src)])
+                    continue
+                if up[2] in RESERVED and up[0] in clb_int_tiles:
+                    continue
+                for top in fabric.drivers(up[0], up[2]):
+                    if (top[0], top[2]) in source_at:
+                        options.append([top, up, (int_tile, sink, src)])
+            for path in options:
+                net = source_at[path[0][0], path[0][2]][0]
+                if net in dsp_driven[site].values():
+                    continue
+                nodes = [fabric.node(t, d) for t, d, _ in path]
+                if not all(free(node, net) for node in nodes) or not free(sink_node, net):
+                    continue
+                gain = set(gain_last)
+                for t, d, s_ in path[:-1]:
+                    gain.update(fabric.new_positions(t, d, s_, claimed))
+                score = len(gain) + rng.random() * 0.5
+                if gain and (best is None or score > best[0]):
+                    best = (score, net, path, nodes, gain)
+        if best is None:
+            continue
+        _, net, path, nodes, gain = best
+        for node in nodes:
+            owner[node] = net
+        claimed.update(gain)
+        new_total += len(gain)
+        directed += 1
+        dsp_driven[site][pin] = net
+        source = cells[net]
+        origin = source_at[path[0][0], path[0][2]]
+        routes[net].append(f"SITEWIRE/{source[4]}/{source[5]}Q->{origin[1]}/{origin[2]}")
+        routes[net].append(f"{origin[1]}/{origin[2]}->{origin[1]}/{origin[3]}")
+        for t, d, s_ in path:
+            routes[net].append(f"{t}/{s_}->{t}/{d}")
+        routes[net].extend(chain)
+        pin_wire = chain[-1].split("->")[1] if chain else f"{int_tile}/{sink}"
+        routes[net].append(f"{pin_wire}->SITEWIRE/{site}/{pin}")
+        passed[1] += 1
+        passed[2] += len(gain)
 
     if pass_through:
         # LUT inputs by the INT IMUX wire that feeds them.
@@ -314,17 +408,31 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
 
     lines = ["module dense_routing_probe(input wire clk, switch0, switch1, output wire [3:0] led);",
              f"    wire [{count - 1}:0] state, lut;"]
+    if dsp_sites:
+        lines.append(f"    wire [{48 * len(dsp_sites) - 1}:0] dsp_p;")
+        for number, site in enumerate(dsp_sites):
+            lines.append(dsp_instance(number, site, {pin: f"state[{net}]" for pin, net in dsp_driven[site].items()}))
+    nearby = collections.defaultdict(list)
+    for number, cell in enumerate(cells):
+        match = TILE.match(cell[0])
+        nearby[match.group(2), int(match.group(3))].append(number)
     for number, (tile, tile_type, int_tile, coord, site, letter) in enumerate(cells):
         nets = inputs[number]
         nets[ring_pin] = (number - 1) % count
         names = [f"state[{net}]" if net is not None else None for net in nets]
         spare = [n for n in range(6) if names[n] is None]
         for pin in spare:
-            while True:
-                candidate = f"state[{rng.randrange(count)}]"
+            # Nearby flip-flops keep the free nets short, so they do not crowd the locked switches.
+            for _ in range(20):
+                match = TILE.match(tile)
+                x, y = match.group(2), int(match.group(3)) + rng.randint(-2, 2)
+                pool = nearby.get((x, y)) or [rng.randrange(count)]
+                candidate = f"state[{rng.choice(pool)}]"
                 if candidate not in names:
-                    names[pin] = candidate
                     break
+            while candidate in names:
+                candidate = f"state[{rng.randrange(count)}]"
+            names[pin] = candidate
         if number in (0, 1) and spare:
             names[spare[0]] = f"switch{number}"
         ports = ", ".join(f".I{pin}({net})" for pin, net in enumerate(names))
@@ -342,6 +450,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                          f"(.C(clk), .CE({enable}), .R({reset}), .D(lut[{number}]), .Q(state[{number}]));")
     for output in range(4):
         taps = [f"state[{number}]" for number in range(output, count, max(1, count // 6))][:6]
+        taps += [f"dsp_p[{48 * number}]" for number in range(output, len(dsp_sites), 4)]
         lines.append(f"    assign led[{output}] = " + " ^ ".join(taps) + ";")
     lines += ["endmodule", ""]
     fixed = []
@@ -366,6 +475,8 @@ def main():
                         help="open build directory of an accepted replay not yet in the ledger (repeatable)")
     parser.add_argument("--pass-through", action="store_true",
                         help="first route flip-flop outputs through switches in INT tiles without LUTs")
+    parser.add_argument("--hard-inputs", type=Path, help="DSP and RAM input table from vivado/DumpHardBlockInputs.java")
+    parser.add_argument("--dsps", type=int, default=0, help="DSP48E1 sites to fill, chosen at random (part limit 90)")
     parser.add_argument("--no-bounce", action="store_true", help="only direct and one-launch paths")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
@@ -377,17 +488,20 @@ def main():
         subtract_build(uncovered, run)
     fabric = Fabric(database, uncovered, load_nodes(args.nodes))
     layout = clb_layout(Path(database.db_root))
-    passed = [0]
+    passed = [0, 0, 0]
     cells, source, fixed, directed, new_total = generate(fabric, layout, args.seed, args.letters, args.ring_pin,
                                                           not args.no_bounce, args.fraction,
-                                                          args.pass_through, passed)
+                                                          args.pass_through, passed,
+                                                          load_hard_inputs(args.hard_inputs) if args.hard_inputs else None,
+                                                          args.dsps)
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "fixed-routes.txt").write_text(fixed)
     (args.output / "placements.tsv").write_text(
         "site\tbel\n" + "".join(f"{cell[4]}\t{cell[5]}6LUT\n" for cell in cells))
     print(f"Prepared {len(cells)} LUT and flip-flop pairs; {directed} inputs directed through choices "
-          f"that would set {new_total} positions without evidence ({passed[0]} pass through INT tiles without LUTs)")
+          f"that would set {new_total} positions without evidence ({passed[0]} pass through INT tiles without LUTs; "
+          f"{passed[1]} DSP inputs set {passed[2]})")
 
 
 if __name__ == "__main__":
