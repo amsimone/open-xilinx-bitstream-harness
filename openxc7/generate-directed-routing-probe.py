@@ -129,8 +129,9 @@ def clb_layout(root):
     return layout
 
 
-def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0):
+def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None):
     rng = Random(seed)
+    passed = passed if passed is not None else [0]
     # Slices in CLB tiles with an INT tile at the same coordinates.
     cells, clb_of = [], {}
     for tile in sorted(fabric.grid.tiles()):
@@ -170,6 +171,87 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0):
     def free(node, net):
         return owner.get(node, net) == net
 
+    def commit(number, pin, net, path, nodes, gain):
+        nonlocal directed, new_total
+        tile, tile_type, int_tile, coord, site, letter = cells[number]
+        pins, imux, outs = layout[tile_type]
+        pin_wire = pins[coord][f"{letter}{pin + 1}"]
+        for node in nodes:
+            owner[node] = net
+        claimed.update(gain)
+        new_total += len(gain)
+        inputs[number][pin] = net
+        directed += 1
+        source = cells[net]
+        origin = source_at[path[0][0], path[0][2]]
+        # Site pips at both ends let router2 adopt the arc as complete instead of rerouting it.
+        routes[net].append(f"SITEWIRE/{source[4]}/{source[5]}Q->{origin[1]}/{origin[2]}")
+        routes[net].append(f"{origin[1]}/{origin[2]}->{origin[1]}/{origin[3]}")
+        for t, d, s in path:
+            routes[net].append(f"{t}/{s}->{t}/{d}")
+        routes[net].append(f"{tile}/{tile_type[:5]}_IMUX{imux[pin_wire]}->{tile}/{pin_wire}")
+        routes[net].append(f"{tile}/{pin_wire}->SITEWIRE/{site}/{letter}{pin + 1}")
+
+    if pass_through:
+        # LUT inputs by the INT IMUX wire that feeds them.
+        sink_at = {}
+        for number, (tile, tile_type, int_tile, coord, site, letter) in enumerate(cells):
+            pins, imux, outs = layout[tile_type]
+            for pin in range(6):
+                if pin != ring_pin:
+                    sink_at[int_tile, prefix[int_tile[:5]][0] + str(imux[pins[coord][f"{letter}{pin + 1}"]])] = (number, pin)
+        imux_downhill = {}
+        for kind in ("INT_L", "INT_R"):
+            table = collections.defaultdict(list)
+            for dst, sources in fabric.pips[kind].items():
+                if dst.startswith(prefix[kind][0]) and dst[len(prefix[kind][0]):].isdigit():
+                    for src in sources:
+                        if (dst, src) in fabric.bits[kind]:
+                            table[src].append(dst)
+            imux_downhill[kind] = table
+        clb_int = {cell[2] for cell in cells}
+        others = sorted(tile for tile in fabric.base if tile not in clb_int)
+        rng.shuffle(others)
+        for middle in others:
+            kind = middle[:5]
+            for dst, sources in fabric.pips[kind].items():
+                # Ends of the wire this switch launches, in INT tiles that have LUT inputs.
+                ends = [(t, w) for t, w in fabric.members.get(fabric.node(middle, dst), ())
+                        if t != middle and t in clb_int]
+                if not ends:
+                    continue
+                best = None
+                for src in sources:
+                    gain_middle = fabric.new_positions(middle, dst, src, claimed)
+                    if not gain_middle:
+                        continue
+                    ups = [(t, d, s) for t, d, s in fabric.drivers(middle, src) if (t, s) in source_at]
+                    if not ups:
+                        continue
+                    for end_tile, end_wire in ends:
+                        for sink in imux_downhill[end_tile[:5]].get(end_wire, ()):
+                            target = sink_at.get((end_tile, sink))
+                            if target is None or inputs[target[0]][target[1]] is not None:
+                                continue
+                            for up in ups:
+                                net = source_at[up[0], up[2]][0]
+                                if net in inputs[target[0]]:
+                                    continue
+                                path = [up, (middle, dst, src), (end_tile, sink, end_wire)]
+                                nodes = [fabric.node(t, d) for t, d, _ in path]
+                                if not all(free(node, net) for node in nodes):
+                                    continue
+                                gain = set(gain_middle)
+                                for t, d, s in (path[0], path[2]):
+                                    gain.update(fabric.new_positions(t, d, s, claimed))
+                                score = len(gain_middle) * 4 + len(gain) + rng.random() * 0.5
+                                if best is None or score > best[0]:
+                                    best = (score, target, net, path, nodes, gain)
+                if best is not None:
+                    _, (number, pin), net, path, nodes, gain = best
+                    commit(number, pin, net, path, nodes, gain)
+                    passed[0] += 1
+
     order = list(range(count))
     rng.shuffle(order)
     for number in order:
@@ -177,7 +259,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0):
         pins, imux, outs = layout[tile_type]
         kind = int_tile[:5]
         for pin in range(6):
-            if pin == ring_pin:
+            if pin == ring_pin or inputs[number][pin] is not None:
                 continue
             pin_wire = pins[coord][f"{letter}{pin + 1}"]
             sink = prefix[kind][0] + str(imux[pin_wire])
@@ -216,21 +298,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0):
             if best is None:
                 continue
             _, net, path, nodes, gain = best
-            for node in nodes:
-                owner[node] = net
-            claimed.update(gain)
-            new_total += len(gain)
-            inputs[number][pin] = net
-            directed += 1
-            source = cells[net]
-            origin = source_at[path[0][0], path[0][2]]
-            # Site pips at both ends let router2 adopt the arc as complete instead of rerouting it.
-            routes[net].append(f"SITEWIRE/{source[4]}/{source[5]}Q->{origin[1]}/{origin[2]}")
-            routes[net].append(f"{origin[1]}/{origin[2]}->{origin[1]}/{origin[3]}")
-            for t, d, s in path:
-                routes[net].append(f"{t}/{s}->{t}/{d}")
-            routes[net].append(f"{tile}/{tile_type[:5]}_IMUX{imux[pin_wire]}->{tile}/{pin_wire}")
-            routes[net].append(f"{tile}/{pin_wire}->SITEWIRE/{site}/{letter}{pin + 1}")
+            commit(number, pin, net, path, nodes, gain)
 
     lines = ["module dense_routing_probe(input wire clk, switch0, switch1, output wire [3:0] led);",
              f"    wire [{count - 1}:0] state, lut;"]
@@ -282,6 +350,8 @@ def main():
                         help="LUT input left to the router for the flip-flop ring")
     parser.add_argument("--fraction", type=float, default=1.0,
                         help="share of slices to fill; four letters need a few free slices for the LED logic")
+    parser.add_argument("--pass-through", action="store_true",
+                        help="first route flip-flop outputs through switches in INT tiles without LUTs")
     parser.add_argument("--no-bounce", action="store_true", help="only direct and one-launch paths")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
@@ -290,15 +360,17 @@ def main():
     database = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART)
     fabric = Fabric(database, load_uncovered(args.ledger), load_nodes(args.nodes))
     layout = clb_layout(Path(database.db_root))
+    passed = [0]
     cells, source, fixed, directed, new_total = generate(fabric, layout, args.seed, args.letters, args.ring_pin,
-                                                          not args.no_bounce, args.fraction)
+                                                          not args.no_bounce, args.fraction,
+                                                          args.pass_through, passed)
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "fixed-routes.txt").write_text(fixed)
     (args.output / "placements.tsv").write_text(
         "site\tbel\n" + "".join(f"{cell[4]}\t{cell[5]}6LUT\n" for cell in cells))
     print(f"Prepared {len(cells)} LUT and flip-flop pairs; {directed} inputs directed through choices "
-          f"that would set {new_total} positions without evidence")
+          f"that would set {new_total} positions without evidence ({passed[0]} pass through INT tiles without LUTs)")
 
 
 if __name__ == "__main__":
