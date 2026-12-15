@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -lt 1 || $# -gt 3 ]]; then
-    printf 'Usage: %s <Basys 3 open build run> [--readable-edif] [--exact-lookups]\n' "$0" >&2
+if [[ $# -lt 1 || $# -gt 4 ]]; then
+    printf 'Usage: %s <Basys 3 open build run> [--readable-edif] [--exact-lookups] [--allow-lut-count-over-part-limit]\n' "$0" >&2
     exit 2
 fi
 build=$(realpath -e -- "$1")
@@ -13,6 +13,9 @@ for option in "$@"; do
     case "$option" in
         --readable-edif) replay_options+=(readable-edif) ;;
         --exact-lookups) replay_options+=(exact-lookups); exact_lookups=true ;;
+        # Dense probes touch more LUT sites than the xc7a35t licence count. The die has the sites, and the
+        # check only counts cells, so this turns Vivado's UTLZ-1 count error into a logged warning.
+        --allow-lut-count-over-part-limit) replay_options+=(allow-lut-count-over-part-limit) ;;
         *) printf 'Unknown replay option %s\n' "$option" >&2; exit 2 ;;
     esac
 done

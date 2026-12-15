@@ -41,7 +41,14 @@ sha256sum -- source.v constraints.xdc "$chipdb" "$part_file" > inputs.sha256
 
 trap 'printf "Open build failed in %s. See %s\n" "$stage" "$run_dir" >&2' ERR
 stage=synthesis
-yosys -p "synth_xilinx -flatten -abc9 -arch xc7 -top $top; write_json synthesized.json" source.v > yosys.log 2>&1
+# Pre-mapped netlists with tens of thousands of placed primitives can set OPEN_SYNTH_ABC9=0, which
+# keeps ABC9 from boxing every primitive. Plain ABC still maps the remaining generic logic.
+abc_flag=-abc9
+if [[ ${OPEN_SYNTH_ABC9:-1} == 0 ]]; then
+    abc_flag=
+    printf 'synth_abc9\tdisabled\n' >> build.tsv
+fi
+yosys -p "synth_xilinx -flatten $abc_flag -arch xc7 -top $top; write_json synthesized.json" source.v > yosys.log 2>&1
 stage=place-and-route
 nextpnr-xilinx --chipdb "$chipdb" --xdc constraints.xdc --json synthesized.json \
     --seed "$seed" --write routed.json --report timing.json --fasm design.fasm > nextpnr.log 2>&1

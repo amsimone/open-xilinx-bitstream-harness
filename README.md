@@ -2,7 +2,7 @@
 
 This repository contains the experiments and verification tools for an open Xilinx 7-series bitstream flow. The first target is the Digilent Basys 3 and its Artix-7 `xc7a35tcpg236-1`. The reference tool is Vivado **2026.2, SW build 6713330**. Project X-Ray provides the starting database.
 
-The reproduced Basys 3 ledger has independent evidence for **7,969,150 of 17,408,352 frame data positions (45.78%)**. This software milestone includes fixed-route replays, controlled bitstream comparisons, and timing benchmarks. Board programming, masked readback, and functional validation are pending. [Status and restart guide](docs/resume-basys3.md) · [Reproduced coverage record](https://github.com/amsimone/open-xilinx-bitstream-definitions/blob/30854ab9fb86f1014523c207f0032d31983554b6/devices/xc7a35tcpg236-1/basys3-device-coverage.json)
+The reproduced Basys 3 ledger has independent evidence for **8,948,459 of 17,408,352 frame data positions (51.40%)**. This software milestone includes fixed-route replays, controlled bitstream comparisons, and timing benchmarks. Board programming, masked readback, and functional validation are pending. [Status and restart guide](docs/resume-basys3.md) · [Reproduced coverage record](https://github.com/amsimone/open-xilinx-bitstream-definitions/blob/7133a1bb159d57f5d9f4091189ff5417eab5c68e/devices/xc7a35tcpg236-1/basys3-device-coverage.json)
 
 ## Repository layout
 
@@ -19,4 +19,4 @@ The [companion definitions repository](https://github.com/amsimone/open-xilinx-b
 2. Run the [first clocked build and feature ledger](docs/experiments.md#build-ledger).
 3. Use the [verification workflow](.agents/skills/xc7-bitstream-verification/SKILL.md) to scope experiments and record independent comparisons.
 
-[Experiment guide](docs/experiments.md) · [Project design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md)
+[Experiment guide](docs/experiments.md) · [Additional board targets](docs/board-targets.md) · [Project design notes](docs/open-xilinx-bitstream-toolchain-design-notes.md)

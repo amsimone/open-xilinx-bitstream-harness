@@ -27,6 +27,10 @@ set_property CONFIG_VOLTAGE 3.3 [current_design]
 set_property BITSTREAM.GENERAL.COMPRESS FALSE [current_design]
 set_property BITSTREAM.GENERAL.CRC DISABLE [current_design]
 set_property BITSTREAM.SEU.ESSENTIALBITS NO [current_design]
+if {"allow-lut-count-over-part-limit" in $argv} {
+    puts "Replay option: drc.disableLUTOverUtilError 1 (LUT cell count above the xc7a35t limit allowed)"
+    set_param drc.disableLUTOverUtilError 1
+}
 place_design
 if {[file isfile wide-mux-placements.tsv]} {
     set placements [open wide-mux-placements.tsv r]
