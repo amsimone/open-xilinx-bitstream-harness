@@ -26,6 +26,7 @@ from prjxray_corrections import PART
 
 # FAN_ALT6 and FAN_ALT7 are the only way to the slice clock enables, so never borrow them as hops.
 RESERVED = {"FAN_ALT6", "FAN_ALT7"}
+WRAPPED = re.compile(r"_N\d_3$")
 TILE = re.compile(r"^(INT_[LR]|CLBL[LM]_[LR])_X(\d+)Y(\d+)$")
 
 
@@ -99,6 +100,19 @@ class Fabric:
                 table[dst, src] = [(bit.word_column, bit.word_bit) for bit in bits if bit.isset]
             self.bits[tile_type] = table
 
+    @staticmethod
+    def allowed(tile, dst, src):
+        """False for choices whose Project X-Ray bits Vivado replays did not reproduce (seen in probe p3)."""
+        x, y = map(int, re.search(r"_X(\d+)Y(\d+)$", tile).groups())
+        # Wires entering from the row above wrap at the bottom of a region and beside the clock row;
+        # Vivado sets those choices one frame over (as with BYP_ALT0.BYP_BOUNCE_N3_3 at the bottom row).
+        if y % 25 == 0 and WRAPPED.search(src):
+            return False
+        # Launches toward the configuration column from INT_L_X36 set none of the predicted bits.
+        if x == 36 and dst.startswith(("EE4BEG", "WL1BEG_N3")):
+            return False
+        return True
+
     def node(self, tile, wire):
         return self.node_of.get((tile, wire), f"{tile}/{wire}")
 
@@ -119,7 +133,8 @@ class Fabric:
         for member_tile, member_wire in self.members.get(node, [(tile, wire)]):
             if member_tile in self.base:
                 for src in self.pips[member_tile[:5]].get(member_wire, ()):
-                    result.append((member_tile, member_wire, src))
+                    if self.allowed(member_tile, member_wire, src):
+                        result.append((member_tile, member_wire, src))
         return result
 
 
@@ -155,7 +170,7 @@ def load_hard_inputs(path):
 
 
 # RAMB18E1 logical ports by physical site pin. The lower half of a BRAM tile is a FIFO18E1 site with its
-# own names for three of them; WEA1, WEA3, the upper WEBWE pins and ADDR*TIEHIGH have no port of their own.
+# own names for three of them. ADDR*TIEHIGH have no port of their own.
 BRAM_BUSES = {"ADDRARDADDR": 14, "ADDRBWRADDR": 14, "DIADI": 16, "DIBDI": 16, "DIPADIP": 2, "DIPBDIP": 2,
               "WEA": 2, "WEBWE": 4}
 BRAM_SINGLE = {"ENARDEN": "ENARDEN", "RDEN": "ENARDEN", "ENBWREN": "ENBWREN", "WREN": "ENBWREN",
@@ -170,8 +185,8 @@ def bram_port(pin):
     if not match or match.group(1) not in BRAM_BUSES:
         return None
     port, index = match.group(1), int(match.group(2))
-    if port == "WEA":
-        return (port, index // 2) if index in (0, 2) else None
+    if port in ("WEA", "WEBWE"):
+        return None  # nextpnr spreads each write enable over a pair of pins; leave them to the router
     return (port, index) if index < BRAM_BUSES[port] else None
 
 
@@ -294,7 +309,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         sink_node = fabric.node(int_tile, sink)
         best = None
         for src in fabric.pips[kind].get(sink, ()):
-            if (sink, src) not in fabric.bits[kind]:
+            if (sink, src) not in fabric.bits[kind] or not fabric.allowed(int_tile, sink, src):
                 continue
             gain_last = fabric.new_positions(int_tile, sink, src, claimed)
             options = []
@@ -376,6 +391,8 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                     continue
                 best = None
                 for src in sources:
+                    if not fabric.allowed(middle, dst, src):
+                        continue
                     gain_middle = fabric.new_positions(middle, dst, src, claimed)
                     if not gain_middle:
                         continue
@@ -384,6 +401,8 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                         continue
                     for end_tile, end_wire in ends:
                         for sink in imux_downhill[end_tile[:5]].get(end_wire, ()):
+                            if not fabric.allowed(end_tile, sink, end_wire):
+                                continue
                             target = sink_at.get((end_tile, sink))
                             if target is None or inputs[target[0]][target[1]] is not None:
                                 continue
@@ -420,7 +439,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
             sink_node = fabric.node(int_tile, sink)
             best = None
             for src in fabric.pips[kind].get(sink, ()):
-                if (sink, src) not in fabric.bits[kind]:
+                if (sink, src) not in fabric.bits[kind] or not fabric.allowed(int_tile, sink, src):
                     continue
                 gain_last = fabric.new_positions(int_tile, sink, src, claimed)
                 # Paths: [(tile, dst, src)] ending at a flip-flop LOGIC_OUTS wire.
