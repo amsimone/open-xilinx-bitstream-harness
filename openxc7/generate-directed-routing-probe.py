@@ -291,16 +291,26 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     directed = 0
     new_total = 0
 
+    driver = {}           # node -> the (tile, dst, src) switch that drives it
+
     def free(node, net):
         return owner.get(node, net) == net
+
+    def single_driver(path, nodes):
+        """A net may reuse its own wire, but only through the switch that already drives it."""
+        return all(driver.get(node, step) == step for node, step in zip(nodes, path))
+
+    def take(path, nodes, net):
+        for node, step in zip(nodes, path):
+            owner[node] = net
+            driver[node] = step
 
     def commit(number, pin, net, path, nodes, gain):
         nonlocal directed, new_total
         tile, tile_type, int_tile, coord, site, letter = cells[number]
         pins, imux, outs = layout[tile_type]
         pin_wire = pins[coord][f"{letter}{pin + 1}"]
-        for node in nodes:
-            owner[node] = net
+        take(path, nodes, net)
         claimed.update(gain)
         new_total += len(gain)
         inputs[number][pin] = net
@@ -351,7 +361,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                 if net in dsp_driven[site].values():
                     continue
                 nodes = [fabric.node(t, d) for t, d, _ in path]
-                if not all(free(node, net) for node in nodes) or not free(sink_node, net):
+                if not all(free(node, net) for node in nodes) or not single_driver(path, nodes) or not free(sink_node, net):
                     continue
                 gain = set(gain_last)
                 for t, d, s_ in path[:-1]:
@@ -362,8 +372,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         if best is None:
             continue
         _, net, path, nodes, gain = best
-        for node in nodes:
-            owner[node] = net
+        take(path, nodes, net)
         claimed.update(gain)
         new_total += len(gain)
         directed += 1
@@ -435,7 +444,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                                     continue
                                 path = [up, (middle, dst, src), (end_tile, sink, end_wire)]
                                 nodes = [fabric.node(t, d) for t, d, _ in path]
-                                if not all(free(node, net) for node in nodes):
+                                if not all(free(node, net) for node in nodes) or not single_driver(path, nodes):
                                     continue
                                 gain = set(gain_middle)
                                 for t, d, s in (path[0], path[2]):
@@ -483,7 +492,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                     if net in inputs[number] or not acyclic(net, number):
                         continue
                     nodes = [fabric.node(t, d) for t, d, _ in path]
-                    if not all(free(node, net) for node in nodes) or not free(sink_node, net):
+                    if not all(free(node, net) for node in nodes) or not single_driver(path, nodes) or not free(sink_node, net):
                         continue
                     gain = set(gain_last)
                     for t, d, s in path[:-1]:
