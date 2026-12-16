@@ -231,7 +231,7 @@ def dsp_instance(number, site, driven):
 
 
 def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None,
-             hard=None, dsp_count=0, bram_count=0):
+             hard=None, dsp_count=0, bram_count=0, lut_sources=False):
     rng = Random(seed)
     passed = passed if passed is not None else [0, 0, 0]
     # Slices in CLB tiles with an INT tile at the same coordinates.
@@ -262,6 +262,27 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         index = outs[pins[coord][letter + "Q"]]
         source_at[int_tile, prefix[int_tile[:5]][1] + str(index)] = (number, tile, pins[coord][letter + "Q"],
                                                                       f"{tile_type[:5]}_LOGIC_OUTS{index}")
+        if lut_sources:
+            # LUT outputs reach the other LOGIC_OUTS mux inputs; net count + n is lut[n].
+            index = outs[pins[coord][letter]]
+            source_at[int_tile, prefix[int_tile[:5]][1] + str(index)] = (count + number, tile, pins[coord][letter],
+                                                                          f"{tile_type[:5]}_LOGIC_OUTS{index}")
+    # A LUT output feeds only LUTs ranked after its own, so the directed nets add no combinational loop.
+    rank = list(range(count))
+    rng.shuffle(rank)
+
+    def acyclic(net, number):
+        return net < count or rank[net - count] < rank[number]
+
+    def net_name(net):
+        return f"state[{net}]" if net < count else f"lut[{net - count}]"
+
+    def site_start(net, origin):
+        source = cells[net % count]
+        if net < count:
+            return [f"SITEWIRE/{source[4]}/{source[5]}Q->{origin[1]}/{origin[2]}"]
+        return [f"SITEWIRE/{source[4]}/{source[5]}6LUT_O6->SITEWIRE/{source[4]}/{source[5]}",
+                f"SITEWIRE/{source[4]}/{source[5]}->{origin[1]}/{origin[2]}"]
 
     owner = {}            # node -> net number
     claimed = set()
@@ -284,10 +305,9 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         new_total += len(gain)
         inputs[number][pin] = net
         directed += 1
-        source = cells[net]
         origin = source_at[path[0][0], path[0][2]]
         # Site pips at both ends let router2 adopt the arc as complete instead of rerouting it.
-        routes[net].append(f"SITEWIRE/{source[4]}/{source[5]}Q->{origin[1]}/{origin[2]}")
+        routes[net].extend(site_start(net, origin))
         routes[net].append(f"{origin[1]}/{origin[2]}->{origin[1]}/{origin[3]}")
         for t, d, s in path:
             routes[net].append(f"{t}/{s}->{t}/{d}")
@@ -348,9 +368,8 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         new_total += len(gain)
         directed += 1
         dsp_driven[site][pin] = net
-        source = cells[net]
         origin = source_at[path[0][0], path[0][2]]
-        routes[net].append(f"SITEWIRE/{source[4]}/{source[5]}Q->{origin[1]}/{origin[2]}")
+        routes[net].extend(site_start(net, origin))
         routes[net].append(f"{origin[1]}/{origin[2]}->{origin[1]}/{origin[3]}")
         for t, d, s_ in path:
             routes[net].append(f"{t}/{s_}->{t}/{d}")
@@ -412,7 +431,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                                 continue
                             for up in ups:
                                 net = source_at[up[0], up[2]][0]
-                                if net in inputs[target[0]]:
+                                if net in inputs[target[0]] or not acyclic(net, target[0]):
                                     continue
                                 path = [up, (middle, dst, src), (end_tile, sink, end_wire)]
                                 nodes = [fabric.node(t, d) for t, d, _ in path]
@@ -461,7 +480,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                                                     (int_tile, sink, src)])
                 for path in options:
                     net = source_at[path[0][0], path[0][2]][0]
-                    if net in inputs[number]:
+                    if net in inputs[number] or not acyclic(net, number):
                         continue
                     nodes = [fabric.node(t, d) for t, d, _ in path]
                     if not all(free(node, net) for node in nodes) or not free(sink_node, net):
@@ -482,7 +501,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     if dsp_sites:
         lines.append(f"    wire [{48 * len(dsp_sites) - 1}:0] dsp_p;")
         for number, site in enumerate(dsp_sites):
-            driven = {pin: f"state[{net}]" for pin, net in dsp_driven[site].items()}
+            driven = {pin: net_name(net) for pin, net in dsp_driven[site].items()}
             # Pins without a useful directed path still take a flip-flop, so every IMUX-fed pin is routed.
             for pin, *_ in hard[site][1]:
                 driven.setdefault(pin, f"state[{rng.randrange(count)}]")
@@ -490,7 +509,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     if bram_sites:
         lines.append(f"    wire [{16 * len(bram_sites) - 1}:0] bram_do;")
         for number, site in enumerate(bram_sites):
-            driven = {pin: f"state[{net}]" for pin, net in dsp_driven[site].items()}
+            driven = {pin: net_name(net) for pin, net in dsp_driven[site].items()}
             for pin, *_ in hard[site][1]:
                 driven.setdefault(pin, f"state[{rng.randrange(count)}]")
             lines.append(bram_instance(number, site, driven))
@@ -501,7 +520,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     for number, (tile, tile_type, int_tile, coord, site, letter) in enumerate(cells):
         nets = inputs[number]
         nets[ring_pin] = (number - 1) % count
-        names = [f"state[{net}]" if net is not None else None for net in nets]
+        names = [net_name(net) if net is not None else None for net in nets]
         spare = [n for n in range(6) if names[n] is None]
         for pin in spare:
             # Nearby flip-flops keep the free nets short, so they do not crowd the locked switches.
@@ -539,7 +558,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     fixed = []
     for net in sorted(routes):
         for pip in dict.fromkeys(routes[net]):
-            fixed.append(f"state[{net}] {pip}")
+            fixed.append(f"{net_name(net)} {pip}")
     return cells, "\n".join(lines), "\n".join(fixed) + "\n", directed, new_total
 
 
@@ -562,6 +581,8 @@ def main():
     parser.add_argument("--hard-inputs", type=Path, help="DSP and RAM input table from vivado/DumpHardBlockInputs.java")
     parser.add_argument("--dsps", type=int, default=0, help="DSP48E1 sites to fill, chosen at random (part limit 90)")
     parser.add_argument("--brams", type=int, default=0, help="RAMB18 sites to fill, chosen at random (part limit 100)")
+    parser.add_argument("--lut-sources", action="store_true",
+                        help="also direct LUT outputs (acyclic by a random ranking), not only flip-flop outputs")
     parser.add_argument("--no-bounce", action="store_true", help="only direct and one-launch paths")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
@@ -578,7 +599,7 @@ def main():
                                                           not args.no_bounce, args.fraction,
                                                           args.pass_through, passed,
                                                           load_hard_inputs(args.hard_inputs) if args.hard_inputs else None,
-                                                          args.dsps, args.brams)
+                                                          args.dsps, args.brams, args.lut_sources)
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "fixed-routes.txt").write_text(fixed)
