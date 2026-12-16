@@ -231,7 +231,7 @@ def dsp_instance(number, site, driven):
 
 
 def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None,
-             hard=None, dsp_count=0, bram_count=0, lut_sources=False):
+             hard=None, dsp_count=0, bram_count=0, lut_sources=False, deep=False):
     rng = Random(seed)
     passed = passed if passed is not None else [0, 0, 0]
     # Slices in CLB tiles with an INT tile at the same coordinates.
@@ -428,7 +428,13 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                     gain_middle = fabric.new_positions(middle, dst, src, claimed)
                     if not gain_middle:
                         continue
-                    ups = [(t, d, s) for t, d, s in fabric.drivers(middle, src) if (t, s) in source_at]
+                    # Prefixes from a flip-flop or LUT output to the middle switch's source wire.
+                    ups = []
+                    for up in fabric.drivers(middle, src):
+                        if (up[0], up[2]) in source_at:
+                            ups.append([up])
+                        elif deep and up[2] not in RESERVED:
+                            ups += [[top, up] for top in fabric.drivers(up[0], up[2]) if (top[0], top[2]) in source_at]
                     if not ups:
                         continue
                     for end_tile, end_wire in ends:
@@ -438,17 +444,20 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                             target = sink_at.get((end_tile, sink))
                             if target is None or inputs[target[0]][target[1]] is not None:
                                 continue
-                            for up in ups:
-                                net = source_at[up[0], up[2]][0]
+                            for prefix_path in ups:
+                                net = source_at[prefix_path[0][0], prefix_path[0][2]][0]
                                 if net in inputs[target[0]] or not acyclic(net, target[0]):
                                     continue
-                                path = [up, (middle, dst, src), (end_tile, sink, end_wire)]
+                                path = prefix_path + [(middle, dst, src), (end_tile, sink, end_wire)]
                                 nodes = [fabric.node(t, d) for t, d, _ in path]
+                                if len(set(nodes)) < len(nodes):
+                                    continue
                                 if not all(free(node, net) for node in nodes) or not single_driver(path, nodes):
                                     continue
                                 gain = set(gain_middle)
-                                for t, d, s in (path[0], path[2]):
-                                    gain.update(fabric.new_positions(t, d, s, claimed))
+                                for t, d, s in path:
+                                    if (t, d, s) != (middle, dst, src):
+                                        gain.update(fabric.new_positions(t, d, s, claimed))
                                 score = len(gain_middle) * 4 + len(gain) + rng.random() * 0.5
                                 if best is None or score > best[0]:
                                     best = (score, target, net, path, nodes, gain)
@@ -482,9 +491,10 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                     for up_tile, up_dst, up_src in fabric.drivers(int_tile, src):
                         if (up_tile, up_src) in source_at:
                             options.append([(up_tile, up_dst, up_src), (int_tile, sink, src)])
-                        elif depth2 and up_tile == int_tile and up_src.startswith(("FAN_ALT", "BYP_ALT")) and up_src not in RESERVED:
+                        elif depth2 and up_src not in RESERVED and (deep or (
+                                up_tile == int_tile and up_src.startswith(("FAN_ALT", "BYP_ALT")))):
                             for top_tile, top_dst, top_src in fabric.drivers(up_tile, up_src):
-                                if top_tile == up_tile and (top_tile, top_src) in source_at:
+                                if (deep or top_tile == up_tile) and (top_tile, top_src) in source_at:
                                     options.append([(top_tile, top_dst, top_src), (up_tile, up_dst, up_src),
                                                     (int_tile, sink, src)])
                 for path in options:
@@ -492,6 +502,8 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                     if net in inputs[number] or not acyclic(net, number):
                         continue
                     nodes = [fabric.node(t, d) for t, d, _ in path]
+                    if len(set(nodes)) < len(nodes):
+                        continue
                     if not all(free(node, net) for node in nodes) or not single_driver(path, nodes) or not free(sink_node, net):
                         continue
                     gain = set(gain_last)
@@ -592,6 +604,8 @@ def main():
     parser.add_argument("--brams", type=int, default=0, help="RAMB18 sites to fill, chosen at random (part limit 100)")
     parser.add_argument("--lut-sources", action="store_true",
                         help="also direct LUT outputs (acyclic by a random ranking), not only flip-flop outputs")
+    parser.add_argument("--deep", action="store_true",
+                        help="allow two switches before the chosen one, so switches fed by other wires' ends are reached")
     parser.add_argument("--no-bounce", action="store_true", help="only direct and one-launch paths")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
@@ -608,7 +622,7 @@ def main():
                                                           not args.no_bounce, args.fraction,
                                                           args.pass_through, passed,
                                                           load_hard_inputs(args.hard_inputs) if args.hard_inputs else None,
-                                                          args.dsps, args.brams, args.lut_sources)
+                                                          args.dsps, args.brams, args.lut_sources, args.deep)
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "fixed-routes.txt").write_text(fixed)
