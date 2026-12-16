@@ -51,7 +51,16 @@ if [[ -n $fixed_routes_file ]]; then
     printf 'fixed_routes\t%s\n' "$(wc -l < fixed-routes.txt)" >> build.tsv
     printf 'nextpnr_binary\t%s\n' "$(sha256sum < "$(command -v "$nextpnr")" | cut -d' ' -f1)" >> build.tsv
 fi
-sha256sum -- source.v constraints.xdc "$chipdb" "$part_file" ${fixed_routes[@]:+fixed-routes.txt} > inputs.sha256
+# NEXTPNR_PIP_BLACKLIST_TILE names pips (TILE.DST.SRC per line) the router must not use in those tiles.
+blacklist=()
+if [[ -n ${NEXTPNR_PIP_BLACKLIST_TILE:-} ]]; then
+    cp -- "$NEXTPNR_PIP_BLACKLIST_TILE" pip-blacklist-tile.txt
+    export NEXTPNR_PIP_BLACKLIST_TILE=$run_dir/pip-blacklist-tile.txt
+    blacklist=(pip-blacklist-tile.txt)
+    printf 'pip_blacklist_tile\t%s\n' "$(wc -l < pip-blacklist-tile.txt)" >> build.tsv
+fi
+sha256sum -- source.v constraints.xdc "$chipdb" "$part_file" ${fixed_routes[@]:+fixed-routes.txt} \
+    ${blacklist[@]:+"${blacklist[@]}"} > inputs.sha256
 
 trap 'printf "Open build failed in %s. See %s\n" "$stage" "$run_dir" >&2' ERR
 stage=synthesis
