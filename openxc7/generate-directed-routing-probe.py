@@ -26,7 +26,8 @@ from prjxray_corrections import PART
 
 # FAN_ALT6 and FAN_ALT7 are the only way to the slice clock enables, so never borrow them as hops.
 RESERVED = {"FAN_ALT6", "FAN_ALT7"}
-WRAPPED = re.compile(r"_N\d_3$")
+WRAPPED = re.compile(r"_(N\d_3|S\d_0)$")
+SINGLE = re.compile(r"^[NSEW][LR]1(BEG|END)")
 TILE = re.compile(r"^(INT_[LR]|CLBL[LM]_[LR])_X(\d+)Y(\d+)$")
 
 
@@ -106,10 +107,10 @@ class Fabric:
         x, y = map(int, re.search(r"_X(\d+)Y(\d+)$", tile).groups())
         # Wires entering from the row above wrap at the bottom of a region and beside the clock row;
         # Vivado sets those choices one frame over (as with BYP_ALT0.BYP_BOUNCE_N3_3 at the bottom row).
-        if y % 25 == 0 and WRAPPED.search(src):
-            return False
-        # Probe q1: SR1BEG2 and ER1BEG2 launched in row 0 set bits that Vivado did not reproduce.
-        if y % 25 == 0 and dst.startswith(("SR1BEG", "ER1BEG")):
+        # Rows at the bottom (y % 25 == 0) and top (24) of each half region: wires entering from beyond the row
+        # (*_N<n>_3 below, *_S<n>_0 above) and single-length L1/R1 wires wrap there. Vivado set such choices one
+        # frame over or not at all in probes p3, q1 and q4 (as with BYP_ALT0.BYP_BOUNCE_N3_3 at the bottom row).
+        if y % 25 in (0, 24) and (WRAPPED.search(src) or SINGLE.match(src) or SINGLE.match(dst)):
             return False
         # Launches toward the configuration column from INT_L_X36 set none of the predicted bits.
         if x == 36 and dst.startswith(("EE4BEG", "WL1BEG_N3")):
