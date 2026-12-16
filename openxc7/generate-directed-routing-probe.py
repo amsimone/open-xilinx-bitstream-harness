@@ -231,14 +231,22 @@ def dsp_instance(number, site, driven):
 
 
 def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None,
-             hard=None, dsp_count=0, bram_count=0, lut_sources=False, deep=False):
+             hard=None, dsp_count=0, bram_count=0, lut_sources=False, deep=False, avoid=()):
     rng = Random(seed)
+
+    def avoided(tile):
+        """Tiles inside an --avoid box keep their wires for router2's free nets."""
+        match = TILE.match(tile)
+        if not match:
+            return False
+        x, y = int(match.group(2)), int(match.group(3))
+        return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in avoid)
     passed = passed if passed is not None else [0, 0, 0]
     # Slices in CLB tiles with an INT tile at the same coordinates.
     cells, clb_of = [], {}
     for tile in sorted(fabric.grid.tiles()):
         match = TILE.match(tile)
-        if not match or not match.group(1).startswith("CLB"):
+        if not match or not match.group(1).startswith("CLB") or avoided(tile):
             continue
         info = fabric.grid.gridinfo_at_tilename(tile)
         side = "L" if match.group(1).startswith("CLBLL_L") or match.group(1).startswith("CLBLM_L") else "R"
@@ -338,7 +346,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     rng.shuffle(sinks)
     for site, (pin, int_tile, sink, chain) in sinks:
         kind = int_tile[:5]
-        if int_tile not in fabric.base:
+        if int_tile not in fabric.base or avoided(int_tile):
             continue
         sink_node = fabric.node(int_tile, sink)
         best = None
@@ -414,6 +422,8 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
             rng.shuffle(inner)
             others += inner
         for middle in others:
+            if avoided(middle):
+                continue
             kind = middle[:5]
             for dst, sources in fabric.pips[kind].items():
                 # Ends of the wire this switch launches, in INT tiles that have LUT inputs.
@@ -606,6 +616,8 @@ def main():
                         help="also direct LUT outputs (acyclic by a random ranking), not only flip-flop outputs")
     parser.add_argument("--deep", action="store_true",
                         help="allow two switches before the chosen one, so switches fed by other wires' ends are reached")
+    parser.add_argument("--avoid", action="append", default=[], metavar="X0:X1:Y0:Y1",
+                        help="leave the tiles in this box (inclusive tile coordinates) to router2; repeatable")
     parser.add_argument("--no-bounce", action="store_true", help="only direct and one-launch paths")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
@@ -622,7 +634,8 @@ def main():
                                                           not args.no_bounce, args.fraction,
                                                           args.pass_through, passed,
                                                           load_hard_inputs(args.hard_inputs) if args.hard_inputs else None,
-                                                          args.dsps, args.brams, args.lut_sources, args.deep)
+                                                          args.dsps, args.brams, args.lut_sources, args.deep,
+                                                          [tuple(map(int, box.split(":"))) for box in args.avoid])
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "fixed-routes.txt").write_text(fixed)
