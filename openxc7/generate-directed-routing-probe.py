@@ -27,6 +27,10 @@ from prjxray_corrections import PART
 # FAN_ALT6 and FAN_ALT7 are the only way to the slice clock enables, so never borrow them as hops.
 RESERVED = {"FAN_ALT6", "FAN_ALT7"}
 WRAPPED = re.compile(r"_(N\d_3|S\d_0)$")
+# Every wire entering from below wraps in the bottom row of a half region, and every wire entering from above in
+# the top row: at INT_L_X10Y0, BYP_BOUNCE_N3_2, _3, _6 and _7 are FAN_BOUNCE6, 2, 4 and 0 of the same tile.
+WRAPPED_BOTTOM = re.compile(r"_N\d_\d$")
+WRAPPED_TOP = re.compile(r"_S\d_\d$")
 SINGLE = re.compile(r"^[NSEW][LR]1(BEG|END)")
 TILE = re.compile(r"^(INT_[LR]|CLBL[LM]_[LR])_X(\d+)Y(\d+)$")
 
@@ -113,8 +117,9 @@ class Fabric:
             return False
         # In those rows a source wire can share its node with a wrapped wire of the same tile (FAN_BOUNCE2 and
         # BYP_BOUNCE_N3_3 at INT_L_X20Y0), and nextpnr then emits the parallel wrapped switch for the arc (h121).
-        if y % 25 in (0, 24) and any(t == tile and WRAPPED.search(w)
-                                     for t, w in self.members.get(self.node_of.get((tile, src)), ())):
+        edge = WRAPPED_BOTTOM if y % 25 == 0 else WRAPPED_TOP if y % 25 == 24 else None
+        if edge and any(t == tile and (WRAPPED.search(w) or edge.search(w))
+                        for t, w in self.members.get(self.node_of.get((tile, src)), ())):
             return False
         # Launches toward the configuration column from INT_L_X36 set none of the predicted bits.
         if x == 36 and dst.startswith(("EE4BEG", "WL1BEG_N3")):

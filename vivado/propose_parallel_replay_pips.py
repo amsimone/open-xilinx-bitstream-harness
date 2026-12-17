@@ -18,11 +18,11 @@ def propose(grid, assignments, opened, native, unexplained):
     inputs = {}
     replacements = []
     explained = set()
-    open_only = {coord for coord, value in unexplained.items() if value}
     for (feature, index), expected in sorted(assignments.items()):
         if index or not feature.startswith(("INT_L_X", "INT_R_X")):
             continue
-        if not any(expected[coord] for coord in expected.keys() & open_only):
+        # A field differs where the open choice sets a bit Vivado left clear, or clears one Vivado set.
+        if not any(expected[coord] == unexplained[coord] for coord in expected.keys() & unexplained.keys()):
             continue
         tile, destination, source = feature.split(".")
         kind = tile.split("_X", 1)[0]
@@ -52,7 +52,9 @@ def propose(grid, assignments, opened, native, unexplained):
             explained.update(positions)
             replacements.append((original, requested))
     if explained != unexplained.keys():
-        raise ValueError(f"Directed INT replacements explain {len(explained)} of {len(unexplained)} differences")
+        rest = sorted(unexplained.keys() - explained)
+        raise ValueError(f"Directed INT replacements explain {len(explained)} of {len(unexplained)} differences; "
+                         f"unexplained: {', '.join(f'{c}={unexplained[c]:d}' for c in rest[:12])}")
     return replacements
 
 
