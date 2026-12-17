@@ -162,7 +162,7 @@ index bb007db..2eefc5d 100644
                  }
              } else if (type == "CLK_BUFG_TOP_R" || type == "CLK_BUFG_BOT_R") {
 diff --git a/xilinx/pack_io_xc7.cc b/xilinx/pack_io_xc7.cc
-index be23454..d37ba16 100644
+index be23454..43975c3 100644
 --- a/xilinx/pack_io_xc7.cc
 +++ b/xilinx/pack_io_xc7.cc
 @@ -627,7 +627,10 @@ void XC7Packer::check_valid_pad(CellInfo *ci, std::string type)
@@ -177,3 +177,38 @@ index be23454..d37ba16 100644
      if (is_iob33) {
          if (drive == 4 || drive == 8 || drive == 12) return;
          if (iostandard != "LVCMOS12" && drive == 16) return;
+@@ -838,7 +841,33 @@ void XC7Packer::pack_iologic()
+ 
+     for (auto cell : sorted(ctx->cells)) {
+         CellInfo *ci = cell.second;
+-        if (ci->type == ctx->id("IDELAYE2")) {
++        if (ci->type == ctx->id("IDELAYE2") && str_or_default(ci->params, ctx->id("DELAY_SRC"), "IDATAIN") == "DATAIN" &&
++            ci->attrs.count(ctx->id("BEL"))) {
++            // An internal delay (DATAIN from the fabric) placed by its BEL attribute needs no pad: find the IOB whose
++            // input buffer feeds this IDELAY site, so later IOLOGIC and bank handling see the usual X_IO_BEL.
++            std::string site = ci->attrs.at(ctx->id("BEL")).as_string();
++            site = site.substr(0, site.find('/'));
++            NetInfo *d = get_net_or_empty(ci, ctx->id("IDATAIN"));
++            if (d != nullptr && (d->driver.cell == nullptr || d->name == ctx->id("$PACKER_GND_NET") ||
++                                 d->name == ctx->id("$PACKER_VCC_NET")))
++                disconnect_port(ctx, ci, ctx->id("IDATAIN"));
++            BelId io_bel;
++            for (auto bel : ctx->getBels()) {
++                std::string name = ctx->getBelName(bel).str(ctx);
++                if (!boost::ends_with(name, "/IOB33/INBUF_EN") && !boost::ends_with(name, "/IOB18/INBUF_DCIEN"))
++                    continue;
++                if (get_idelay_site(name) == site) {
++                    io_bel = bel;
++                    break;
++                }
++            }
++            if (io_bel == BelId())
++                log_error("%s '%s' is placed at %s, which no IOB input buffer feeds\n", ci->type.c_str(ctx),
++                          ctx->nameOf(ci), site.c_str());
++            ci->attrs[ctx->id("BEL")] = site + "/IDELAYE2";
++            ci->attrs[ctx->id("X_IO_BEL")] = ctx->getBelName(io_bel).str(ctx);
++            iodelay_to_io[ci->name] = io_bel;
++        } else if (ci->type == ctx->id("IDELAYE2")) {
+             NetInfo *d = get_net_or_empty(ci, ctx->id("IDATAIN"));
+             if (d == nullptr || d->driver.cell == nullptr)
+                 log_error("%s '%s' has disconnected IDATAIN input\n", ci->type.c_str(ctx), ctx->nameOf(ci));
