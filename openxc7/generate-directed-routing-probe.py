@@ -312,6 +312,11 @@ def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, clai
     def free(node):
         return node not in owner
 
+    def ranked(options):
+        """Hops that set the most uncovered positions first, ties in random order."""
+        keyed = [(len(fabric.new_positions(*switch, claimed)), rng.random(), switch, other) for switch, other in options]
+        return [(switch, other) for _, _, switch, other in sorted(keyed, reverse=True)]
+
     def walk_back(node, seen):
         """Switches from a flip-flop output up to node, source first."""
         if node in source_node:
@@ -319,7 +324,7 @@ def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, clai
         options = [(switch, other) for switch, other in backward(node)
                    if from_source.get(other, depth + 1) == from_source[node] - 1 and other not in seen
                    and (other in source_node or free(other))]
-        rng.shuffle(options)
+        options = ranked(options)
         for switch, other in options[:3]:
             rest = walk_back(other, seen | {other})
             if rest is not None:
@@ -335,7 +340,7 @@ def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, clai
             return None
         options = [(switch, other) for switch, other in forward(node)
                    if to_sink.get(other, depth + 1) == to_sink[node] - 1 and other not in seen and free(other)]
-        rng.shuffle(options)
+        options = ranked(options)
         for switch, other in options[:3]:
             rest = walk_forward(other, seen | {other}, net)
             if rest is not None:
