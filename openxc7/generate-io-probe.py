@@ -64,8 +64,9 @@ def main():
                         help="for nextpnr with openxc7/nextpnr-xilinx-io-single-ended.patch: every DRIVE, "
                              "low-voltage standards in every bank, any IDDR INIT and DDR_CLK_EDGE")
     parser.add_argument("--idelay", action="store_true", help="add the in_idelay role")
+    parser.add_argument("--serdes", action="store_true", help="add the out_oserdes and in_iserdes roles")
     args = parser.parse_args()
-    roles = ROLES + (("in_idelay",) if args.idelay else ())
+    roles = ROLES + (("in_idelay",) if args.idelay else ()) + (("out_oserdes", "in_iserdes") if args.serdes else ())
     families = PATCHED_FAMILIES if args.patched_io else FAMILIES
     rng = random.Random(args.seed)
 
@@ -141,6 +142,28 @@ def main():
                      # The control pins of a FIXED delay stay unconnected: tied to constants, they gave
                      # ground routes that Vivado's replay could not keep.
                      f"idelay_{pin}(.IDATAIN(p_{pin}), .DATAOUT(dly_{pin}));")
+        if role == "in_iserdes":
+            # NETWORKING SDR: every control input that reaches the site through an INT IMUX wire is driven.
+            width = rng.randint(2, 8)
+            # With one clock enable FASM2BELs ties CE2 high, and an undriven CLKB is left without a driver;
+            # Vivado's replay could route neither, so both are driven.
+            num_ce = 2
+            inits = ", ".join(f".INIT_Q{n}(1'b{rng.randint(0, 1)}), .SRVAL_Q{n}(1'b{rng.randint(0, 1)})"
+                              for n in range(1, 5))
+            qs = [f"iq{n}_{pin}" for n in range(1, width + 1)]
+            v.append(f"  wire {', '.join(qs)};")
+            v.append(f'  ISERDESE2 #(.INTERFACE_TYPE("NETWORKING"), .DATA_RATE("SDR"), .DATA_WIDTH({width}), '
+                     f'.IOBDELAY("NONE"), .NUM_CE({num_ce}), .SERDES_MODE("MASTER"), {inits}) '
+                     f"iserdes_{pin}(.CLK(c), .CLKB(c), .CLKDIV(c), .D(p_{pin}), .RST(rst[{sum(map(ord, pin)) % 4}]), "
+                     f".CE1(rst[{(sum(map(ord, pin)) + 1) % 4}]), "
+                     + (f".CE2(rst[{(sum(map(ord, pin)) + 2) % 4}]), " if num_ce == 2 else "")
+                     + f".BITSLIP(rst[{(sum(map(ord, pin)) + 3) % 4}]), "
+                     # Unconnected, these clock selects get a ground route behind the site inverter that
+                     # FASM2BELs reads as a constant one, which Vivado's replay then cannot route.
+                     + f".DYNCLKSEL(rst[{(sum(map(ord, pin)) + 2) % 4}]), .DYNCLKDIVSEL(rst[{(sum(map(ord, pin)) + 1) % 4}]), "
+                     + ", ".join(f".Q{n}({q})" for n, q in enumerate(qs, 1)) + ");")
+            taps += qs
+            continue
         if role in ("in_iddr", "in_idelay"):
             source = f"dly_{pin}" if role == "in_idelay" else f"p_{pin}"
             # With OPPOSITE_EDGE Vivado leaves the unused Q3 and Q4 flip-flops at their defaults, while
@@ -163,6 +186,20 @@ def main():
         a, b = f"s[{(2 * i) % len(taps)}]", f"s[{(2 * i + 1) % len(taps)}]"
         if role == "out_plain":
             v.append(f"  reg r_{pin}; always @(posedge c) r_{pin} <= {a} ^ {b}; assign p_{pin} = r_{pin};")
+            continue
+        if role == "out_oserdes":
+            rate = rng.choice(("SDR", "DDR"))
+            width = rng.randint(2, 8) if rate == "SDR" else rng.choice((4, 6, 8))
+            # All eight data inputs are driven: nextpnr routes ground to the ones beyond DATA_WIDTH, where
+            # Vivado ties them high.
+            data = ", ".join(f".D{n}(s[{(2 * i + n) % len(taps)}])" for n in range(1, 9))
+            v.append(f'  OSERDESE2 #(.DATA_RATE_OQ("{rate}"), .DATA_RATE_TQ("BUF"), .DATA_WIDTH({width}), '
+                     f'.TRISTATE_WIDTH(1), .SERDES_MODE("MASTER"), .INIT_OQ(1\'b{rng.randint(0, 1)}), '
+                     f".SRVAL_OQ(1'b{rng.randint(0, 1)})) oserdes_{pin}(.CLK(c), .CLKDIV(c), {data}, "
+                     f".OCE(rst[{(sum(map(ord, pin)) + 1) % 4}]), .RST(rst[{sum(map(ord, pin)) % 4}]), "
+                     # T1 to T4 are driven for the same reason as the ISERDESE2 clock selects.
+                     + "".join(f".T{n}(rst[{(sum(map(ord, pin)) + n) % 4}]), " for n in range(1, 5))
+                     + f".TCE(rst[{(sum(map(ord, pin)) + 3) % 4}]), .OQ(p_{pin}));")
             continue
         edge = rng.choice(("OPPOSITE_EDGE", "SAME_EDGE"))
         sr = rng.choice(("SYNC", "ASYNC"))
