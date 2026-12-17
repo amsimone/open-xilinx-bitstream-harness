@@ -1,0 +1,147 @@
+{
+  "fixture": "Board-independent seed fixture: STARTUP CFGMCLK to BUFG to an 8-bit DONT_TOUCH counter. No top-level ports, so no package pins are driven.",
+  "sources_sha256": {
+    "target_seed_fixture.v": "d6982dd38c9a072c79ad21e03d7792efd14db7da4fa10c0beb0efd885cb506bf",
+    "target_seed_bitstreams.tcl": "1f79e0235b9e8ee7eb3241170eec4398233ac76ec7a68c34837557c66522bb3a",
+    "summarize_target_seed_bitstreams.py": "46cbc4961f108ab46b44b069bf29cdfaed1b586cf5137a7abc1c16e3013bc77b"
+  },
+  "artifact_location": "runs/targets/<board>/seed-fixture/ (ignored)",
+  "targets": {
+    "pynq-z2": {
+      "part": "xc7z020clg400-1",
+      "expected_idcode": "0x03727093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=e0eee445",
+        "part": "7z020clg400",
+        "date": "2026/12/17",
+        "time": "20:22:36"
+      },
+      "bit_bytes": 4045679,
+      "payload_bytes": 4045564,
+      "bit_sha256": "29f77203114ba26bf0446f21ef6ceeb0de46e71f1ccd5884fb01745fa7e266a4",
+      "logic_location_sha256": "8ea888e5d7a392fe6268991ea6a2029e9d93416363fe338b37216345505e7296",
+      "idcodes_written": [
+        "0x03727093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "adalm-pluto": {
+      "part": "xc7z010clg225-1",
+      "expected_idcode": "0x03722093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=e0c57c33",
+        "part": "7z010clg225",
+        "date": "2026/12/17",
+        "time": "20:24:33"
+      },
+      "bit_bytes": 2083855,
+      "payload_bytes": 2083740,
+      "bit_sha256": "d5fc52b0a29960cfd7799b771b2300f8dca40b93bae32c9aebd22f887dad5737",
+      "logic_location_sha256": "1fe076420c53f256f767bfbb33d8503385064edaa270790cc7b52d3cb04fb010",
+      "idcodes_written": [
+        "0x03722093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "red-pitaya-v1": {
+      "part": "xc7z010clg400-1",
+      "expected_idcode": "0x03722093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=e0c57c33",
+        "part": "7z010clg400",
+        "date": "2026/12/17",
+        "time": "20:26:54"
+      },
+      "bit_bytes": 2083855,
+      "payload_bytes": 2083740,
+      "bit_sha256": "a442191475980dd6946e467054a2242e9fbb1f03dc9d3f457ef517347bffe265",
+      "logic_location_sha256": "5b6ee1f77788952e2ee3d4d7837af14120dcc6769e55f848ccb1d79a3a4770a6",
+      "idcodes_written": [
+        "0x03722093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "nitefury": {
+      "part": "xc7a200tfbg484-2",
+      "expected_idcode": "0x03636093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=61aade79",
+        "part": "7a200tfbg484",
+        "date": "2026/12/17",
+        "time": "20:30:22"
+      },
+      "bit_bytes": 9730768,
+      "payload_bytes": 9730652,
+      "bit_sha256": "7aacc32b017638d75181b1c975480d5d748b3ae26281d02be8a457990b0b0b09",
+      "logic_location_sha256": "bd2f4c5e810b80741c7ae9e90a8cbd4b4f02bc3ef3ea91ff4eacffacda5c0ecf",
+      "idcodes_written": [
+        "0x03636093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "zcu104": {
+      "part": "xczu7ev-ffvc1156-2-e",
+      "expected_idcode": "0x04a5a093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=e3eb12e1",
+        "part": "xczu7ev-ffvc1156-2-e",
+        "date": "2026/12/17",
+        "time": "20:34:47"
+      },
+      "bit_bytes": 19311216,
+      "payload_bytes": 19311092,
+      "bit_sha256": "0cff1b1d3cc9633cd2420188280e7727d4ad7a88ccef515902412b25e632b7fb",
+      "logic_location_sha256": "ee1f1c323fde9c6ab66eea36a78722e54cf91d6ca6fb6d9e2f28d52449760dbb",
+      "idcodes_written": [
+        "0x04a5a093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 0
+    },
+    "kria-260": {
+      "part": "xck26-sfvc784-2LV-c",
+      "expected_idcode": null,
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=6032a3a4",
+        "part": "xck26-sfvc784-2LV-c",
+        "date": "2026/12/17",
+        "time": "20:40:36"
+      },
+      "bit_bytes": 7797815,
+      "payload_bytes": 7797692,
+      "bit_sha256": "a27138ae52ffa96cd061c23c1db17bfb36cee6ebce5c3200bd52bd1b05a376dd",
+      "logic_location_sha256": "f42a4ac623194577f7fdc0e21b193ee076f2ac3fcea819dab57dc6da1775af2e",
+      "idcodes_written": [
+        "0x04a49093"
+      ],
+      "idcode_matches_expected": null,
+      "routed_drc_checks": 0
+    },
+    "alibaba-as02mc04": {
+      "part": "xcku3p-ffvb676-1-e",
+      "expected_idcode": null,
+      "status": "not built: synth_design fails with 'Loading part failed'; the local kintexuplus device data lacks the family-level devint files and public/ directory that zynquplus has"
+    },
+    "bcu1525": {
+      "part": "xcvu9p-fsgd2104-2L-e",
+      "expected_idcode": null,
+      "status": "not built: no xcvu9p device data in the local Vivado 2026.2 install, and VU9P needs a paid Vivado edition"
+    }
+  }
+}
