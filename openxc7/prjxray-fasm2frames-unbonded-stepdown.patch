@@ -1,0 +1,13 @@
+--- a/utils/fasm2frames.py
++++ b/utils/fasm2frames.py
+@@ -232,6 +232,10 @@
+ 
+                 # Store STEPDOWN related tags.
+                 if "STEPDOWN" in tag:
++                    # An IOB tile without a bonded pad has no package bank. Its explicit STEPDOWN
++                    # feature is assembled as given.
++                    if tile not in tile_to_bank:
++                        continue
+                     bank = tile_to_bank[tile]
+                     stepdown_banks.add(bank)
+                     stepdown_tags[bank].add(tag)

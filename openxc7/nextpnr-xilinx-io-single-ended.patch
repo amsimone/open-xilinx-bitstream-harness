@@ -1,0 +1,118 @@
+diff --git a/xilinx/fasm.cc b/xilinx/fasm.cc
+index bb007db..38563df 100644
+--- a/xilinx/fasm.cc
++++ b/xilinx/fasm.cc
+@@ -22,6 +22,7 @@
+ #include <boost/algorithm/string/predicate.hpp>
+ #include <boost/range/adaptor/reversed.hpp>
+ #include <fstream>
++#include <set>
+ #include "log.h"
+ #include "nextpnr.h"
+ #include "version.h"
+@@ -1300,11 +1301,16 @@ struct FasmBackend
+                 // across all 35 LVCMOS33 output pads at Vivado's default drive
+                 // the pattern is I12_I16, and I12_I8 does not occur once.  So 12
+                 // belongs with 16 here, and I12_I8 is left to its other member, 8.
+-                else if ((iostandard == "LVCMOS33" && (drive == 16 || drive == 12)) ||
+-                         (iostandard == "LVTTL"    && (drive == 16 || drive == 12)))
++                //
++                // Fixed-route Vivado replays of the Basys 3 I/O probe split the two standards:
++                // LVCMOS33 DRIVE=16 sets LVCMOS33.DRIVE.I16, and LVTTL DRIVE=12 sets I12_I8.
++                else if (iostandard == "LVCMOS33" && drive == 16)
++                    write_bit("LVCMOS33.DRIVE.I16");
++                else if ((iostandard == "LVCMOS33" && drive == 12) ||
++                         (iostandard == "LVTTL"    && drive == 16))
+                     write_bit("LVCMOS33_LVTTL.DRIVE.I12_I16");
+                 else if ((iostandard == "LVCMOS33" && drive == 8) ||
+-                         (iostandard == "LVTTL"    && drive == 8))
++                         (iostandard == "LVTTL"    && (drive == 8 || drive == 12)))
+                     write_bit("LVCMOS33_LVTTL.DRIVE.I12_I8");
+                 else if ((iostandard == "LVCMOS33" && drive == 4) ||
+                          (iostandard == "LVTTL"    && drive == 4))
+@@ -1684,11 +1690,12 @@ struct FasmBackend
+             NetInfo *d = get_net_or_empty(ci, ctx->id("D"));
+             if (d == nullptr || d->driver.cell == nullptr)
+                 log_error("%s '%s' has disconnected D input\n", ci->type.c_str(ctx), ctx->nameOf(ci));
++            // The IDDR flip-flops take the delayed input through IFFDELMUXE3, as fixed-route Vivado
++            // replays of the Basys 3 I/O probe show. IDELMUXE3 keeps the direct path.
+             CellInfo *drv = d->driver.cell;
++            write_bit("IDELMUXE3.P1");
+             if (boost::contains(drv->type.str(ctx), "IDELAYE2"))
+-                write_bit("IDELMUXE3.P0");
+-            else
+-                write_bit("IDELMUXE3.P1");
++                write_bit("IFFDELMUXE3.P0");
+ 
+             // Clock edge.  DDR_CLK_EDGE is a three-valued parameter encoded in two bits
+             // (26_99 / 27_98 for LIOI3.ILOGIC_Y0), and the third value is the state where
+@@ -1741,14 +1748,20 @@ struct FasmBackend
+             // uninitialised the outputs read Q1=0, Q2=1 despite both being programmed
+             // INIT=0; writing all four makes them read their programmed value. IDDR has
+             // no INIT_Q3/Q4 parameters, so those default to 0.
++            //
++            // Fixed-route Vivado replays of the Basys 3 I/O probe set Q3 and Q4 from INIT_Q1 and
++            // INIT_Q2 in the SAME_EDGE modes, and leave Q3 and Q4 at their defaults with OPPOSITE_EDGE.
++            bool q34 = edge != "OPPOSITE_EDGE";
+             for (int i = 1; i <= 4; i++) {
+-                auto init = int_or_default(ci->params, ctx->id("INIT_Q" + std::to_string(i)), 0);
++                if (i > 2 && !q34)
++                    continue;
++                auto init = int_or_default(ci->params, ctx->id("INIT_Q" + std::to_string(i > 2 ? i - 2 : i)), 0);
+                 if (init == 0) write_bit("IFF.ZINIT_Q" + std::to_string(i));
+             }
+ 
+             auto sr_name = str_or_default(ci->attrs, ctx->id("X_ORIG_PORT_SR"), "R");
+             if (sr_name == "R") {
+-                for (int i = 1; i <= 4; i++)
++                for (int i = 1; i <= (q34 ? 4 : 2); i++)
+                     write_bit("IFF.ZSRVAL_Q" + std::to_string(i));
+             }
+         } else if (ci->type == ctx->id("OLOGICE2_OUTFF") || ci->type == ctx->id("OLOGICE3_OUTFF")) {
+@@ -1927,6 +1940,30 @@ struct FasmBackend
+                 blank();
+             }
+         }
++        // Vivado sets STEPDOWN in every IOB33 of a bank below 2.5 V, used, unused or unbonded, as
++        // fixed-route replays of the Basys 3 I/O probe show. nextpnr sets it with each placed pad.
++        std::set<std::pair<int, int>> stepdown_written;
++        for (auto cell : sorted(ctx->cells))
++            if (cell.second->type == ctx->id("PAD") && cell.second->bel != BelId())
++                stepdown_written.emplace(cell.second->bel.tile, ctx->getSiteLocInTile(cell.second->bel).y);
++        for (auto bel : ctx->getBels()) {
++            if (ctx->getBelType(bel) != ctx->id("PAD"))
++                continue;
++            std::string tile = get_tile_name(bel.tile);
++            if (!boost::starts_with(tile, "LIOB33") && !boost::starts_with(tile, "RIOB33"))
++                continue;
++            auto bank = ioconfig_by_hclk.find(ctx->getHclkForIob(bel));
++            if (bank == ioconfig_by_hclk.end() || !bank->second.stepdown)
++                continue;
++            int y = ctx->getSiteLocInTile(bel).y;
++            bool is_sing = boost::contains(tile, "_SING_");
++            if (!stepdown_written.emplace(bel.tile, y).second)
++                continue;
++            int yLoc = is_sing ? (bel.tile < ctx->getHclkForIob(bel) ? 1 : 0) : (1 - y);
++            push(tile);
++            write_bit("IOB_Y" + std::to_string(yLoc) + ".LVCMOS12_LVCMOS15_LVCMOS18_SSTL135_SSTL15.STEPDOWN");
++            pop();
++        }
+         for (auto &hclk : ioconfig_by_hclk) {
+             push(get_tile_name(hclk.first));
+             write_bit("STEPDOWN", hclk.second.stepdown);
+diff --git a/xilinx/pack_io_xc7.cc b/xilinx/pack_io_xc7.cc
+index be23454..d37ba16 100644
+--- a/xilinx/pack_io_xc7.cc
++++ b/xilinx/pack_io_xc7.cc
+@@ -627,7 +627,10 @@ void XC7Packer::check_valid_pad(CellInfo *ci, std::string type)
+     else
+         drive = drive_attr->second.as_int64();
+ 
+-    bool is_iob33 = boost::starts_with(type, "IOB33");
++    // The cell type here is PAD, so take the bank type from the placed BEL's tile.
++    BelId placed = ctx->getBelByName(ctx->id(bel));
++    bool is_iob33 = boost::starts_with(type, "IOB33") ||
++                    (placed != BelId() && boost::contains(ctx->getBelTileType(placed).str(ctx), "IOB33"));
+     if (is_iob33) {
+         if (drive == 4 || drive == 8 || drive == 12) return;
+         if (iostandard != "LVCMOS12" && drive == 16) return;

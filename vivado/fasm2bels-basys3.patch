@@ -230,3 +230,104 @@ index 0000000..b658b7b
 +    for site_name, (site_features, set_features) in sites.items():
 +        if site_features:
 +            process_dsp_site(top, tile, site_name, site_features, set_features)
+diff --git a/fasm2bels/models/iob_models.py b/fasm2bels/models/iob_models.py
+index 5dc9ad3..eb7d1e1 100644
+--- a/fasm2bels/models/iob_models.py
++++ b/fasm2bels/models/iob_models.py
+@@ -516,6 +516,9 @@ def process_single_ended_iob(top, iob):
+ 
+     # Neither
+     else:
++        # An unused pad in a low-voltage bank carries only the bank's STEPDOWN feature.
++        if all(f.feature.endswith('.STEPDOWN') for f in iob):
++            return
+         # Naked pull options are not supported
+         assert site.has_feature('PULLTYPE.PULLDOWN'), tile_name
+ 
+diff --git a/fasm2bels/models/ioi_models.py b/fasm2bels/models/ioi_models.py
+index 3a9ab34..0958ce7 100644
+--- a/fasm2bels/models/ioi_models.py
++++ b/fasm2bels/models/ioi_models.py
+@@ -44,6 +44,23 @@ def get_ioi_site(db, grid, tile, site):
+     return iob_site
+ 
+ 
++def sr_source(top, site):
++    """ Return the source of the site's SR pin, or None when nothing drives it. nextpnr leaves the
++    SR pin of an IDDR or ODDR with a constant-zero reset unrouted. """
++    sources = top.find_sources_from_sink(site, 'SR')
++    if not sources:
++        return None
++    assert len(sources) == 1
++    return list(sources)[0]
++
++
++def disconnect_sr(bel):
++    """ Leave both S and R of the BEL unconnected, so Vivado does not route a constant to SR. """
++    for port in ('S', 'R'):
++        bel.connections.pop(port, None)
++        bel.port_direction[port] = 'input'
++
++
+ def cleanup_ilogic(top, site):
+     """
+     Cleans-up an ILOGIC site after its routing is known.
+@@ -61,12 +78,14 @@ def cleanup_ilogic(top, site):
+     if bel is not None:
+ 
+         # Check if the SR is const
+-        source = top.find_source_from_sink(site, 'SR')
++        source = sr_source(top, site)
+ 
+         # If so then connect both 'S' and 'R' of the BEL to the same const.
+         if source in [0, 1]:
+             bel.connections['S'] = source
+             bel.connections['R'] = source
++        elif source is None:
++            disconnect_sr(bel)
+ 
+         # We are using IDDR_2CLK which has separate inputs for CK and CKB.
+         # If both are connected to the same source toggle the IS_CB_INVERTED
+@@ -96,12 +115,14 @@ def cleanup_ilogic(top, site):
+         if bel is not None:
+ 
+             # Check if the SR is const
+-            source = top.find_source_from_sink(site, 'SR')
++            source = sr_source(top, site)
+ 
+             # If so then connect both 'S' and 'R' of the BEL to the same const.
+             if source in [0, 1]:
+                 bel.connections['S'] = source
+                 bel.connections['R'] = source
++            elif source is None:
++                disconnect_sr(bel)
+ 
+ 
+ # =============================================================================
+@@ -430,13 +451,15 @@ def process_ilogic_idelay(top, features):
+     idelay_features = features['IDELAY']
+ 
+     ilogic_aparts = ilogic_features[0].feature.split('.')
+-    idelay_aparts = idelay_features[0].feature.split('.')
+ 
+     # tile_name = aparts[0]
+     ioi_ilogic_site = get_ioi_site(top.db, top.grid, ilogic_aparts[0],
+                                    ilogic_aparts[1])
+-    ioi_idelay_site = get_ioi_site(top.db, top.grid, idelay_aparts[0],
+-                                   idelay_aparts[1])
++    # An IDDR without a delay line sets no IDELAY features.
++    if len(idelay_features):
++        idelay_aparts = idelay_features[0].feature.split('.')
++        ioi_idelay_site = get_ioi_site(top.db, top.grid, idelay_aparts[0],
++                                       idelay_aparts[1])
+ 
+     site = Site(ilogic_features, ioi_ilogic_site)
+ 
+@@ -758,6 +781,7 @@ def process_ologic(top, features):
+             site.sinks['T1'] = []
+             site.outputs['TQ'] = 'T1'
+ 
++    site.set_post_route_cleanup_function(cleanup_ilogic)
+     top.add_site(site)
+ 
+ 

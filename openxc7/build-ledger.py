@@ -60,7 +60,10 @@ def assembler_stepdown_features(database, part, declared):
         tile_to_bank.update((row["tile"], row["bank"]) for row in csv.DictReader(source))
     tags_by_bank = defaultdict(set)
     for tile, tags in requests.items():
-        tags_by_bank[tile_to_bank[tile]].update(tags)
+        # An IOB tile without a bonded pad has no package bank; its explicit STEPDOWN is assembled as
+        # given (openxc7/prjxray-fasm2frames-unbonded-stepdown.patch).
+        if tile in tile_to_bank:
+            tags_by_bank[tile_to_bank[tile]].update(tags)
 
     grid = database.grid()
     propagated = set()
