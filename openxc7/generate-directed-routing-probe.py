@@ -101,8 +101,7 @@ class Fabric:
                 table[dst, src] = [(bit.word_column, bit.word_bit) for bit in bits if bit.isset]
             self.bits[tile_type] = table
 
-    @staticmethod
-    def allowed(tile, dst, src):
+    def allowed(self, tile, dst, src):
         """False for choices whose Project X-Ray bits Vivado replays did not reproduce (seen in probe p3)."""
         x, y = map(int, re.search(r"_X(\d+)Y(\d+)$", tile).groups())
         # Wires entering from the row above wrap at the bottom of a region and beside the clock row;
@@ -111,6 +110,11 @@ class Fabric:
         # (*_N<n>_3 below, *_S<n>_0 above) and single-length L1/R1 wires wrap there. Vivado set such choices one
         # frame over or not at all in probes p3, q1 and q4 (as with BYP_ALT0.BYP_BOUNCE_N3_3 at the bottom row).
         if y % 25 in (0, 24) and (WRAPPED.search(src) or SINGLE.match(src) or SINGLE.match(dst)):
+            return False
+        # In those rows a source wire can share its node with a wrapped wire of the same tile (FAN_BOUNCE2 and
+        # BYP_BOUNCE_N3_3 at INT_L_X20Y0), and nextpnr then emits the parallel wrapped switch for the arc (h121).
+        if y % 25 in (0, 24) and any(t == tile and WRAPPED.search(w)
+                                     for t, w in self.members.get(self.node_of.get((tile, src)), ())):
             return False
         # Launches toward the configuration column from INT_L_X36 set none of the predicted bits.
         if x == 36 and dst.startswith(("EE4BEG", "WL1BEG_N3")):
