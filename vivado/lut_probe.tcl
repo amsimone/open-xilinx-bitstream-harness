@@ -11,7 +11,10 @@ if {$vivado_version ne "2026.2" ||
 }
 
 read_verilog [file join $source_dir lut_probe.v]
-read_xdc [file join $source_dir basys3.xdc]
+# XC7_XDC names the board constraints for clk, switch0, switch1 and led; the default is the Basys 3 file.
+set xdc [file join $source_dir basys3.xdc]
+if {[info exists ::env(XC7_XDC)]} {set xdc $::env(XC7_XDC)}
+read_xdc $xdc
 synth_design -top lut_probe -part $part
 opt_design
 place_design

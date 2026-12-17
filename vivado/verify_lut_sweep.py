@@ -110,9 +110,16 @@ def verify_mapping(frames, selected, baseline_init):
 def verify_transfer(prediction_path, tilegrid_path, metadata, mappings, fdri):
     prediction_bytes = prediction_path.read_bytes()
     prediction = json.loads(prediction_bytes)
+    # A cross-part prediction starts from a site on the source part, so the sweep's own starting site
+    # on the target part is not comparable. The physical input pins must still match the source mapping.
+    cross_part = "source_part" in prediction
     for key, value in (("part", metadata["part"]), ("site", metadata["loc"]),
-                       ("source_site", metadata.get("source_site")), ("bel", metadata["bel"])):
-        check(prediction[key] == value, f"Transfer prediction has the wrong {key}")
+                       ("source_site", None if cross_part else metadata.get("source_site")), ("bel", metadata["bel"])):
+        if value is not None:
+            check(prediction[key] == value, f"Transfer prediction has the wrong {key}")
+    if cross_part:
+        check(prediction.get("input_pin_map") == metadata.get("input_pin_map", "").split(),
+              "The sweep's physical input pins differ from the source mapping")
     check(prediction["entries"] == mappings, "Observed frame coordinates or masks differ from prediction")
 
     tilegrid_bytes = tilegrid_path.read_bytes()
@@ -136,6 +143,8 @@ def verify_transfer(prediction_path, tilegrid_path, metadata, mappings, fdri):
     return {
         "prediction_sha256": sha256(prediction_bytes).hexdigest(),
         "source_site": prediction["source_site"],
+        **({"source_part": prediction["source_part"], "source_tilegrid_sha256": prediction["source_tilegrid_sha256"],
+            "sweep_start_site": metadata.get("source_site")} if cross_part else {}),
         "source_mapping_sha256": prediction["source_mapping_sha256"],
         "source_tile": prediction["source_tile"],
         "target_tile": prediction["target_tile"],
@@ -202,7 +211,8 @@ def main():
         "site": metadata["loc"],
         "bel": metadata["bel"],
         "feature": "LUT2.INIT",
-        "scope": "The routed Basys 3 LUT probe placement and input routing",
+        "scope": "The routed Basys 3 LUT probe placement and input routing" if metadata["part"] == xc7target.DEFAULT_PART
+        else f"The routed {metadata['part']} LUT probe placement and input routing",
         "status": "held-out-verified",
         "vivado": {"version": metadata["vivado"], "build": int(metadata["vivado_build"])},
         "experiment": {

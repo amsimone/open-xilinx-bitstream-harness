@@ -8,7 +8,7 @@ if {$vivado_version ne "2026.2" ||
     error "This experiment requires Vivado 2026.2 SW build 6713330; found [version]"
 }
 if {$argc < 1 || $argc > 3} {
-    error "Provide the Basys 3 LUT probe routed checkpoint and optional destination site and pin map"
+    error "Provide the LUT probe routed checkpoint and optional destination site and pin map"
 }
 set checkpoint [lindex $argv 0]
 open_checkpoint $checkpoint

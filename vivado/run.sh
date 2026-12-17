@@ -25,6 +25,6 @@ if cmp -s baseline/lut_probe.bin variant/lut_probe.bin; then
     exit 1
 fi
 
-sha256sum -- "$project_dir"/vivado/{lut_probe.tcl,lut_probe.v,basys3.xdc} > inputs.sha256
+sha256sum -- "$project_dir"/vivado/{lut_probe.tcl,lut_probe.v} "${XC7_XDC:-$project_dir/vivado/basys3.xdc}" > inputs.sha256
 sha256sum -- experiment.tsv tile-grid.tsv route-status.rpt timing.rpt {baseline,variant}/* > artifacts.sha256
 printf 'Vivado fixture pair ready in %s\n' "$run_dir"
