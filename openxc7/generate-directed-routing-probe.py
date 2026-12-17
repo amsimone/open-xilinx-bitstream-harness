@@ -231,7 +231,7 @@ def dsp_instance(number, site, driven):
 
 
 def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, claimed, acyclic, commit, avoided,
-                 rng, depth, passed, limit=None):
+                 rng, depth, passed, limit=None, everywhere=False):
     """Route flip-flop outputs through switches in INT tiles without LUTs (the I/O columns and the columns
     beside RAM, DSP and clock tiles) along paths of up to depth switches on each side of the chosen one.
 
@@ -335,6 +335,11 @@ def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, clai
 
     middles = sorted(tile for tile in fabric.base if tile not in clb_int and not avoided(tile))
     rng.shuffle(middles)
+    if everywhere:
+        # Then the INT tiles beside CLBs, whose remaining choices the one-hop searches cannot reach.
+        inner = sorted(tile for tile in clb_int if not avoided(tile))
+        rng.shuffle(inner)
+        middles += inner
     found = 0
     for middle in middles:
         if limit is not None and found >= limit:
@@ -380,7 +385,7 @@ def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, clai
 
 def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None,
              hard=None, dsp_count=0, bram_count=0, lut_sources=False, deep=False, avoid=(), detour=0,
-             detour_limit=None, detour_only=False, fill=False):
+             detour_limit=None, detour_only=False, fill=False, detour_all=False):
     rng = Random(seed)
 
     def avoided(tile):
@@ -555,7 +560,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
 
     if detour:
         detour_paths(fabric, cells, source_at, sink_at, clb_int_tiles, inputs, owner, claimed, acyclic, commit,
-                     avoided, rng, detour, passed, detour_limit)
+                     avoided, rng, detour, passed, detour_limit, detour_all)
 
     if pass_through:
         imux_downhill = {}
@@ -778,6 +783,8 @@ def main():
     parser.add_argument("--fill", action="store_true",
                         help="direct every LUT input that has a short path, with or without new positions: "
                              "router2 stalls when it must route most LUT inputs itself")
+    parser.add_argument("--detour-all", action="store_true",
+                        help="after the tiles without LUTs, take detours through the INT tiles beside CLBs too")
     parser.add_argument("--detour-limit", type=int, help="stop after this many detour paths")
     parser.add_argument("--detour-only", action="store_true",
                         help="leave the LUT inputs that no detour or hard-block path uses to router2")
@@ -799,7 +806,8 @@ def main():
                                                           load_hard_inputs(args.hard_inputs) if args.hard_inputs else None,
                                                           args.dsps, args.brams, args.lut_sources, args.deep,
                                                           [tuple(map(int, box.split(":"))) for box in args.avoid],
-                                                          args.detour, args.detour_limit, args.detour_only, args.fill)
+                                                          args.detour, args.detour_limit, args.detour_only, args.fill,
+                                                          args.detour_all)
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "fixed-routes.txt").write_text(fixed)
