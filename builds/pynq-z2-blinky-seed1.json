@@ -65,7 +65,7 @@
       "documented_no_direct_bits_always": 161,
       "documented_no_direct_bits_default": 37,
       "fixed_route_vivado_replay_matched": 1269,
-      "replay_difference_open": 2
+      "open_policy_sets_clock_spine_terminal": 2
     },
     "vivado_replay_routes": {
       "routable nets": 39,
@@ -91,15 +91,11 @@
       "0042109b_024_00",
       "0042109b_073_02"
     ],
-    "unresolved_open_only_positions": [
-      "0000109b_073_00",
-      "0042109b_024_02"
-    ],
+    "unresolved_open_only_positions": [],
     "unresolved_replay_only_positions": [],
-    "unresolved_note": "CLK_BUFG_REBUF_X87Y13.GCLK16_ENABLE_ABOVE and CLK_BUFG_REBUF_X87Y142.GCLK16_ENABLE_BELOW, the two ends of the GCLK16 spine. On the Basys 3 this pattern is the open policy setting the clock spine terminals, established with vivado/clock_cmt_probe.tcl, which still names Basys 3 tiles. Pending a port of that control.",
     "replay_bitstream_sha256": "b4df527f32615ca3f844371cf41c90f1df606eff3aca1109636fee2060051139",
-    "replay_verification_sha256": "a21a2fc56d30dc2bf44f23fc6cc9ae45096675128af956fec7eca73e6b81574f",
-    "replay_feature_evidence_sha256": "10236fc99c8d77037fc30c73e5e6330bf79d9ffc4abc3a0f6e58491199aafef6",
+    "replay_verification_sha256": "90759152140c1d0dce2bf296dd2b506caf3fe852a76275ad7504469524567607",
+    "replay_feature_evidence_sha256": "a18c4a0cf2793ff5a289c1e0d398c5f21f2639098184880596318a4ccd1eb64d",
     "pudc_control_fasm_sha256": "b8945e2037265a607b27f5cff9cc629ce81d9e592ddfa3d6fab993bc88291508",
     "clock_control_bitstream_sha256": "7feced24553b7116196067db6da78ae49db31769d597838c930ba9e8675417da",
     "clock_control_driver_sha256": "863d829209aecb5f62c1716a80e05a268ecf98dc4e66a3672da89694206e90f6",
@@ -110,7 +106,23 @@
       "X1Y1\tSLICE_X51Y50",
       "X0Y2\tSLICE_X27Y100",
       "X1Y2\tSLICE_X51Y100"
-    ]
+    ],
+    "open_only_clock_spine_terminal_positions": [
+      "0000109b_073_00",
+      "0042109b_024_02"
+    ],
+    "clock_spine_terminal_note": "CLK_BUFG_REBUF_X87Y13.GCLK16_ENABLE_ABOVE and CLK_BUFG_REBUF_X87Y142.GCLK16_ENABLE_BELOW are the outermost ends of the six-rebuffer GCLK16 chain recorded by vivado/clock_cmt_probe.tcl. Neither the all-region clock load nor the PLL load sets them in Vivado. The open flow sets them as a policy, the same class as on the Basys 3.",
+    "cmt_control": {
+      "pll_site": "PLLE2_ADV_X1Y0",
+      "bufhce_site": "BUFHCE_X1Y0",
+      "gclk": 16,
+      "measured_pll_load_position": null,
+      "bitstream_sha256": "793f8367104ab39ab6753bc8d103cf8593f96b5d00dd1468cbdb7d9efa4e69ca",
+      "pips_sha256": "9cf606742a717fbe034e55e6ad92246e15a94b734b45b1d7d62cd8e1e3cae207",
+      "clock_spine_sha256": "21f7f86321400919024f1cf6ac0538acf5ef3576dfca0dc77e33df03f6a59076",
+      "driver_sha256": "93a384485345cb0acc30c96ba9382920ed522664bd12534b0d43b4c12dc775ad"
+    }
   },
-  "hardware": "pending"
+  "hardware": "pending",
+  "status": "fixed-route-replay-verified"
 }

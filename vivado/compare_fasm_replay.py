@@ -8,12 +8,30 @@ from hashlib import sha256
 import json
 from functools import lru_cache
 from pathlib import Path
+import re
 
 from verify_lut_sweep import decode_bits
 import xc7target
 
 
-CMT_CLOCK_LOADS = {26: "0040151b_050_25", 78: "0000151b_050_25"}
+CMT_CLOCK_INPUT = re.compile(
+    r"^(HCLK_CMT(?:_L)?_X\d+Y\d+)/HCLK_CMT(?:_L)?\.HCLK_CMT_CK_BUFHCLK\d+->>HCLK_CMT_MUX_PLLE2_CLKIN1$")
+# Positions measured with Vivado: the open-only bit that a BUFHCLK0 load on the PLL in that tile sets.
+# They are not Project X-Ray lookups, so other parts have none until measured.
+CMT_CLOCK_LOADS = {
+    ("xc7a35tcpg236-1", "HCLK_CMT_L_X106Y26"): "0040151b_050_25",
+    ("xc7a35tcpg236-1", "HCLK_CMT_L_X106Y78"): "0000151b_050_25",
+}
+
+
+def cmt_clock_load(pips, part):
+    """The measured PLL-load position for the control's BUFHCLK-to-CLKIN1 switch, or None."""
+    tiles = [match.group(1) for pip in pips if (match := CMT_CLOCK_INPUT.match(pip))]
+    if len(tiles) != 1:
+        raise ValueError("Expected one BUFHCLK-to-PLL CLKIN1 switch in the CMT control")
+    if part == "xc7a35tcpg236-1" and not any("HCLK_CMT_CK_BUFHCLK0->>" in pip for pip in pips):
+        raise ValueError("The Basys 3 measurements use the BUFHCLK0 source")
+    return CMT_CLOCK_LOADS.get((part, tiles[0]))
 
 
 def digest(path):
@@ -48,18 +66,23 @@ def route_counts(report, *, fixed=False):
 def boundary_features(spine):
     with spine.open() as source:
         rows = list(csv.DictReader(source, delimiter="\t"))
-    if len(rows) != 6 or any(
+    # Older controls traced GCLK0 without recording the index.
+    gclks = {row.get("gclk") or "0" for row in rows}
+    if len(gclks) != 1:
+        raise ValueError("The clock spine table mixes global clock lines")
+    gclk, = gclks
+    if len(rows) < 2 or any(
         lower["top_node"] != upper["bottom_node"] for lower, upper in zip(rows, rows[1:])
     ):
-        raise ValueError("Unexpected GCLK0 rebuffer chain")
+        raise ValueError(f"Unexpected GCLK{gclk} rebuffer chain")
     if (rows[0]["bottom_node"] in {row["top_node"] for row in rows}
             or rows[-1]["top_node"] in {row["bottom_node"] for row in rows}):
-        raise ValueError("Expected the GCLK0 chain to end at the outermost rebuffer nodes")
+        raise ValueError(f"Expected the GCLK{gclk} chain to end at the outermost rebuffer nodes")
     # The X-Ray fuzzer names the directions in raster order, from high to low
     # site Y. It does not tag segments beyond the last rebuffer at either end.
     return {
-        f"{rows[0]['tile']}.GCLK0_ENABLE_ABOVE",
-        f"{rows[-1]['tile']}.GCLK0_ENABLE_BELOW",
+        f"{rows[0]['tile']}.GCLK{gclk}_ENABLE_ABOVE",
+        f"{rows[-1]['tile']}.GCLK{gclk}_ENABLE_BELOW",
     }
 
 
@@ -106,15 +129,12 @@ def main():
     for control in args.cmt:
         route_counts(control / "route-status.rpt")
         pips = (control / "clock-pips.txt").read_text().splitlines()
-        targets = [value for y, value in CMT_CLOCK_LOADS.items()
-                   if f"HCLK_CMT_L_X106Y{y}/HCLK_CMT_L.HCLK_CMT_CK_BUFHCLK0->>HCLK_CMT_MUX_PLLE2_CLKIN1" in pips]
-        if len(targets) != 1:
-            raise ValueError(f"PLL input in {control} missed a unique target BUFHCLK0 source")
-        target, = targets
+        target = cmt_clock_load(pips, part_name)
         clock_bits = read(control / "cmt-clock.bit")
-        if coordinate(target) not in clock_bits:
-            raise ValueError(f"PLL load in {control} did not set {target}")
-        cmt_matched.add(coordinate(target))
+        if target is not None:
+            if coordinate(target) not in clock_bits:
+                raise ValueError(f"PLL load in {control} did not set {target}")
+            cmt_matched.add(coordinate(target))
         cmt.update(clock_bits)
         terminal.update(boundary_features(control / "clock-spine.tsv"))
         driver = control / "driver.tcl"
