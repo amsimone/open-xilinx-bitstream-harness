@@ -231,7 +231,7 @@ def dsp_instance(number, site, driven):
 
 
 def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, claimed, acyclic, commit, avoided,
-                 rng, depth, passed):
+                 rng, depth, passed, limit=None):
     """Route flip-flop outputs through switches in INT tiles without LUTs (the I/O columns and the columns
     beside RAM, DSP and clock tiles) along paths of up to depth switches on each side of the chosen one.
 
@@ -337,6 +337,8 @@ def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, clai
     rng.shuffle(middles)
     found = 0
     for middle in middles:
+        if limit is not None and found >= limit:
+            break
         kind = middle[:5]
         choices = []
         for (dst, src) in fabric.bits[kind]:
@@ -377,7 +379,8 @@ def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, clai
 
 
 def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None,
-             hard=None, dsp_count=0, bram_count=0, lut_sources=False, deep=False, avoid=(), detour=0):
+             hard=None, dsp_count=0, bram_count=0, lut_sources=False, deep=False, avoid=(), detour=0,
+             detour_limit=None, detour_only=False, fill=False):
     rng = Random(seed)
 
     def avoided(tile):
@@ -552,7 +555,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
 
     if detour:
         detour_paths(fabric, cells, source_at, sink_at, clb_int_tiles, inputs, owner, claimed, acyclic, commit,
-                     avoided, rng, detour, passed)
+                     avoided, rng, detour, passed, detour_limit)
 
     if pass_through:
         imux_downhill = {}
@@ -627,7 +630,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                     commit(number, pin, net, path, nodes, gain)
                     passed[0] += 1
 
-    order = list(range(count))
+    order = [] if detour_only else list(range(count))
     rng.shuffle(order)
     for number in order:
         tile, tile_type, int_tile, coord, site, letter = cells[number]
@@ -671,7 +674,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                     for t, d, s in path[:-1]:
                         gain.update(fabric.new_positions(t, d, s, claimed))
                     score = len(gain) + rng.random() * 0.5
-                    if gain and (best is None or score > best[0]):
+                    if (gain or fill) and (best is None or score > best[0]):
                         best = (score, net, path, nodes, gain)
             if best is None:
                 continue
@@ -772,6 +775,12 @@ def main():
     parser.add_argument("--detour", type=int, default=0, metavar="N",
                         help="first route through switches in INT tiles without LUTs along paths of up to N "
                              "switches before and after the chosen one")
+    parser.add_argument("--fill", action="store_true",
+                        help="direct every LUT input that has a short path, with or without new positions: "
+                             "router2 stalls when it must route most LUT inputs itself")
+    parser.add_argument("--detour-limit", type=int, help="stop after this many detour paths")
+    parser.add_argument("--detour-only", action="store_true",
+                        help="leave the LUT inputs that no detour or hard-block path uses to router2")
     parser.add_argument("--no-bounce", action="store_true", help="only direct and one-launch paths")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
@@ -790,7 +799,7 @@ def main():
                                                           load_hard_inputs(args.hard_inputs) if args.hard_inputs else None,
                                                           args.dsps, args.brams, args.lut_sources, args.deep,
                                                           [tuple(map(int, box.split(":"))) for box in args.avoid],
-                                                          args.detour)
+                                                          args.detour, args.detour_limit, args.detour_only, args.fill)
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "fixed-routes.txt").write_text(fixed)
