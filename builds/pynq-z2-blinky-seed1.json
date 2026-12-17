@@ -1,0 +1,116 @@
+{
+  "board": "TUL PYNQ-Z2",
+  "part": "xc7z020clg400-1",
+  "idcode": "0x03727093",
+  "scope": "Generic counter fixture (openxc7/blinky.v) on the board clock and four LEDs, programmable logic only. First held-out part for the board-independent tooling.",
+  "fixture": {
+    "source": "openxc7/blinky.v",
+    "constraints": "openxc7/board-xdc.py pynq-z2",
+    "board_record": "boards/pynq-z2.json",
+    "source_sha256": "18ec9455350ddd07236e5af7a50eefd22f22023a7b71a7f72ddc8c84d0bc6dbc",
+    "board_record_sha256": "f9a5bfe5cc788a80c3c41496f534c298ad2689ca0c3a019345b048aa1ea1edf1"
+  },
+  "build": {
+    "nextpnr": "\"nextpnr-xilinx\" -- Next Generation Place and Route (Version bc9b234)",
+    "part": "xc7z020clg400-1",
+    "prjxray": "c9f02d8576042325425824647ab5555b1bc77833",
+    "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+    "seed": "1",
+    "top": "top",
+    "vivado_on_path": "false",
+    "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+  },
+  "inputs_sha256": {
+    "constraints.xdc": "9e58c4107f5b3c9462fa465245b6de67a82b830e509364d0bac2116ab8d63f1b",
+    "part.yaml": "a5e33398424d02770e3fdccc4d7fe41f0ba8b8440b79a62ad09b60cae6048174",
+    "source.v": "18ec9455350ddd07236e5af7a50eefd22f22023a7b71a7f72ddc8c84d0bc6dbc",
+    "xc7z020clg400-1.bin": "36fdf6659c87fa0e5958e1f417181fc3658440d51fd60f4b43b094a86c0b9492"
+  },
+  "artifacts_sha256": {
+    "build.tsv": "ede991d96d5d65650724bddd959bce82c268eb37220c5dd0bac8674b039d8e45",
+    "design.bit": "3f245718d586a49da3d8f8c7de337816cc622b8738c892046df6c0eabdb26807",
+    "design.fasm": "7fbdab5012b99b02fec37e2aac09938c6da40c2c709a0cf87a309a1cd91e4c82",
+    "design.frames": "c288ee4379a8921c492d5f135e5c7d614d749eb4c1b95c00b132cf25a598491f",
+    "routed.json": "e6de1e0b80999763acb3142f03072803c82b0b8f4577d6dafdcb3a2675a3aed7",
+    "synthesized.json": "0e055ff1db93a850e33282c5808ca622bf8aa9d01ccc0a9a34b5806f32d49125",
+    "timing.json": "054893447b420d032851f24a24aadbd677493048c3d3bfbdbd4c04412fdf76c8"
+  },
+  "features": {
+    "unique_feature_instances": 1471,
+    "bit_mapping": 1273,
+    "no_direct_bits": 198,
+    "missing_mapping": 0
+  },
+  "frame_audit": {
+    "assembled_frame_count": 7802,
+    "assigned_bits_in_missing_frames": 0,
+    "expected_set_bits_missing": 0,
+    "observed_set_bits": 1439,
+    "scope": "Frame data before bitstream headers and integrity fields",
+    "set_bits_without_direct_attribution": 0
+  },
+  "project_encoder": {
+    "status": "byte-identical to the OpenXC7 payload",
+    "artifacts_sha256": {
+      "layout.txt": "ab7b4989223d83b6697d2d3a4165d981cf31cf57598f7ed2b11153b8abae4d5c",
+      "feature-ledger.tsv": "f961982ca5370ed57252a47c59f69d249cb5ff11f8b9ae2864302a0c6193aed7",
+      "project.bin": "e66bbb82a0ebedb4f53b3b76a40136189f9dbc73b9621868092b124ba1f18e2a",
+      "reference.bin": "e66bbb82a0ebedb4f53b3b76a40136189f9dbc73b9621868092b124ba1f18e2a"
+    }
+  },
+  "vivado_fixed_route_replay": {
+    "vivado": "2026.2 build 6713330",
+    "feature_instances_by_evidence": {
+      "clock_load_extension_matched": 2,
+      "documented_no_direct_bits_always": 161,
+      "documented_no_direct_bits_default": 37,
+      "fixed_route_vivado_replay_matched": 1269,
+      "replay_difference_open": 2
+    },
+    "vivado_replay_routes": {
+      "routable nets": 39,
+      "nets with fixed routing": 39,
+      "fully routed nets": 39,
+      "nets with routing errors": 0
+    },
+    "assigned_positions": 1875,
+    "open_set_positions": 1439,
+    "reference_set_positions": 1444,
+    "replay_only_positions_explained_by_pudc_b_pullup": [
+      "004024a6_089_22",
+      "004024a6_089_30",
+      "004024a6_090_22",
+      "004024a7_089_21",
+      "004024a7_089_23",
+      "004024a7_089_29",
+      "004024a7_090_17",
+      "004024a7_090_23",
+      "004024a7_090_29"
+    ],
+    "open_only_positions_seen_with_expanded_clock_load": [
+      "0042109b_024_00",
+      "0042109b_073_02"
+    ],
+    "unresolved_open_only_positions": [
+      "0000109b_073_00",
+      "0042109b_024_02"
+    ],
+    "unresolved_replay_only_positions": [],
+    "unresolved_note": "CLK_BUFG_REBUF_X87Y13.GCLK16_ENABLE_ABOVE and CLK_BUFG_REBUF_X87Y142.GCLK16_ENABLE_BELOW, the two ends of the GCLK16 spine. On the Basys 3 this pattern is the open policy setting the clock spine terminals, established with vivado/clock_cmt_probe.tcl, which still names Basys 3 tiles. Pending a port of that control.",
+    "replay_bitstream_sha256": "b4df527f32615ca3f844371cf41c90f1df606eff3aca1109636fee2060051139",
+    "replay_verification_sha256": "a21a2fc56d30dc2bf44f23fc6cc9ae45096675128af956fec7eca73e6b81574f",
+    "replay_feature_evidence_sha256": "10236fc99c8d77037fc30c73e5e6330bf79d9ffc4abc3a0f6e58491199aafef6",
+    "pudc_control_fasm_sha256": "b8945e2037265a607b27f5cff9cc629ce81d9e592ddfa3d6fab993bc88291508",
+    "clock_control_bitstream_sha256": "7feced24553b7116196067db6da78ae49db31769d597838c930ba9e8675417da",
+    "clock_control_driver_sha256": "863d829209aecb5f62c1716a80e05a268ecf98dc4e66a3672da89694206e90f6",
+    "clock_control_regions": [
+      "X0Y0\tSLICE_X1Y0",
+      "X1Y0\tSLICE_X51Y0",
+      "X0Y1\tSLICE_X27Y50",
+      "X1Y1\tSLICE_X51Y50",
+      "X0Y2\tSLICE_X27Y100",
+      "X1Y2\tSLICE_X51Y100"
+    ]
+  },
+  "hardware": "pending"
+}
