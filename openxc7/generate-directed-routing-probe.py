@@ -230,8 +230,154 @@ def dsp_instance(number, site, driven):
             f"(.CLK(clk), {', '.join(ports)}, .D(25'b0), .INMODE(5'b0), .P(dsp_p[{48 * number + 47}:{48 * number}]));")
 
 
+def detour_paths(fabric, cells, source_at, sink_at, clb_int, inputs, owner, claimed, acyclic, commit, avoided,
+                 rng, depth, passed):
+    """Route flip-flop outputs through switches in INT tiles without LUTs (the I/O columns and the columns
+    beside RAM, DSP and clock tiles) along paths of up to depth switches on each side of the chosen one.
+
+    The one-hop pass-through search cannot reach these tiles: a CLB output enters the I/O columns only on a
+    westward wire, and only an eastward wire leaves them for a LUT input. Hop distances from the flip-flop
+    outputs and to the free LUT inputs are found once by breadth-first search; each path then follows
+    decreasing distances through wires no other directed net holds.
+    """
+    downhill = {}
+    for kind in ("INT_L", "INT_R"):
+        table = collections.defaultdict(list)
+        for dst, sources in fabric.pips[kind].items():
+            for src in sources:
+                table[src].append(dst)
+        downhill[kind] = table
+
+    def members(node, tile, wire):
+        return fabric.members.get(node, [(tile, wire)])
+
+    def usable(tile, wire):
+        return not (wire in RESERVED and tile in clb_int)
+
+    def forward(node):
+        """(switch, next node) for every switch that a node drives."""
+        tile, wire = node_home[node]
+        for t, w in members(node, tile, wire):
+            if t in fabric.base and usable(t, w):
+                for d in downhill[t[:5]].get(w, ()):
+                    if fabric.allowed(t, d, w):
+                        yield (t, d, w), home(t, d)
+
+    def backward(node):
+        """(switch, previous node) for every switch that drives a node."""
+        tile, wire = node_home[node]
+        for t, w in members(node, tile, wire):
+            if t in fabric.base:
+                for src in fabric.pips[t[:5]].get(w, ()):
+                    if usable(t, src) and fabric.allowed(t, w, src):
+                        yield (t, w, src), home(t, src)
+
+    node_home = {}
+    for (tile, wire) in list(fabric.node_of):
+        node_home.setdefault(fabric.node_of[tile, wire], (tile, wire))
+
+    def home(tile, wire):
+        node = fabric.node(tile, wire)
+        node_home.setdefault(node, (tile, wire))
+        return node
+
+    source_node = {home(t, w): key for key in source_at for t, w in [key]}
+    sink_node = {home(t, w): target for (t, w), target in sink_at.items()}
+
+    def distances(starts, step):
+        dist = {node: 0 for node in starts}
+        frontier = list(starts)
+        for level in range(1, depth + 1):
+            following = []
+            for node in frontier:
+                for _, other in step(node):
+                    if other not in dist:
+                        dist[other] = level
+                        following.append(other)
+            frontier = following
+        return dist
+
+    from_source = distances(source_node, forward)
+    to_sink = distances(sink_node, backward)
+
+    def free(node):
+        return node not in owner
+
+    def walk_back(node, seen):
+        """Switches from a flip-flop output up to node, source first."""
+        if node in source_node:
+            return []
+        options = [(switch, other) for switch, other in backward(node)
+                   if from_source.get(other, depth + 1) == from_source[node] - 1 and other not in seen
+                   and (other in source_node or free(other))]
+        rng.shuffle(options)
+        for switch, other in options[:3]:
+            rest = walk_back(other, seen | {other})
+            if rest is not None:
+                return rest + [switch]
+        return None
+
+    def walk_forward(node, seen, net):
+        """Switches from node down to a free LUT input that may take net."""
+        if node in sink_node:
+            number, pin = sink_node[node]
+            if inputs[number][pin] is None and net not in inputs[number] and acyclic(net, number):
+                return []
+            return None
+        options = [(switch, other) for switch, other in forward(node)
+                   if to_sink.get(other, depth + 1) == to_sink[node] - 1 and other not in seen and free(other)]
+        rng.shuffle(options)
+        for switch, other in options[:3]:
+            rest = walk_forward(other, seen | {other}, net)
+            if rest is not None:
+                return [switch] + rest
+        return None
+
+    middles = sorted(tile for tile in fabric.base if tile not in clb_int and not avoided(tile))
+    rng.shuffle(middles)
+    found = 0
+    for middle in middles:
+        kind = middle[:5]
+        choices = []
+        for (dst, src) in fabric.bits[kind]:
+            if not fabric.allowed(middle, dst, src) or not usable(middle, src):
+                continue
+            begin, end = fabric.node(middle, src), fabric.node(middle, dst)
+            if begin not in from_source or end not in to_sink or begin == end:
+                continue
+            gain = fabric.new_positions(middle, dst, src, claimed)
+            if gain:
+                choices.append((len(gain) + rng.random() * 0.5, dst, src))
+        for _, dst, src in sorted(choices, reverse=True):
+            begin, end = fabric.node(middle, src), fabric.node(middle, dst)
+            if not free(end) or not fabric.new_positions(middle, dst, src, claimed):
+                continue
+            if begin not in source_node and not free(begin):
+                continue
+            head = walk_back(begin, {begin, end})
+            if head is None:
+                continue
+            first = head[0] if head else (middle, dst, src)
+            net = source_at[first[0], first[2]][0]
+            path_nodes = {fabric.node(t, d) for t, d, _ in head}
+            tail = walk_forward(end, path_nodes | {begin, end}, net)
+            if tail is None:
+                continue
+            path = head + [(middle, dst, src)] + tail
+            nodes = [fabric.node(t, d) for t, d, _ in path]
+            if len(set(nodes)) < len(nodes) or not all(free(node) for node in nodes):
+                continue
+            gain = set()
+            for t, d, s_ in path:
+                gain.update(fabric.new_positions(t, d, s_, claimed))
+            number, pin = sink_node[nodes[-1]]
+            commit(number, pin, net, path, nodes, gain)
+            found += 1
+    passed[3] += found
+
+
 def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass_through=False, passed=None,
-             hard=None, dsp_count=0, bram_count=0, lut_sources=False, deep=False, avoid=()):
+             hard=None, dsp_count=0, bram_count=0, lut_sources=False, deep=False, avoid=(), detour=0):
     rng = Random(seed)
 
     def avoided(tile):
@@ -241,7 +387,7 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
             return False
         x, y = int(match.group(2)), int(match.group(3))
         return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in avoid)
-    passed = passed if passed is not None else [0, 0, 0]
+    passed = passed if passed is not None else [0, 0, 0, 0]
     # Slices in CLB tiles with an INT tile at the same coordinates.
     cells, clb_of = [], {}
     for tile in sorted(fabric.grid.tiles()):
@@ -396,14 +542,19 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         passed[1] += 1
         passed[2] += len(gain)
 
+    # LUT inputs by the INT IMUX wire that feeds them.
+    sink_at = {}
+    for number, (tile, tile_type, int_tile, coord, site, letter) in enumerate(cells):
+        pins, imux, outs = layout[tile_type]
+        for pin in range(6):
+            if pin != ring_pin:
+                sink_at[int_tile, prefix[int_tile[:5]][0] + str(imux[pins[coord][f"{letter}{pin + 1}"]])] = (number, pin)
+
+    if detour:
+        detour_paths(fabric, cells, source_at, sink_at, clb_int_tiles, inputs, owner, claimed, acyclic, commit,
+                     avoided, rng, detour, passed)
+
     if pass_through:
-        # LUT inputs by the INT IMUX wire that feeds them.
-        sink_at = {}
-        for number, (tile, tile_type, int_tile, coord, site, letter) in enumerate(cells):
-            pins, imux, outs = layout[tile_type]
-            for pin in range(6):
-                if pin != ring_pin:
-                    sink_at[int_tile, prefix[int_tile[:5]][0] + str(imux[pins[coord][f"{letter}{pin + 1}"]])] = (number, pin)
         imux_downhill = {}
         for kind in ("INT_L", "INT_R"):
             table = collections.defaultdict(list)
@@ -618,6 +769,9 @@ def main():
                         help="allow two switches before the chosen one, so switches fed by other wires' ends are reached")
     parser.add_argument("--avoid", action="append", default=[], metavar="X0:X1:Y0:Y1",
                         help="leave the tiles in this box (inclusive tile coordinates) to router2; repeatable")
+    parser.add_argument("--detour", type=int, default=0, metavar="N",
+                        help="first route through switches in INT tiles without LUTs along paths of up to N "
+                             "switches before and after the chosen one")
     parser.add_argument("--no-bounce", action="store_true", help="only direct and one-launch paths")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
@@ -629,13 +783,14 @@ def main():
         subtract_build(uncovered, run)
     fabric = Fabric(database, uncovered, load_nodes(args.nodes))
     layout = clb_layout(Path(database.db_root))
-    passed = [0, 0, 0]
+    passed = [0, 0, 0, 0]
     cells, source, fixed, directed, new_total = generate(fabric, layout, args.seed, args.letters, args.ring_pin,
                                                           not args.no_bounce, args.fraction,
                                                           args.pass_through, passed,
                                                           load_hard_inputs(args.hard_inputs) if args.hard_inputs else None,
                                                           args.dsps, args.brams, args.lut_sources, args.deep,
-                                                          [tuple(map(int, box.split(":"))) for box in args.avoid])
+                                                          [tuple(map(int, box.split(":"))) for box in args.avoid],
+                                                          args.detour)
     args.output.mkdir()
     (args.output / "probe.v").write_text(source)
     (args.output / "fixed-routes.txt").write_text(fixed)
@@ -643,7 +798,7 @@ def main():
         "site\tbel\n" + "".join(f"{cell[4]}\t{cell[5]}6LUT\n" for cell in cells))
     print(f"Prepared {len(cells)} LUT and flip-flop pairs; {directed} inputs directed through choices "
           f"that would set {new_total} positions without evidence ({passed[0]} pass-through paths; "
-          f"{passed[1]} DSP and RAM inputs set {passed[2]})")
+          f"{passed[1]} DSP and RAM inputs set {passed[2]}; {passed[3]} detours)")
 
 
 if __name__ == "__main__":
