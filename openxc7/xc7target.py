@@ -66,6 +66,16 @@ def chipdb(openxc7, part=None):
     return Path(openxc7) / "share/nextpnr/xilinx-chipdb" / f"{part or PART}.bin"
 
 
+def frame_count(part_yaml_path):
+    """The number of configuration frames the part file declares (5,408 on the Basys 3)."""
+    import sys
+
+    sys.path.insert(0, str(HARNESS / "openxc7"))
+    from part_layout import read_part_layout
+
+    return sum(count for _, count in read_part_layout(Path(part_yaml_path))[1])
+
+
 def run_part(run):
     """The part recorded by openxc7/run-build.sh in an open build directory."""
     for line in (Path(run) / "build.tsv").read_text().splitlines():

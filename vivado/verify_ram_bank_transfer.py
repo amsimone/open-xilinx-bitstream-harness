@@ -37,8 +37,9 @@ def read_frames(bitread, part, bitstream):
         if address in frames or len(words) != 101:
             raise ValueError(f"Duplicate frame or invalid frame size in {bitstream}")
         frames[address] = [int(word, 16) for word in words]
-    if len(frames) != 5408:
-        raise ValueError(f"Expected every Basys 3 frame in {bitstream}; got {len(frames)}")
+    expected = xc7target.frame_count(part)
+    if len(frames) != expected:
+        raise ValueError(f"Expected all {expected} frames of the part in {bitstream}; got {len(frames)}")
     return frames
 
 

@@ -160,10 +160,17 @@ def main():
         if args.model is None:
             parser.error("Transfer prediction and verification require an extracted model")
         model = json.loads(args.model.read_text())
-        if model["part"] != PART or model["status"] != "controlled-ff-init-extracted":
-            raise ValueError("Expected the accepted Basys 3 FF INIT model")
-        prediction["model_sha256"] = digest(args.model)
+        if model["status"] != "controlled-ff-init-extracted":
+            raise ValueError("Expected an accepted extracted FF INIT model")
         templates = model["templates"]
+        # The templates are tile-relative, so a model extracted on another part can predict this one
+        # when it covers every tile type in the bank.
+        missing = {tile["type"] for tile in tiles.values()} - templates.keys()
+        if missing:
+            raise ValueError(f"The FF INIT model has no templates for {sorted(missing)}")
+        prediction["model_sha256"] = digest(args.model)
+        if model["part"] != PART:
+            prediction["model_part"] = model["part"]
         if args.phase == "predict":
             full = case_model(tiles, templates, [(1, 1)] * FF_SLOTS)
             if sum(mask.bit_count() for mask in full.values()) != requested["positions"]:

@@ -15,7 +15,7 @@ if {![string is integer -strict $limit] || $limit < 1} {
 open_checkpoint $checkpoint
 set design [current_design]
 if {[get_property PART $design] ne [xc7_part]} {
-    error "Expected a Basys 3 checkpoint"
+    error "Expected a [xc7_part] checkpoint"
 }
 set nets [get_nets -hierarchical]
 set position [lsearch -exact $nets $net_name]
