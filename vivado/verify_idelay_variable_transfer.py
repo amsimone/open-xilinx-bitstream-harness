@@ -15,6 +15,7 @@ from slicem_wide_ram import TOOL, checked_bits, json_text, read_stream
 from verify_idelay_variable_modes import DEFAULTS, PROPERTIES
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 PINS = ("V17", "V16", "V19", "U19", "T3", "R3", "U1", "T1")
@@ -186,7 +187,7 @@ def main():
         (args.run / "ordinary").mkdir()
         (args.run / "ordinary" / "controls.tsv").write_text(case_table(ORDINARY))
         return
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     if args.phase == "verify-open":
         if args.build is None or args.encoder is None:

@@ -14,6 +14,7 @@ from ram36_width_bank import BASE, verify_matrix, verify_xray, write_matrix
 from slicem_wide_ram import json_text, read_stream, TOOL
 from verify_io_differential_slots import changes, shared_fields, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def main():
@@ -23,7 +24,7 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     database = Database(str(db), PART)
     sites = selected_sites(site_inventory(args.inventory, database), None)

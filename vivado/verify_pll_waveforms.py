@@ -17,6 +17,7 @@ from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_pll_settings import pll_geometry, translate
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 WAVEFORMS = {
@@ -117,7 +118,7 @@ def main():
         return
     if not args.run or not args.reference:
         parser.error("supply the waveform run and existing native reference directories")
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     grid = Database(database, PART).grid()
     read = partial(read_stream, args.openxc7, database / PART / "part.yaml")
     lower_tile, lower = pll_geometry(grid, "PLLE2_ADV_X1Y0")

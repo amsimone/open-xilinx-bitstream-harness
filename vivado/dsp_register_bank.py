@@ -16,6 +16,7 @@ from lut_bank import PART, digest
 from verify_lut_bank import relative_coordinate, relative_text
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 BINARY = ("ADREG", "ALUMODEREG", "CARRYINREG", "CARRYINSELREG", "CREG", "DREG",
@@ -259,7 +260,7 @@ def main():
     args = parser.parse_args()
     if bool(args.model) != bool(args.batch):
         parser.error("Transfer requires both the accepted pilot model and the batch number")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     database = Database(str(root), PART)
     all_sites = inventory(args.inventory, database)

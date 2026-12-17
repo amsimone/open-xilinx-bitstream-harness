@@ -11,6 +11,7 @@ from prjxray.grid_types import BlockType
 
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text
+import xc7target
 
 
 def inputs(root, grid, tiles):
@@ -34,7 +35,7 @@ def main():
     parser.add_argument("--tiles", nargs="+")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     grid = Database(str(root), PART).grid()
     table = args.run / "choices.tsv"
     if args.phase == "prepare":

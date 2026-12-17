@@ -13,6 +13,7 @@ from compare_fasm_replay import position, route_counts
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, checked_bits, json_text, read_stream
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 TILE_TYPES = ("CLBLM_L", "CLBLM_R")
@@ -110,7 +111,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     db = Database(str(part.parent.parent), PART)
     cases, measured = {}, set()
     for mode, run in (("a5ff", args.a5ff), ("fabric", args.fabric), ("register", args.register)):

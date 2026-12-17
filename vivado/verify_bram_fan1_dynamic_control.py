@@ -12,6 +12,7 @@ from slicem_wide_ram import json_text, read_stream
 from verify_constant_route_detours import verified_choices, verify
 from verify_imux_bank import changed_fields
 from verify_io_differential_slots import to_absolute
+import xc7target
 
 
 TERMINAL = "INT_L_X6Y12/INT_L.FAN_ALT1->>FAN_L1"
@@ -27,7 +28,7 @@ def main():
     args = parser.parse_args()
 
     run = args.run
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     grid = Database(database, PART).grid()
     old, new = (set((run / f"{label}-pips.txt").read_text().splitlines()) for label in ("baseline", "dynamic"))

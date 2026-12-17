@@ -10,6 +10,7 @@ from pathlib import Path
 import subprocess
 
 from prjxray_corrections import PART, digest
+import xc7target
 
 
 FIXTURES = {"dsp": ("DSP48E1", 4), "ram": ("RAMB36E1", 1)}
@@ -59,7 +60,7 @@ def records(cell):
 def source_inventory(parser, repository):
     inventory = {}
     for tile in SOURCE_TILES:
-        path = repository / f"artix7/timings/{tile}.sdf"
+        path = repository / xc7target.family() / "timings" / f"{tile}.sdf"
         published = cells(parser, path)
         raw = sum((records(cell) for cell in published), Counter())
         imported = parser.parse_sdf_file(path).cells.values()
@@ -140,7 +141,7 @@ def native_measurements(parser, path, primitive, recorded):
 
 
 def xray_dsp_comparison(parser, repository, dsp):
-    path = repository / "artix7/timings/DSP_L.sdf"
+    path = repository / xc7target.family() / "timings/DSP_L.sdf"
     types = {cell[1][1]: cell[3:] for cell in cells(parser, path)}
     placed = dsp["matched_configuration"]["placements"]
     native = dsp["measurements_ps"]

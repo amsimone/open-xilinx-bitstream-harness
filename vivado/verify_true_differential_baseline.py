@@ -13,6 +13,7 @@ from lut_bank import digest, PART
 from slicem_wide_ram import json_text, read_stream, TOOL
 from verify_io_differential_slots import to_relative, relative_fields
 from verify_pseudo_differential_encoding import OUTPUT_FRAMES, output_fields
+import xc7target
 
 
 INPUT_ONLY = "IOB_Y1.LVCMOS12_LVCMOS15_LVCMOS18_LVCMOS25_LVCMOS33_LVDS_25_LVTTL_SSTL135_SSTL15_TMDS_33.IN_ONLY"
@@ -28,7 +29,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     grid = Database(str(db), PART).grid()
     prefix = "basys3-io-differential-standard-slots"

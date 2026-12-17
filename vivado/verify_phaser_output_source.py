@@ -13,6 +13,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 CASES = {"freq_source": "FREQ_REF", "phase_source": "PHASE_REF", "memory_source": "MEM_REF"}
@@ -51,7 +52,7 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     read = partial(read_stream, args.openxc7, database / PART / "part.yaml")
     plan = json.loads(args.predictions.read_text())
     lower = sweep(args.lower, "PHASER_IN_PHY_X1Y0", read)

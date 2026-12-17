@@ -1,10 +1,12 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 3 || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {
     error "Expected Vivado 2026.2 build 6713330 and positive, negative, and output package pins"
 }
 lassign $argv positive negative output
 read_verilog [file join [file dirname [info script]] io_differential_probe.v]
-synth_design -top differential_probe -part xc7a35tcpg236-1
+synth_design -top differential_probe -part [xc7_part]
 set_property -dict [list PACKAGE_PIN $positive IOSTANDARD LVDS_25] [get_ports p]
 set_property -dict [list PACKAGE_PIN $negative IOSTANDARD LVDS_25] [get_ports n]
 set_property -dict [list PACKAGE_PIN $output IOSTANDARD LVCMOS33] [get_ports led]

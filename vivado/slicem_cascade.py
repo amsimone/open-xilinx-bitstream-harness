@@ -16,6 +16,7 @@ from lut_bank import BELS, PART, digest
 from slicem_storage_bank import lut_positions, mode_positions, predicted_changes
 from slicem_wide_ram import TOOL, check_files, checked_bits, json_text, read_stream, site_rows, write_files
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 LAYERS = ("D", "C", "B", "A")
@@ -293,7 +294,7 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     db = Database(str(part.parent.parent), PART)
     sites = site_rows(db, args.inventory)
     dependencies = {

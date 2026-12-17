@@ -16,6 +16,7 @@ from slicem_wide_ram import json_text, read_stream, TOOL
 from transfer_io_differential_slots import relative
 from verify_io_differential_slots import changes, relative_fields, shared_fields, to_absolute, to_relative, translated
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 FIELDS = ("READ_WIDTH_A", "WRITE_WIDTH_A", "READ_WIDTH_B", "WRITE_WIDTH_B")
@@ -126,7 +127,7 @@ def main():
     args = parser.parse_args()
     if bool(args.model) != bool(args.batch):
         parser.error("A transfer requires a pilot model and a batch number")
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     database = Database(str(db), PART)
     sites = selected_sites(site_inventory(args.inventory, database), args.batch)

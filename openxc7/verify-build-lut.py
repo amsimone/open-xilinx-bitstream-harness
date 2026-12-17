@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import xc7target
 
 
 def require(condition, message):
@@ -79,7 +80,7 @@ def main():
             expected_set.update(bits)
     require(len(all_bits) == 64, "Expected 64 distinct physical LUT storage bits")
 
-    ref = args.openxc7 / "share/prjxray-db/artix7" / mapping["part"] / "part.yaml"
+    ref = xc7target.database(args.openxc7) / mapping["part"] / "part.yaml"
     bitstream = args.build / "design.bit"
     observed = frame_bits(args.openxc7 / "bin/bitread", ref, bitstream)
     mismatches = (observed & all_bits) ^ expected_set

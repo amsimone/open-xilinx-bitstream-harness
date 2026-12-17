@@ -13,6 +13,7 @@ from compare_fasm_replay import position, route_counts
 from lut_bank import PART, digest
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 SETTINGS = {
@@ -77,7 +78,7 @@ def main():
         raise ValueError("Vivado did not emit the expected SSTL15 settings")
 
     bitread = args.openxc7 / "bin/bitread"
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     streams = {case: run / f"{case}.bit" for case in SETTINGS}
     images = {case: decode_bits(bitread, part, streams[case]) for case in SETTINGS if case != "held_out"}
     baseline = images["baseline"]

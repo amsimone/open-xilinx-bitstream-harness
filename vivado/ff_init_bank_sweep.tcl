@@ -1,4 +1,6 @@
 # Sweep FDRE initialization and clock inversion with fixed routing and BELs.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1} {
     error "Expected the Basys 3 fixture XDC"
 }
@@ -23,7 +25,7 @@ if {[dict size $groups] != 16} {
 }
 read_verilog ff_bank.v
 read_xdc [lindex $argv 0]
-synth_design -top ff_bank -part xc7a35tcpg236-1 -flatten_hierarchy none
+synth_design -top ff_bank -part [xc7_part] -flatten_hierarchy none
 set cells [get_cells -hierarchical -filter {NAME =~ tested_* && REF_NAME == FDRE}]
 if {[llength $cells] != [dict size $placements]} {
     error "Synthesis did not preserve all nominated FDREs"

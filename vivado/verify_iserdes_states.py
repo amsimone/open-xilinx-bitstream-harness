@@ -13,6 +13,7 @@ from slicem_wide_ram import TOOL, checked_bits, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_io_iserdes_width import TILES, open_fixture, width_fields
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 PROPERTIES = tuple(f"{mode}_Q{index}" for mode in ("INIT", "SRVAL") for index in range(1, 5)) + (
@@ -101,7 +102,7 @@ def main():
     parser.add_argument("--build", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     grid = Database(str(root), PART).grid()
     sites, pilot = inputs(grid, TILES["calibration"], PILOT)

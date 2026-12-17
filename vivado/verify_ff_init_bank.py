@@ -16,6 +16,7 @@ from lut_bank import PART, digest
 from verify_lut_bank import bit_numbers, changed_words, relative_coordinate, relative_text, report_mismatch, windows_by_word
 from verify_ram_bank_transfer import read_frames
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def read_bank(run, grid):
@@ -143,7 +144,7 @@ def main():
     parser.add_argument("--model", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    partroot = args.openxc7 / "share/prjxray-db/artix7"
+    partroot = xc7target.database(args.openxc7)
     part = partroot / PART / "part.yaml"
     grid = Database(str(partroot), PART).grid()
     requested, cases, tiles, sites = read_bank(args.run, grid)

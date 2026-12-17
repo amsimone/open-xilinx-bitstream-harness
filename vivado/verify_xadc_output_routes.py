@@ -14,6 +14,7 @@ from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_directed_routes import PIP
 from verify_imux_bank import changed_fields
 from verify_io_differential_slots import changes, to_absolute
+import xc7target
 
 
 TILE = "MONITOR_BOT_X46Y79"
@@ -69,7 +70,7 @@ def main():
     parser.add_argument("--case", action="append", help="Check a particular case from a sealed sweep")
     parser.add_argument("--route-driver", type=Path, default=Path(__file__).with_name("xadc_output_routes.tcl"))
     args = parser.parse_args()
-    repository = args.openxc7 / "share/prjxray-db/artix7"
+    repository = xc7target.database(args.openxc7)
     part = repository / PART / "part.yaml"
     grid = Database(repository, PART).grid()
     baseline = read_stream(args.openxc7, part, args.reference_bitstream)

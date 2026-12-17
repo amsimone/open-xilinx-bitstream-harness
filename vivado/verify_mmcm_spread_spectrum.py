@@ -11,6 +11,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 CONTROLS = {
@@ -111,7 +112,7 @@ def main():
     parser.add_argument("--period-transfer", action="store_true",
                         help="verify the sealed upper-region transfer of the lower modulation period sweep")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
 
     def read(path):
         return read_stream(args.openxc7, part, path)

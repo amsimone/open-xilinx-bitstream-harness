@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 
 from verify_lut_sweep import check, decode_bits, vivado_elapsed_seconds
+import xc7target
 
 
 def main():
@@ -35,7 +36,7 @@ def main():
     ledger_bytes = (build / "feature-ledger.tsv").read_bytes()
     check(sha256(ledger_bytes).hexdigest() == prediction["upstream_ledger_sha256"],
           "The open build uses a different feature ledger")
-    part_file = args.openxc7 / f"share/prjxray-db/artix7/{metadata['part']}/part.yaml"
+    part_file = xc7target.part_yaml(args.openxc7, metadata['part'])
     bitread = args.openxc7 / "bin/bitread"
     results = {}
     for name, bitstream in (

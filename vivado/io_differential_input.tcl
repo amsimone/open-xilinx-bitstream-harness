@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 3 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado and <bias|tmds> <pilot|non-dqs|transfer> <RTL>"
 }
@@ -19,7 +21,7 @@ if {$has34} {
     }
 }
 read_verilog $rtl
-synth_design -top $top -part xc7a35tcpg236-1
+synth_design -top $top -part [xc7_part]
 if {$kind eq "bias"} {
     set standard DIFF_SSTL15
     set output_standard LVCMOS15

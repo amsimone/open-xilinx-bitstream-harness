@@ -18,6 +18,7 @@ from lut_bank import PART, digest
 from verify_lut_bank import relative_coordinate, relative_text
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 FIELDS = ("INIT_A", "INIT_B", "SRVAL_A", "SRVAL_B")
@@ -242,7 +243,7 @@ def main():
     args = parser.parse_args()
     if bool(args.model) != bool(args.batch):
         parser.error("Transfer requires both a calibration model and a batch number")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     run = args.run
     database = Database(str(root), PART)

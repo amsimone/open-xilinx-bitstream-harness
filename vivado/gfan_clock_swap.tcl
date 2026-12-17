@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc ni {1 2} || ($argc == 2 && [lindex $argv 1] ne "clock") ||
         [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, a routed Basys 3 clock bank and optional clock-pin mode"
@@ -11,7 +13,7 @@ set mux_pattern {\.GCLK(_L)?_B([0-9]+)(_(EAST|WEST))?->>GFAN[01]$}
 if {$clock_pins} {set mux_pattern {\.GCLK(_L)?_B([0-9]+)(_(EAST|WEST))?->>CLK(?:_L)?[01]$}}
 file copy -force [info script] driver.tcl
 open_checkpoint [file join $baseline baseline.dcp]
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
 set nets [get_nets -hierarchical]
 set cells [get_cells -hierarchical -filter {IS_PRIMITIVE}]
 set placement [list [get_property LOC $cells] [get_property BEL $cells]]

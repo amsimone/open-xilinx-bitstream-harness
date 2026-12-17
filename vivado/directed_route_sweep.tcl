@@ -1,4 +1,6 @@
 # Change the upstream PIP of one mux while preserving the rest of the design.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 4} {
     error "Expected a replay checkpoint, exact target net, mux wire and case count"
 }
@@ -12,7 +14,7 @@ if {![string is integer -strict $limit] || $limit < 1} {
 }
 open_checkpoint $checkpoint
 set design [current_design]
-if {[get_property PART $design] ne "xc7a35tcpg236-1"} {
+if {[get_property PART $design] ne [xc7_part]} {
     error "Expected a Basys 3 checkpoint"
 }
 set nets [get_nets -hierarchical]

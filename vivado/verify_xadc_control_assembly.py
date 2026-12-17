@@ -14,6 +14,7 @@ from compare_fasm_replay import position
 from slicem_wide_ram import json_text, read_stream
 from verify_xadc_init_assembly import PART, digest, populate_overlay
 from xadc_assembly import SEGBITS, TILE, load_definitions, setting_entries
+import xc7target
 
 
 def write_overlay(overlay, database, fields, records):
@@ -75,7 +76,7 @@ def main():
     args = parser.parse_args()
     fields, records, hashes = load_definitions(args.definitions)
     profile = records["CONTROL_ACTIVE"]
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     args.run.mkdir(parents=True)
     overlay, layout = args.run / "artix7", args.run / "layout.txt"
     write_overlay(overlay, database, fields, records)

@@ -10,6 +10,7 @@ from prjxray.db import Database
 
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text
+import xc7target
 
 
 def table(path, key, delimiter):
@@ -28,7 +29,7 @@ def main():
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
 
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     package = database / PART / "package_pins.csv"
     native = table(args.native_pins, "pin", "\t")
     mapped = table(package, "pin", ",")

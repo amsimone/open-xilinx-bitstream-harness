@@ -12,6 +12,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 SINGLES = {f"fine{index}": f"CLKOUT{index}_USE_FINE_PS TRUE" for index in range(7)}
@@ -61,7 +62,7 @@ def main():
     parser.add_argument("--predict", action="store_true")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     read = partial(read_stream, args.openxc7, part)
     base = read(args.discovery / "base.bit")
     lower_mixed = {"waveform": " ".join(SINGLES[name] for name in LOWER_MIXED)}

@@ -10,6 +10,7 @@ from compare_fasm_replay import coordinate
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
+import xc7target
 
 
 def verify(directory, output, region, input_profile, reference_profile, read, codec):
@@ -50,7 +51,7 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
 
     def read(image):
         return read_stream(args.openxc7, part, image)

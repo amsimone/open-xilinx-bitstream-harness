@@ -12,6 +12,7 @@ from audit_essential_bits import essential_file, frame_offsets, tile_windows
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text
 from verify_ram_bank_transfer import read_frames
+import xc7target
 
 
 def package_constraints(lines):
@@ -52,7 +53,7 @@ def main():
     parser.add_argument("package_xdc", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     bitread = args.openxc7 / "bin/bitread"
     expected_pins = package_constraints(args.package_xdc.read_text().splitlines())

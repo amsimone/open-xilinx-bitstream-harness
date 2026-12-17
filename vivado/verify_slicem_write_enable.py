@@ -14,6 +14,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import site_rows
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def write_enable_positions(db, inventory):
@@ -127,7 +128,7 @@ def main():
     parser.add_argument("--alternate", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     bitread = args.openxc7 / "bin/bitread"
     positions = write_enable_positions(Database(str(part.parent.parent), PART), args.inventory)
     calibration_path = args.definitions / "basys3-slicem-storage-model.json"

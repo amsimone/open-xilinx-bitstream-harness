@@ -10,6 +10,7 @@ from compare_fasm_replay import position, route_counts
 from lut_bank import PART, digest
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 SITES = {"V16": "ILOGIC_X0Y12", "V17": "ILOGIC_X0Y11"}
@@ -41,7 +42,7 @@ def main():
                     for row in csv.DictReader(source, delimiter="\t") if row["outcome"] == "generated"]
     if measured != expected:
         raise ValueError("Vivado did not generate the complete pinned input SERDES matrix")
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     bitread = args.openxc7 / "bin/bitread"
     streams = {case: run / f"{case}.bit" for case, _, _ in expected}
     streams["reference"] = run / "reference.bit"

@@ -13,6 +13,7 @@ from slicem_wide_ram import json_text, read_stream, TOOL
 from transfer_io_differential_slots import relative
 from verify_io_differential_slots import relative_fields, to_relative
 from verify_io_pseudo_differential import STANDARDS
+import xc7target
 
 
 OUTPUT_FRAMES = (38, 39)
@@ -33,7 +34,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     grid = Database(str(db), PART).grid()
     names = {bank: f"basys3-io-pseudo-differential-bank{bank}.json" for bank in (14, 34)}

@@ -10,6 +10,7 @@ from compare_fasm_replay import position, route_counts
 from lut_bank import PART, digest
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 SETTINGS = {
@@ -42,7 +43,7 @@ def main():
     if rows != list(SETTINGS.items()):
         raise ValueError("Vivado did not apply the complete output SERDES matrix")
 
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     bitread = args.openxc7 / "bin/bitread"
     streams = {case: run / f"{case}.bit" for case in SETTINGS}
     baseline = decode_bits(bitread, part, streams["baseline"])

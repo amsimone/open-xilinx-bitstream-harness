@@ -14,6 +14,7 @@ from slicem_wide_ram import TOOL, json_text, read_stream, write_files
 from verify_imux_bank import routing_assignment
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 SITES = {
@@ -81,7 +82,7 @@ def main():
         parser.error("predict and verify require the original routed reference bitstream")
     if (args.run / "choices.tsv").read_text() != source:
         raise ValueError("The selected ground fixture positions differ from the specified profile")
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     baseline = read_stream(args.openxc7, part, args.reference)
     delta, selected, pips = prediction(Database(str(database), PART).grid(), baseline, args.profile)

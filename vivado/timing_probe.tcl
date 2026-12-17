@@ -1,5 +1,7 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 set source_dir [file dirname [file normalize [info script]]]
-set part xc7a35tcpg236-1
+set part [xc7_part]
 if {[version -short] ne "2026.2" ||
         ![regexp {SW Build ([0-9]+)} [version] -> vivado_build] ||
         $vivado_build ne "6713330"} {

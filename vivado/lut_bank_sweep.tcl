@@ -1,4 +1,6 @@
 # Build or reopen the fixed-pin LUT bank and apply the preregistered INIT patterns.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc ni {1 2}} {
     error "Expected the fixture XDC and optionally prepare to stop after routing"
 }
@@ -23,7 +25,7 @@ set locked {I0:A1 I1:A2 I2:A3 I3:A4 I4:A5 I5:A6}
 if {$mode in {prepare run}} {
     read_verilog lut_bank.v
     read_xdc $xdc
-    synth_design -top lut_bank -part xc7a35tcpg236-1 -flatten_hierarchy none
+    synth_design -top lut_bank -part [xc7_part] -flatten_hierarchy none
     set names [get_cells -hierarchical -filter {NAME =~ lut_* && REF_NAME == LUT6}]
     if {[llength $names] != [dict size $requested]} {
         error "Synthesis did not preserve every requested LUT6"

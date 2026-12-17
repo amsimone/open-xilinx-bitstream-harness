@@ -15,6 +15,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, relative_fields, shared_fields, to_absolute, to_relative, translated
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 WIDTHS = {"DDR": (4, 6, 8), "SDR": tuple(range(2, 9))}
@@ -227,7 +228,7 @@ def main():
                 csv.writer(output, delimiter="\t", lineterminator="\n").writerows([CASE_FIELDS, *cases(rate)])
         return
 
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     grid = Database(str(db), PART).grid()
     if args.phase == "verify-open":

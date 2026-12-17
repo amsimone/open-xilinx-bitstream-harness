@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from audit_essential_bits import PART, digest, essential_file, frame_offsets, read_frames
+import xc7target
 
 
 WINDOW = {"lower": (0x0040151C, 0x0040151D), "upper": (0x0000151C, 0x0000151D)}
@@ -31,7 +32,7 @@ def predictions(ledger, checkpoints):
 
 
 def verify(run, plan, openxc7):
-    layout = openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    layout = xc7target.database(openxc7) / PART / "part.yaml"
     proofs = {}
     for name in CASES:
         path = run / f"{name}.bit"

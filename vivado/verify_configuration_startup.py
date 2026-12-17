@@ -9,6 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from verify_configuration_crc import PART, digest, write_frame_ledger
+import xc7target
 
 
 DEFAULT = 0x02003FE5
@@ -105,7 +106,7 @@ def case_table(cases):
 
 def verify(run, codec, openxc7, model):
     project = Path(__file__).resolve().parents[1]
-    part = openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(openxc7) / PART / "part.yaml"
     bitread = openxc7 / "bin/bitread"
     observed = {}
     with TemporaryDirectory(prefix="startup-assembly.", dir=run) as temporary:

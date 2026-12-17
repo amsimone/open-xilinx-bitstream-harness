@@ -1,9 +1,11 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 2 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, a routed output fixture, and a case table"
 }
 lassign $argv checkpoint cases
 open_checkpoint $checkpoint
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
 set ports [lsort [get_ports {positive[*] negative[*]}]]
 if {[llength $ports] != 8} {error "Expected four differential output pairs"}
 

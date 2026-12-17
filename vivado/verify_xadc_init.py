@@ -16,6 +16,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 REVISION = "8a0a5e656e49d292fd845bceab11401158aa2559"
@@ -25,9 +26,9 @@ REGISTER_DEFAULTS = {"INIT_42": 0x0800}
 
 def monitor_database(repository):
     source = subprocess.check_output(["git", "-C", repository, "show",
-                                      f"{REVISION}:artix7/segbits_monitor_bot.db"], text=True)
+                                      f"{REVISION}:{xc7target.family()}/segbits_monitor_bot.db"], text=True)
     raw = dict(line.split(maxsplit=1) for line in source.splitlines() if line.strip())
-    grid = Database(repository / "artix7", PART).grid()
+    grid = Database(repository / xc7target.family(), PART).grid()
     monitor = grid.gridinfo_at_tilename("MONITOR_BOT_X46Y79")
     if monitor.sites[SITE] != "XADC":
         raise ValueError("Expected the Basys 3 XADC site")
@@ -138,7 +139,7 @@ def main():
         return
     if json.loads(sealed.read_text()) != expected:
         raise ValueError("The XADC frame predictions differ from the sealed plan")
-    part = repository / "artix7" / PART / "part.yaml"
+    part = repository / xc7target.family() / PART / "part.yaml"
     print(json_text(verify(args.run, args.openxc7, part, expected)), end="")
 
 

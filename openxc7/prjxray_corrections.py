@@ -7,9 +7,10 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import xc7target
 
 
-PART = "xc7a35tcpg236-1"
+PART = xc7target.PART
 FEATURE = "SLICEM_X0.DOUTMUX.MC31"
 OVERLAY = "prjxray-artix7"
 MANIFEST = f"{OVERLAY}/overlay.json"

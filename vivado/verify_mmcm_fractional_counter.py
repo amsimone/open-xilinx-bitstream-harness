@@ -21,6 +21,7 @@ from verify_ram_reference import compact_masks
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "openxc7"))
 from mmcm_fractional_counter_fasm import PARAMETERS, STATUS, counter_fields
+import xc7target
 
 
 RESIDUES = {f"out{whole}_{frac}": ("CLKOUT0", whole * 8 + frac) for whole in (10, 11) for frac in range(1, 8)}
@@ -175,7 +176,7 @@ def main():
         (args.run / "probe.v").write_text(source)
         (args.run / "pins.xdc").write_text(open_constraints())
         return
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     grid = Database(str(root), PART).grid()
     if args.phase == "verify-open":

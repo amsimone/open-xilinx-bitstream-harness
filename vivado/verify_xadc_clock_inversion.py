@@ -12,6 +12,7 @@ from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
 from verify_xadc_init import REVISION, SITE, monitor_database, monitor_position
+import xc7target
 
 
 def predict(run, repository, pin, baseline):
@@ -38,7 +39,7 @@ def main():
     args = parser.parse_args()
     run = args.run
     repository = args.openxc7 / "share/prjxray-db"
-    part = repository / "artix7" / PART / "part.yaml"
+    part = repository / xc7target.family() / PART / "part.yaml"
     baseline = read_stream(args.openxc7, part, run / "reference.bit")
     controls, expected = predict(run, repository, args.pin, baseline)
     sealed = run / "predictions.json"

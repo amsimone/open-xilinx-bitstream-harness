@@ -12,6 +12,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def profiles(directory, base, read, expected, region):
@@ -105,7 +106,7 @@ def main():
             or combined["single_transition_evidence_sha256"] != digest(args.single)
             or matrix["lower_combination_plan_sha256"] != digest(combined_path)):
         raise ValueError("The composed PHASER matrix uses different calibration inputs")
-    read = partial(read_stream, args.openxc7, args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml")
+    read = partial(read_stream, args.openxc7, xc7target.database(args.openxc7) / PART / "part.yaml")
     single_cases = {"f0m3": "round-01", "f1m3": "round-02", "f2m3": "round-03",
                     "f0m1": "round-05", "f0m2": "round-06"}
     sequence = {"frequency1_memory2": "f1m2", "frequency2_memory1": "f2m1"}

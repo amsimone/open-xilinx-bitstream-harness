@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 set mode [lindex $argv 1]
 if {$argc ni {1 2} || $mode ni {{} reset intermediate} ||
         [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
@@ -9,7 +11,7 @@ if {[file normalize [info script]] ne [file normalize baseline-driver.tcl]} {
 }
 read_verilog imux_bank.v
 read_xdc [lindex $argv 0]
-synth_design -top fabric_clock_probe -part xc7a35tcpg236-1
+synth_design -top fabric_clock_probe -part [xc7_part]
 set_property CFGBVS VCCO [current_design]
 set_property CONFIG_VOLTAGE 3.3 [current_design]
 set_property BITSTREAM.GENERAL.COMPRESS FALSE [current_design]

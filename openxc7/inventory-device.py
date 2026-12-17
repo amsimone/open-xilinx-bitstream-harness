@@ -27,9 +27,10 @@ from mmcm_performance_clock_corrections import MANIFEST as MMCM_PERFORMANCE_MANI
 from part_layout import BLOCK_TYPES, ECC_MASK, ECC_WORD, FRAME_WORDS, data_mask, read_part_layout
 from prjxray_corrections import MANIFEST as PRJXRAY_OVERLAY_MANIFEST
 from xadc_assembly import MANIFEST as XADC_OVERLAY_MANIFEST
+import xc7target
 
 
-PART = "xc7a35tcpg236-1"
+PART = xc7target.PART
 MASKS = ("tile_window", "xray_candidate", "open_assigned", "open_set",
          "vivado_set", "vivado_corroborated", "controlled", "essential_without_role",
          "unexplained")
@@ -614,7 +615,7 @@ def main():
     parser.add_argument("--vivado-reference", type=Path, action="append", default=[])
     args = parser.parse_args()
 
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     database = Database(str(root), PART)
     database_commit = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
     part = root / PART / "part.yaml"

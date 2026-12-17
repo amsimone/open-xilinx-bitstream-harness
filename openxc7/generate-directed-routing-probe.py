@@ -23,6 +23,7 @@ from prjxray.db import Database
 from prjxray.grid_types import BlockType
 
 from prjxray_corrections import PART
+import xc7target
 
 # FAN_ALT6 and FAN_ALT7 are the only way to the slice clock enables, so never borrow them as hops.
 RESERVED = {"FAN_ALT6", "FAN_ALT7"}
@@ -807,7 +808,7 @@ def main():
     args = parser.parse_args()
     if set(args.letters) - set("ABCD") or len(set(args.letters)) != len(args.letters):
         parser.error("--letters takes distinct positions from ABCD")
-    database = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART)
+    database = Database(str(xc7target.database(args.openxc7)), PART)
     uncovered = load_uncovered(args.ledger)
     for run in args.covered_build:
         subtract_build(uncovered, run)

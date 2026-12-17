@@ -14,6 +14,7 @@ from prjxray.connections import WireInGrid
 from prjxray.db import Database
 
 from lut_bank import PART
+import xc7target
 
 
 def topology(root, kind):
@@ -98,7 +99,7 @@ def main():
     parser.add_argument("--intermediate", action="store_true", help="Route through a designated fabric switch")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     database = Database(str(root), PART)
     grid = database.grid()
     aliases = adjacent_wires(database.connections())

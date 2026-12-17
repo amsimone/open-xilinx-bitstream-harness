@@ -9,6 +9,7 @@ from prjxray.db import Database
 
 from lut_bank import PART
 from slicem_wide_ram import write_files
+import xc7target
 
 
 CLOCK_CHOICES = (
@@ -126,7 +127,7 @@ def main():
     if args.profile == "intermediate-relocation":
         files = intermediate_fixture()
     else:
-        grid = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART).grid()
+        grid = Database(str(xc7target.database(args.openxc7)), PART).grid()
         files = fixture(grid, args.profile)
     write_files(args.output, files)
 

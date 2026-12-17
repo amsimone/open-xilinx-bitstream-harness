@@ -12,6 +12,7 @@ from compare_fasm_replay import position, route_counts
 from lut_bank import PART, digest
 from slicem_storage_bank import lut_positions, mode_positions
 from slicem_wide_ram import WIDTHS, check_files, checked_bits, controls, json_text, read_stream, write_files
+import xc7target
 
 
 def predictions(build, db, lut):
@@ -81,7 +82,7 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     db = Database(str(part.parent.parent), PART)
     lut = json.loads(args.lut_model.read_text())
     if lut["part"] != PART or lut["status"] != "lut-init-bank-extracted":

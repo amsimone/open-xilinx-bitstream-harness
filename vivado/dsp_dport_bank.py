@@ -14,6 +14,7 @@ from lut_bank import PART, digest
 from verify_lut_bank import relative_coordinate, relative_text
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 PROPERTIES = ("USE_DPORT", "ADREG", "DREG")
@@ -116,7 +117,7 @@ def main():
     args = parser.parse_args()
     if bool(args.model) != bool(args.batch):
         parser.error("Transfer requires a pilot record and one of its two batches")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     run = args.run
     available = inventory(args.inventory, Database(str(root), PART))

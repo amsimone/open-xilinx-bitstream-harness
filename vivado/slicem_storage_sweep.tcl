@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 2 || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, a routed storage bank, and an INIT matrix"
@@ -5,7 +7,7 @@ if {$argc != 2 || [version -short] ne "2026.2" ||
 lassign $argv checkpoint matrix
 open_checkpoint $checkpoint
 set design [current_design]
-if {[get_property PART $design] ne "xc7a35tcpg236-1" ||
+if {[get_property PART $design] ne [xc7_part] ||
         [get_property BITSTREAM.GENERAL.COMPRESS $design] ||
         ![string equal -nocase [get_property BITSTREAM.GENERAL.CRC $design] "Disable"]} {
     error "Unexpected part or bitstream options"

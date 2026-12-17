@@ -10,6 +10,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_xadc_presence import GROUND_CLOCK
+import xc7target
 
 
 TERMINAL = "MONITOR_BOT_X46Y79/MONITOR_BOT.MONITOR_CLK1_1->MONITOR_CONVSTCLK"
@@ -69,7 +70,7 @@ def main():
             or added_bare & (EXPLICIT_GROUND_PATH | {TERMINAL})
             or added_clocked != added_bare | EXPLICIT_GROUND_PATH | {TERMINAL}):
         raise ValueError("The native XADC pairs do not isolate the explicit conversion-clock terminal")
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     images = {label: read_stream(args.openxc7, part, directory / "reference.bit") for label, directory in cases.items()}
     bare_delta = to_absolute(changes(images["bare_absent"], images["bare_present"]))
     clocked_delta = to_absolute(changes(images["clocked_present"], images["clocked_absent"]))

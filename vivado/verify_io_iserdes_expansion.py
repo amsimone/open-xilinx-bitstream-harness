@@ -16,6 +16,7 @@ from verify_io_differential_slots import changes, to_absolute
 from verify_io_iserdes_width import check_width, width_fields
 from verify_mmcm_divider import fields as divider_fields
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 PROFILES = {
@@ -164,7 +165,7 @@ def main():
     if any((args.run / name).read_text() != content for name, content in expected.items()):
         raise ValueError("The test fixture differs from the generated ISERDES inputs")
     positive, negative, tile, *_ = PROFILES[args.profile]
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     grid = Database(str(database), PART).grid()
     assignments = {width: assigned_fields(grid, tile, width) for width in (10, 14)}

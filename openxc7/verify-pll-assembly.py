@@ -16,6 +16,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import read_stream
 from verify_pll_settings import pll_geometry
 from verify_pll_waveforms import mapped_positions
+import xc7target
 
 
 def main():
@@ -27,7 +28,7 @@ def main():
     parser.add_argument("--region", choices=("lower", "upper"), default="lower")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     model = json.loads(args.model.read_text())
     native = args.reference / f"{args.case}.bit"

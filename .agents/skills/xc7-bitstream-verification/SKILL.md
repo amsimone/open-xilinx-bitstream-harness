@@ -5,7 +5,7 @@ description: Run and review Xilinx 7-series bitstream extraction experiments, ev
 
 # Verify 7-series bitstream experiments
 
-Use the Basys 3 part `xc7a35tcpg236-1` and the installed Vivado 2026.2 SW build 6713330 for the current milestone. Record any change in part, speed grade, tool build, or experiment scope before comparing results.
+Use the Basys 3 part `xc7a35tcpg236-1` and the installed Vivado 2026.2 SW build 6713330 for the current milestone. Record any change in part, speed grade, tool build, or experiment scope before comparing results. For another part, set `XC7_PART` and take board pins from `boards/<board>.json`, as described in [Select the target part and board](../../../docs/experiments.md#select-the-target-part-and-board).
 
 ## Design the experiment
 

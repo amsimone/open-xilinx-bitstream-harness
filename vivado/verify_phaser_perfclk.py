@@ -14,6 +14,7 @@ from verify_io_differential_slots import changes, to_absolute
 from verify_mmcm_performance_clock import HCLK, IOI_REVISION, REVISION, ioi_mapping, physical_fields, source_feature, upstream
 from verify_mmcm_performance_matrix import ioi_leg
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def fixture(source, region):
@@ -102,8 +103,8 @@ def main():
     if args.reference is None:
         parser.error("supply the routed reference directory")
     repository = args.openxc7 / "share/prjxray-db"
-    artix7 = repository / "artix7"
-    grid = Database(artix7, PART).grid()
+    family = repository / xc7target.family()
+    grid = Database(family, PART).grid()
     tables = {**upstream(repository), "HCLK_IOI3": ioi_mapping(repository)}
     plan = predict(args.run, args.reference, args.source_index, args.region, tables, grid)
     sealed = args.run / "predictions.json"
@@ -113,7 +114,7 @@ def main():
         return
     if json.loads(sealed.read_text()) != plan:
         raise ValueError("The PHASER prediction differs from the sealed plan")
-    print(json_text(verify(args.run, args.reference, args.openxc7, artix7 / PART / "part.yaml", plan, args.region)), end="")
+    print(json_text(verify(args.run, args.reference, args.openxc7, family / PART / "part.yaml", plan, args.region)), end="")
 
 
 if __name__ == "__main__":

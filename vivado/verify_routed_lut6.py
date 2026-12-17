@@ -13,6 +13,7 @@ from prjxray.grid_types import BlockType
 from lut_bank import PART, ROLE_BITS, digest
 from verify_lut_bank import relative_coordinate, site_slot
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
 def pin_sources(logic_cell, synthesized):
@@ -147,7 +148,7 @@ def main():
     parser.add_argument("--vivado", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     if args.phase == "predict":
         predict(args, part)
     else:

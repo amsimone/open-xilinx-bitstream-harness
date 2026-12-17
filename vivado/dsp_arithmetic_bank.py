@@ -13,6 +13,7 @@ from dsp_pattern_bank import coded_sites, inventory, source_text, transfer_sites
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 MODES = {"single": ("NONE", "ONE48"), "dual": ("NONE", "TWO24"),
@@ -95,7 +96,7 @@ def main():
     args = parser.parse_args()
     if (args.model is None) != (args.batch is None):
         parser.error("a transfer requires both a measured model and a batch number")
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     database = Database(str(db), PART)
     all_sites = inventory(args.sites, database)

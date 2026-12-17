@@ -15,6 +15,7 @@ from compare_fasm_replay import route_counts
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
+import xc7target
 
 
 PIP = re.compile(r"([^/]+)/([^.]+)\.(.+?)(<<->>|<->|->>|->)(.+)")
@@ -109,7 +110,7 @@ def main():
     parser.add_argument("--source-zero-record", type=Path,
                         help="compare the residual after interconnect attribution with this accepted source-0 record")
     args = parser.parse_args()
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     grid = Database(str(database), PART).grid()
     read = partial(read_stream, args.openxc7, database / PART / "part.yaml")
     first_word = 37 + 7 * args.source

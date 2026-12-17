@@ -10,8 +10,8 @@ codec=$(realpath -e -- "$2")
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 toolchain=$(realpath -e -- "${OPENXC7:-$HOME/openxc7}")
 export OPENXC7=$toolchain
-part=xc7a35tcpg236-1
-db="$toolchain/share/prjxray-db/artix7"
+part=${XC7_PART:-xc7a35tcpg236-1}
+db=$(python3 "$project_dir/openxc7/xc7target.py" database "$part")
 python="$toolchain/venv/bin/python"
 mkdir -p -- "$project_dir/runs"
 run=$(mktemp -d -- "$project_dir/runs/mc31-fasm-correction.XXXXXXXX")
@@ -55,11 +55,12 @@ import sys
 from compare_fasm_replay import position
 from lut_bank import PART, digest
 from verify_lut_sweep import decode_bits
+import xc7target
 
 definition, tools = map(Path, sys.argv[1:])
 cases = json.loads(definition.read_text())["verified_cases"]["a5ff"]["sites"]
 expected = {coord: value for row in cases.values() for coord, value in row["assignments"].items()}
-part = tools / "share/prjxray-db/artix7" / PART / "part.yaml"
+part = xc7target.part_yaml(tools, PART)
 observed = {name: {position(coord) for coord in decode_bits(tools / "bin/bitread", part, Path(f"{name}.bit"))}
             for name in ("upstream", "design")}
 wrong = {coord for coord, value in expected.items() if (coord in observed["upstream"]) != bool(value)}

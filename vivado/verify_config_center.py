@@ -11,6 +11,7 @@ from compare_fasm_replay import coordinate, position, route_counts
 from slicem_wide_ram import PART, TOOL, checked_bits, digest, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 TILE = "CFG_CENTER_MID_X46Y32"
@@ -69,7 +70,7 @@ def predictions(calibration, openxc7, layout):
         raise ValueError("Each independent configuration control must set three measured fields")
     fields = {name: sorted(map(position, values)) for name, values in mapped.items()}
     repository = openxc7 / "share/prjxray-db"
-    fork = subprocess.check_output(["git", "-C", repository, "show", f"{FORK}:artix7/segbits_cfg_center_mid.db"], text=True)
+    fork = subprocess.check_output(["git", "-C", repository, "show", f"{FORK}:{xc7target.family()}/segbits_cfg_center_mid.db"], text=True)
     rows = {row[0]: row[1:] for line in fork.splitlines() if (row := line.split())}
     before = []
     for encoded in rows[f"CFG_CENTER_MID.{ICAP}"]:
@@ -167,7 +168,7 @@ def main():
         return
     if not args.calibration:
         parser.error("Provide the fixed-route calibration directory")
-    layout = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    layout = xc7target.database(args.openxc7) / PART / "part.yaml"
     plan = predictions(args.calibration, args.openxc7, layout)
     saved = args.run / "predictions.json"
     if args.phase == "predict":

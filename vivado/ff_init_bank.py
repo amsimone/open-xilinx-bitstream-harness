@@ -11,6 +11,7 @@ from random import Random
 from prjxray.db import Database
 
 from lut_bank import PART, digest, physical_sites
+import xc7target
 
 
 BELS = tuple(f"{letter}{suffix}" for letter in "ABCD" for suffix in ("FF", "5FF"))
@@ -62,7 +63,7 @@ def main():
     args = parser.parse_args()
     if args.batch_size < 2 or args.batch_size % 2:
         parser.error("Batch size must be a positive even number of slices")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     sites = physical_sites(Database(str(root), PART), args.sites)
     if args.pilot:
         first_tile = {}

@@ -15,6 +15,7 @@ from ram36_output_bank import selected_sites, site_inventory
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 FIELDS = ("EN_ECC_READ", "EN_ECC_WRITE")
@@ -132,7 +133,7 @@ def main():
         parser.error("Open assembly requires a held-out case")
     if args.phase == "verify-open" and args.build is None:
         parser.error("verify-open requires an OpenXC7 build directory")
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     database = Database(str(db), PART)
     sites = selected_sites(site_inventory(args.inventory, database), None)

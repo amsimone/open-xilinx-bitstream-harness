@@ -14,6 +14,7 @@ from random import Random
 from prjxray.db import Database
 
 from prjxray_corrections import PART
+import xc7target
 
 
 def slices(grid):
@@ -118,7 +119,7 @@ def main():
                         help="favour row offsets, column offsets, or two-to-one diagonal offsets for LUT sources")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    grid = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART).grid()
+    grid = Database(str(xc7target.database(args.openxc7)), PART).grid()
     letters = args.letters or "ABCD"[:args.luts]
     if not letters or set(letters) - set("ABCD") or len(set(letters)) != len(letters):
         parser.error("--letters takes distinct positions from ABCD")

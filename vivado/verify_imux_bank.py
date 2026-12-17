@@ -17,6 +17,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_directed_routes import PIP, desired_bits, pip_assignment
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 LUT_ROUTE = re.compile(r"(CLB(?:LL|LM)_(LL|L|M)_([ABCD]))([1-6])")
@@ -248,7 +249,7 @@ def main():
                         help="include changed implicit switches from the verified native route snapshots")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     database = Database(str(part.parent.parent), PART)
     grid = database.grid()
     baseline = read_stream(args.openxc7, part, args.source / "baseline.bit")

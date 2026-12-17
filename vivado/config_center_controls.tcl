@@ -1,9 +1,11 @@
 # Add disabled configuration primitives to the same routed Basys 3 fixture.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Expected pinned Vivado and baseline checkpoint"}
 set input [lindex $argv 0]
 foreach {label width dna} {base {} 0 icap32 X32 0 icap16 X16 0 icap8 X8 0 dna {} 1 combined X16 1} {
     open_checkpoint $input
-    if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+    if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
     set existing [lsort [get_cells -hierarchical -filter {IS_PRIMITIVE}]]
     set initial [list [get_property LOC $existing] [get_property BEL $existing]]
     set clock_cell [get_cells -hierarchical -filter {REF_NAME == BUFGCTRL}]

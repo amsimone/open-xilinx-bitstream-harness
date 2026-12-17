@@ -8,6 +8,7 @@ import re
 import subprocess
 
 from prjxray_corrections import PART, digest, populate_overlay
+import xc7target
 
 
 TABLE = "ppips_monitor_bot.db"
@@ -31,7 +32,7 @@ def assemble(run, toolchain, fasm, database, label):
 
 
 def verify(run, toolchain, fasm, proofs):
-    database = toolchain / "share/prjxray-db/artix7"
+    database = xc7target.database(toolchain)
     routes = set()
     for proof in proofs:
         record = json.loads(proof.read_text())

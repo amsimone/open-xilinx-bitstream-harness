@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 2 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, original routed PHASER checkpoint, and region"
 }
@@ -29,7 +31,7 @@ while {[gets $requested record] != -1} {
     if {![regexp {^[a-z0-9_]+$} $profile] || $frequency ni {0 1 2 3} || $memory ni {0 1 2 3} ||
         $frequency == $memory} {error "Unexpected PHASER rebuffer profile"}
     open_checkpoint $checkpoint
-    if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected device"}
+    if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected device"}
     set targets [list [get_nets frequency_ref] [get_nets memory_ref]]
     set others [get_nets -hierarchical -filter {NAME != frequency_ref && NAME != memory_ref}]
     set routes [get_property ROUTE $others]

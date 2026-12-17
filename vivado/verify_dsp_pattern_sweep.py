@@ -15,6 +15,7 @@ from lut_bank import PART, digest
 from verify_dsp_pattern_reference import FIELDS, WIDTH
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 SITE = "DSP48_X0Y8"
@@ -47,7 +48,7 @@ def main():
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     run = args.run
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     cases = patterns()
     plan = "case\tmask\tpattern\tmode\n" + "".join(f"{name}\t{mask:012X}\t{pattern:012X}\t{mode}\n"

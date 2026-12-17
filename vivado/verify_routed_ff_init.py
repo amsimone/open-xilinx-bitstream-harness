@@ -14,6 +14,7 @@ from ff_init_bank import BELS, slot
 from lut_bank import PART, digest
 from verify_lut_bank import relative_coordinate
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
 def write_json(path, value):
@@ -104,7 +105,7 @@ def main():
     parser.add_argument("--vivado", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     report = predict(args.build, part, args.model)
     prediction = args.output / "prediction.json"
     if args.phase == "predict":

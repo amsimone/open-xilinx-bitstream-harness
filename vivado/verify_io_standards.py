@@ -10,6 +10,7 @@ from compare_fasm_replay import route_counts
 from lut_bank import PART, digest
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 STANDARDS = ("LVCMOS33", "LVCMOS25", "LVCMOS18", "LVCMOS15", "LVCMOS12", "LVTTL")
@@ -36,7 +37,7 @@ def main():
         raise ValueError("The measured I/O controls differ from the test matrix")
 
     bitread = args.openxc7 / "bin/bitread"
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     bitstreams = {case: args.run / f"{case}.bit" for case in cases}
     images = {case: decode_bits(bitread, part, path) for case, path in bitstreams.items()}
     baseline = images["lvcmos33"]

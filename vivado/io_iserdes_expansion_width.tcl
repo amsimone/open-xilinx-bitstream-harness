@@ -1,8 +1,10 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
     error "Expected the pinned Vivado and an ISERDES expansion checkpoint"
 }
 open_checkpoint [lindex $argv 0]
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
 set members [get_cells -hierarchical -filter {REF_NAME == ISERDESE2}]
 if {[llength $members] != 2 || [lsort [get_property SERDES_MODE $members]] ne {MASTER SLAVE} ||
         [get_property DATA_WIDTH $members] ne {10 10}} {error "Unexpected ISERDES expansion configuration"}

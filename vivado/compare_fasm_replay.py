@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
 CMT_CLOCK_LOADS = {26: "0040151b_050_25", 78: "0000151b_050_25"}
@@ -73,9 +74,11 @@ def main():
     args = parser.parse_args()
     build, replay = args.build, args.replay
     ledger = build / "feature-ledger.tsv"
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    build_info = dict(line.split("\t", 1) for line in (build / "build.tsv").read_text().splitlines())
+    part_name = build_info["part"]
+    db = xc7target.database(args.openxc7, part_name)
     bitread = args.openxc7 / "bin/bitread"
-    part = db / "xc7a35tcpg236-1/part.yaml"
+    part = db / part_name / "part.yaml"
 
     def read(stream):
         return decode_bits(bitread, part, stream)
@@ -175,9 +178,9 @@ def main():
     cmt_matched &= original_only
     unresolved_open = original_only - clock_matched - cmt_matched - boundary
     unresolved_replay = rebuilt_only - pullup_matched
-    build_info = dict(line.split("\t", 1) for line in (build / "build.tsv").read_text().splitlines())
+    board = "Basys 3" if part_name == xc7target.DEFAULT_PART else part_name
     report = {
-        "scope": "Routed Basys 3 build, FASM replay and controlled default/clock comparisons",
+        "scope": f"Routed {board} build, FASM replay and controlled default/clock comparisons",
         "build_top": build_info["top"],
         "build_seed": int(build_info["seed"]),
         "build_feature_ledger_sha256": digest(ledger),

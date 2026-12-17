@@ -24,8 +24,9 @@ import csv
 import random
 from collections import defaultdict
 from pathlib import Path
+import xc7target
 
-PINS = Path.home() / "openxc7/share/prjxray-db/artix7/xc7a35tcpg236-1/package_pins.csv"
+PINS = xc7target.database(Path.home() / "openxc7") / xc7target.PART / "package_pins.csv"
 # VCCO family -> {standard: DRIVE values}. Left out until nextpnr-xilinx encodes them as Vivado does:
 # DRIVE 24 and LVCMOS12 DRIVE 12 (its DRIVE check tests the cell type PAD for IOB33 and so applies the
 # IOB18 rules), LVCMOS33 DRIVE 16 (Vivado sets LVCMOS33.DRIVE.I16, nextpnr LVCMOS33_LVTTL.DRIVE.I12_I16)

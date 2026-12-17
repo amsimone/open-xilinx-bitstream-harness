@@ -5,6 +5,7 @@ import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
+import xc7target
 
 
 SITES = {
@@ -53,7 +54,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("topology", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--database", type=Path, default=Path.home() / "openxc7/share/prjxray-db/artix7")
+    parser.add_argument("--database", type=Path, default=xc7target.database(Path.home() / "openxc7"))
     args = parser.parse_args()
     grouped = native_rows(args.topology)
     if set(grouped) != {site for sites in SITES.values() for site in sites}:

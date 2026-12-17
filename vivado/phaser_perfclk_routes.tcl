@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc ni {1 2} || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Unexpected Vivado"}
 lassign $argv checkpoint region
 if {$region eq {}} {set region 0}
@@ -8,7 +10,7 @@ set ioi HCLK_IOI3_X113Y$row
 set labels [open cases.txt w]
 for {set channel 0} {$channel < 4} {incr channel} {
     open_checkpoint $checkpoint
-    if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+    if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
     set net [get_nets -of_objects [get_pins phaser/RCLK]]
     if {[llength $net] != 1} {error "Expected the PHASER RCLK driver"}
     set pips [get_pips -of_objects $net]

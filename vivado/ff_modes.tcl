@@ -1,4 +1,6 @@
 # Isolate capture FF initialization, reset value, reset timing and clock polarity.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1} {
     error "Expected the routed SLICE_X0Y2/AFF checkpoint"
 }
@@ -12,7 +14,7 @@ if {[version -short] ne "2026.2" ||
 set manifest [open experiment.tsv w]
 puts $manifest "vivado\t[version -short]"
 puts $manifest "vivado_build\t$build"
-puts $manifest "part\txc7a35tcpg236-1"
+puts $manifest "part\t[xc7_part]"
 puts $manifest "site\tSLICE_X0Y2"
 puts $manifest "bel\tSLICEL.AFF"
 
@@ -26,7 +28,7 @@ foreach {name primitive reset_pin init clock_inverted} {
     open_checkpoint $checkpoint
     set design [current_design]
     set old [get_cells probe_ff]
-    if {[get_property PART $design] ne "xc7a35tcpg236-1" ||
+    if {[get_property PART $design] ne [xc7_part] ||
             [get_property LOC $old] ne "SLICE_X0Y2" ||
             [get_property BEL $old] ne "SLICEL.AFF"} {
         error "Expected Basys 3 capture FF at SLICE_X0Y2/AFF"

@@ -1,4 +1,6 @@
 # Establish the Basys 3 MMCM and regional buffer control in one right-hand region.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Expected pinned Vivado"}
 lassign $argv source pins region profile
 if {$region eq {}} {set region 0}
@@ -7,7 +9,7 @@ if {$profile eq {}} {set profile all}
 set active [dict get {all {0 1 2 3} none {} first {0 1} second {2 3} feedback {0}} $profile]
 read_verilog $source
 read_xdc $pins
-synth_design -top mmcm_controls -part xc7a35tcpg236-1
+synth_design -top mmcm_controls -part [xc7_part]
 for {set index 0} {$index < 4} {incr index} {
     set name [format {outputs[%d].regional.buffer} $index]
     set buffer [get_cells -hier -filter "NAME == \"$name\""]

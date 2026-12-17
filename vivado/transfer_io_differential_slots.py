@@ -13,6 +13,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import cases, changes, predict, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 TILES = [f"RIOB33_X43Y{y}" for y in (39, 25, 31, 23)]
@@ -42,7 +43,7 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     grid = Database(str(db), PART).grid()
     source = json.loads(args.model.read_text())

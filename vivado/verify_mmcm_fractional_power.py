@@ -15,6 +15,7 @@ from slicem_wide_ram import TOOL, checked_bits, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_mmcm_divider import CLOCK_SITE, TILE, open_source
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 POWER = "MMCME2_ADV.POWER_REG_POWER_REG_POWER_REG"
@@ -136,7 +137,7 @@ def main():
         (args.run / "probe.v").write_text(open_fixture(args.case))
         (args.run / "pins.xdc").write_text(open_constraints())
         return
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     grid = Database(str(root), PART).grid()
     if args.phase == "verify-open":

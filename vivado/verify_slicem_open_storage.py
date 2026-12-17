@@ -11,6 +11,7 @@ from compare_fasm_replay import position, route_counts
 from lut_bank import BELS, PART, digest
 from slicem_storage_bank import MODES, lut_positions, mode_positions, predicted_changes
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
 TYPES = {
@@ -56,7 +57,7 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     run, build = args.run, args.build
     db = Database(str(root), PART)

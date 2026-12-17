@@ -18,6 +18,7 @@ from slicem_wide_ram import TOOL, checked_bits, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_mmcm_fractional_power import open_constraints
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 REVISION = "8a0a5e656e49d292fd845bceab11401158aa2559"
@@ -68,17 +69,17 @@ def enable_fixture(region, profile):
 def upstream(repository):
     tables = {}
     for tile in (CMT, HCLK):
-        path = f"artix7/segbits_{tile.lower()}.db"
+        path = f"{xc7target.family()}/segbits_{tile.lower()}.db"
         raw = subprocess.check_output(["git", "-C", repository, "show", f"{REVISION}:{path}"], text=True)
         tables[tile] = {row[0]: row[1:] for line in raw.splitlines() if (row := line.split())}
     return tables
 
 
 def ioi_mapping(repository):
-    path = "artix7/segbits_hclk_ioi3.db"
+    path = f"{xc7target.family()}/segbits_hclk_ioi3.db"
     raw = subprocess.check_output(["git", "-C", repository, "show", f"{IOI_REVISION}:{path}"], text=True)
     table = {row[0]: row[1:] for line in raw.splitlines() if (row := line.split())}
-    path = "artix7/ppips_hclk_ioi3.db"
+    path = f"{xc7target.family()}/ppips_hclk_ioi3.db"
     implicit = subprocess.check_output(["git", "-C", repository, "show", f"{IOI_REVISION}:{path}"], text=True).splitlines()
     for index in range(4):
         feature = f"HCLK_IOI3.HCLK_IOI_RCLK{index}.HCLK_IOI_IO_PLL_CLK{index}_DMUX"
@@ -349,7 +350,7 @@ def main():
         (run / "pins.xdc").write_text(open_constraints())
         return
     repository = args.openxc7 / "share/prjxray-db"
-    artix = repository / "artix7"
+    artix = repository / xc7target.family()
     tables = upstream(repository)
     grid = Database(str(artix), PART).grid()
     if args.phase.endswith("-enables"):

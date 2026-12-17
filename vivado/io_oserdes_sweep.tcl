@@ -1,7 +1,9 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Unexpected Vivado version"}
 read_verilog probe.v
 read_xdc pins.xdc
-synth_design -top oserdes_probe -part xc7a35tcpg236-1
+synth_design -top oserdes_probe -part [xc7_part]
 set design [current_design]
 set_property CFGBVS VCCO $design
 set_property CONFIG_VOLTAGE 3.3 $design

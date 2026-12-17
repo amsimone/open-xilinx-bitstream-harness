@@ -1,4 +1,6 @@
 # Implement a hard-block fixture at the same hard-block site as the open build.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 set route_only [expr {[lindex $argv end] eq "--route-only"}]
 if {$route_only} {
     set argv [lrange $argv 0 end-1]
@@ -10,7 +12,7 @@ if {$argc ni {3 5 6}} {
 lassign $argv source constraints top reference site bel
 read_verilog $source
 read_xdc $constraints
-synth_design -top $top -part xc7a35tcpg236-1
+synth_design -top $top -part [xc7_part]
 if {$argc >= 5} {
     set cell [get_cells -hierarchical -filter "REF_NAME == $reference"]
     if {[llength $cell] != 1} {

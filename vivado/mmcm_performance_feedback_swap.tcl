@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Expected Vivado and a region"}
 set region [lindex $argv 0]
 if {$region ni {0 1}} {error "Unexpected region"}
@@ -7,7 +9,7 @@ set hclk HCLK_CMT_L_X106Y$y
 set ioi HCLK_IOI3_X113Y$y
 foreach case {base 0 1 2 3} {
     open_checkpoint perf-clock.dcp
-    if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+    if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
     set net [get_nets -of_objects [get_pins clocks/CLKFBOUT]]
     set baseline [lsort [get_pips -of_objects $net]]
     set cells [lsort [get_cells -hierarchical -filter {IS_PRIMITIVE}]]

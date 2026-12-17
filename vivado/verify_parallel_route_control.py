@@ -14,6 +14,7 @@ from verify_directed_routes import desired_bits, pip_assignment
 from verify_io_differential_slots import changes, to_absolute
 from verify_parallel_pips import verify_pips
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def prediction(grid, plan):
@@ -42,7 +43,7 @@ def main():
     parser.add_argument("--reference", type=Path, help="Native bitstream from the original routed checkpoint")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     grid = Database(database, PART).grid()
     run = args.run

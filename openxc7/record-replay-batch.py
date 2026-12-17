@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import xc7target
 
 
 def digest(path):
@@ -95,7 +96,7 @@ def main():
             "replay_verification_sha256": digest(replay / "replay-verification.json"),
             **repairs(replay)})
     record = {
-        "part": "xc7a35tcpg236-1", "vivado": "2026.2", "vivado_build": "6713330",
+        "part": xc7target.PART, "vivado": "2026.2", "vivado_build": "6713330",
         "status": "fixed-route-replay-verified", "hardware": "pending",
         "scope": ("Ranked 25-lane and smaller mixed CLB routing probes. Each build was replayed in Vivado with "
                   "fixed routes after any physically equivalent switch repairs listed here, and every replay "

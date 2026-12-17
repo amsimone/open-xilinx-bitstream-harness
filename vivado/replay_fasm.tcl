@@ -1,6 +1,8 @@
 # Reimplement the physical netlist and constraints exported by FASM2BELs.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 read_verilog replay.v
-synth_design -top replay -part xc7a35tcpg236-1
+synth_design -top replay -part [xc7_part]
 if {"exact-lookups" in $argv} {
     proc replay_exact_get_cells {name} {
         if {[dict exists $::replay_cell_cache $name]} {return [dict get $::replay_cell_cache $name]}

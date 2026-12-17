@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 3 || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, Verilog source, pin constraints and placement table"
@@ -5,7 +7,7 @@ if {$argc != 3 || [version -short] ne "2026.2" ||
 lassign $argv source constraints placements
 read_verilog $source
 read_xdc $constraints
-synth_design -top dsp_pipeline_probe -part xc7a35tcpg236-1
+synth_design -top dsp_pipeline_probe -part [xc7_part]
 set file [open $placements r]
 if {[gets $file] ne "site\tAREG\tACASCREG\tBREG\tBCASCREG"} {error "Unexpected placement header"}
 set expected {}

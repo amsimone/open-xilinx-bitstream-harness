@@ -11,6 +11,7 @@ from prjxray.db import Database
 
 from compare_fasm_replay import route_counts
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
 def digest(path):
@@ -23,7 +24,7 @@ def main():
     parser.add_argument("reference", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = "xc7a35tcpg236-1"
+    part = xc7target.PART
     modules = json.loads((args.build / "routed.json").read_text())["modules"]
     srl, = (cell for module in modules.values() for cell in module["cells"].values()
             if cell["attributes"].get("X_ORIG_TYPE") == "SRLC32E")
@@ -39,7 +40,7 @@ def main():
                             "INIT": f"32'h{init:08X}"}:
         raise ValueError(f"The reference uses a different SRLC32E setting: {reference_fields}")
 
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     grid = Database(str(root), part).grid()
     tile, = (name for name in grid.tiles() if site in grid.gridinfo_at_tilename(name).sites)
     info = grid.gridinfo_at_tilename(tile)

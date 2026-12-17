@@ -10,6 +10,7 @@ from prjxray.db import Database
 
 from lut_bank import PART, physical_sites
 from slicem_wide_ram import json_text, write_files
+import xc7target
 
 
 def select_sites(db, inventory, count, excluded):
@@ -85,7 +86,7 @@ def main():
     args = parser.parse_args()
     if args.per_group < 1:
         parser.error("the number of targets in each group must be positive")
-    db = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART)
+    db = Database(str(xc7target.database(args.openxc7)), PART)
     excluded = {row["sink_tile"] for path in args.exclude for row in json.loads(path.read_text())}
     choices = select_sites(db, args.inventory, args.per_group, excluded)
     columns = tuple(choices[0])

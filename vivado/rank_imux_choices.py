@@ -13,6 +13,7 @@ from prjxray.grid_types import BlockType
 
 from lut_bank import PART
 from verify_directed_routes import PIP, pip_assignment
+import xc7target
 
 
 def ledger_masks(path):
@@ -84,7 +85,7 @@ def main():
                         help="rank choices that have neither a fixed replay nor a controlled comparison")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    db = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART)
+    db = Database(str(xc7target.database(args.openxc7)), PART)
     with args.targets.open() as source:
         targets = list(csv.DictReader(source, delimiter="\t"))
     unverified = None

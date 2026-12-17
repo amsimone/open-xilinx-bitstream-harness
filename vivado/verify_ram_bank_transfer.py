@@ -15,6 +15,7 @@ from prjxray.grid_types import BlockType
 
 from compare_fasm_replay import route_counts
 from ram_init_matrix import INIT_BITS, PART, PROPERTIES, patterns
+import xc7target
 
 
 def digest(path):
@@ -54,7 +55,7 @@ def read_site_windows(grid, sites):
 
 
 def load_model(args, prediction):
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     source = args.extraction / "ram-init-evidence.json"
     mapping = args.extraction / "init-coordinate-map.tsv"

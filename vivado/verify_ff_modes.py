@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 
 from verify_lut_sweep import check, decode_bits, vivado_elapsed_seconds
+import xc7target
 
 
 def main():
@@ -26,7 +27,7 @@ def main():
     manifest = (run / "inputs.sha256").read_text().splitlines()
 
     bitread = args.openxc7 / "bin/bitread"
-    part = args.openxc7 / f"share/prjxray-db/artix7/{metadata['part']}/part.yaml"
+    part = xc7target.part_yaml(args.openxc7, metadata['part'])
     coordinates = {}
     for name, coord in prediction["coordinates"].items():
         frame, word, bit = coord.split("_")

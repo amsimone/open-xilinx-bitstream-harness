@@ -13,6 +13,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 CASES = [(net, baseline, channel) for net, baseline in (("frequency_ref", 0), ("memory_ref", 3))
@@ -68,7 +69,7 @@ def main():
     parser.add_argument("--predict", action="store_true")
     args = parser.parse_args()
     toolchain = Path.home() / "openxc7"
-    part = toolchain / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(toolchain) / PART / "part.yaml"
     read = partial(read_stream, toolchain, part)
     lower = measure(args.work / "lower", args.lower, read)
     predicted = {label: transfer(case) for label, case in lower.items()}

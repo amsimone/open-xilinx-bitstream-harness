@@ -10,9 +10,10 @@ from pathlib import Path
 from compare_fasm_replay import route_counts
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
-PART = "xc7a35tcpg236-1"
+PART = xc7target.PART
 SETTINGS = {
     "baseline": ("12", "SLOW", "NONE"),
     "drive4": ("4", "SLOW", "NONE"),
@@ -43,7 +44,7 @@ def main():
                     for row in csv.DictReader(source, delimiter="\t")}
     if settings != {case: (*values, "U16", "V17") for case, values in SETTINGS.items()}:
         raise ValueError("Measurements do not match the nominated physical I/O cases")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     bitread = args.openxc7 / "bin/bitread"
     bitstreams = {case: args.run / f"{case}.bit" for case in SETTINGS}

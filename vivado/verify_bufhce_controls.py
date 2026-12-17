@@ -16,6 +16,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, checked_bits, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 CONTROLS = {"base": {}, "inverted": {"IS_CE_INVERTED": 1}, "async": {"CE_TYPE": "ASYNC"},
@@ -23,7 +24,7 @@ CONTROLS = {"base": {}, "inverted": {"IS_CE_INVERTED": 1}, "async": {"CE_TYPE": 
 
 
 def prepare(root, openxc7):
-    database = openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(openxc7)
     grid = Database(database, PART).grid()
     source = Path(__file__).with_name("bufhce_controls_probe.v").read_text()
     for region, site, sample in (("upper", "BUFHCE_X1Y12", "SLICE_X44Y55"), ("lower", "BUFHCE_X1Y0", "SLICE_X44Y5")):
@@ -138,7 +139,7 @@ def main():
         return
     if not args.first or not args.second:
         parser.error("supply two native and open BUFHCE runs")
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     read = partial(read_stream, args.openxc7, part)
     measured = {result["site"]: result for result in (verify(args.first, read), verify(args.second, read))}
     if measured.keys() != {"BUFHCE_X1Y0", "BUFHCE_X1Y12"}:

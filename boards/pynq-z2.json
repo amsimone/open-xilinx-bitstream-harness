@@ -1,0 +1,12 @@
+{
+  "board": "TUL PYNQ-Z2",
+  "part": "xc7z020clg400-1",
+  "pin_source": "XilinxBoardStore 2022.2 boards/TUL/pynq-z2/A.0/part0_pins.xml (sys_clk, leds_4bits_tri_o_0..3)",
+  "pins": {
+    "clk": {"package_pin": "H16", "iostandard": "LVCMOS33", "period_ns": 8.0},
+    "led[0]": {"package_pin": "R14", "iostandard": "LVCMOS33"},
+    "led[1]": {"package_pin": "P14", "iostandard": "LVCMOS33"},
+    "led[2]": {"package_pin": "N16", "iostandard": "LVCMOS33"},
+    "led[3]": {"package_pin": "M14", "iostandard": "LVCMOS33"}
+  }
+}

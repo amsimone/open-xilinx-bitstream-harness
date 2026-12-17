@@ -17,6 +17,7 @@ from verify_imux_bank import changed_fields
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
 from verify_xadc_presence import DCLK_POLARITY, PRESENCE
+import xc7target
 
 
 TILE = "MONITOR_BOT_X46Y79"
@@ -128,7 +129,7 @@ def main():
         raise ValueError("Unexpected XADC presence evidence")
     monitor = set(json.loads(args.presence_plan.read_text())["monitor_site_pips"])
     names = connection_names(monitor)
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     grid = Database(db, PART).grid()
     read = partial(read_stream, args.openxc7, db / PART / "part.yaml")
     found = base_case(args.discovery, read, monitor)

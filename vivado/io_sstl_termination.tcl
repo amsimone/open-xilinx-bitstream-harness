@@ -1,5 +1,7 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 read_verilog probe.v
-synth_design -top sstl_probe -part xc7a35tcpg236-1
+synth_design -top sstl_probe -part [xc7_part]
 set_property -dict {PACKAGE_PIN V16 IOSTANDARD SSTL15} [get_ports data0]
 set_property -dict {PACKAGE_PIN V17 IOSTANDARD SSTL15} [get_ports data1]
 set_property -dict {PACKAGE_PIN V3 IOSTANDARD LVCMOS33} [get_ports led]

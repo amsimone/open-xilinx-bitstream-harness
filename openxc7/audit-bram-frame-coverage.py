@@ -14,6 +14,7 @@ from prjxray.grid_types import BlockType
 
 from part_layout import BLOCK_TYPES, FRAME_WORDS, data_mask, read_part_layout
 from prjxray_corrections import PART, digest
+import xc7target
 
 
 def init_windows(database, transfers):
@@ -83,7 +84,7 @@ def main():
     parser.add_argument("transfers", type=Path, nargs=2, metavar=("BATCH1", "BATCH2"))
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     layout = root / PART / "part.yaml"
     _, ranges = read_part_layout(layout)
     frames = {start + offset for start, size in ranges if start >> 23 == BLOCK_TYPES["BLOCK_RAM"] for offset in range(size)}

@@ -11,6 +11,7 @@ from prjxray.db import Database
 
 from lut_bank import PART
 from slicem_wide_ram import json_text, write_files
+import xc7target
 
 
 def pending_features(ledger):
@@ -154,7 +155,7 @@ def main():
         parser.error("the number of targets per side must be positive")
     if args.scope == "self" and args.source_output != "O6":
         parser.error("self-feedback fixtures require --source-output O6")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     grid = Database(str(root), PART).grid()
     excluded = {row["tile"] for path in args.exclude for row in json.loads(path.read_text())}
     choices = select_sites(root, grid, pending_features(args.ledger), args.source_output, args.scope,

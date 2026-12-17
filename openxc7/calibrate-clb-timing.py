@@ -14,6 +14,7 @@ from statistics import linear_regression, median
 
 from fixed_route_timing import picoseconds, reference_delays, sdf_delays
 from prjxray_corrections import PART, digest
+import xc7target
 
 
 CHECKS = {"setup": ("Slow", "10.000"), "hold": ("Fast", "0.000")}
@@ -390,7 +391,7 @@ def main():
     parser.add_argument("phase", choices=("prepare", "predict", "verify"))
     for name in ("run", "build", "replay"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("--database", type=Path, default=Path.home() / "openxc7/share/prjxray-db/artix7")
+    parser.add_argument("--database", type=Path, default=xc7target.database(Path.home() / "openxc7"))
     parser.add_argument("--apply-model", type=Path, help="check the existing calibration on a separate placed CLB build")
     parser.add_argument("--mixed", action="store_true", help="sample both cross-column and within-column paths")
     parser.add_argument("--clock-regions", action="store_true", help="sample a separate cohort of paths crossing clock rows")

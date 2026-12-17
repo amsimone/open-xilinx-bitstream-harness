@@ -2,6 +2,21 @@
 
 Run the commands from the harness checkout unless a step gives a different working directory. Use the pinned toolchain in [Local tools](#local-tools). [Project overview](../README.md)
 
+## Select the target part and board
+
+The tooling reads the target part from `XC7_PART`. Without it, the scripts use the Basys 3 part `xc7a35tcpg236-1`, so the Basys 3 commands in this guide are unchanged. `openxc7/xc7target.py` resolves the part's Project X-Ray family, database, part file, tile grid and nextpnr chip database. Shell scripts call it as `openxc7/xc7target.py database|part-yaml|chipdb|tilegrid [part]`. Scripts that read an open build take the part recorded in its `build.tsv`, so the replay, ledger, comparison and encoder checks follow the build they are given.
+
+Board pins live in `boards/<board>.json`, with the source of each assignment. `openxc7/board-xdc.py <board> [port ...]` writes an XDC for the generic fixtures, and `openxc7/board-xdc.py --part <board>` prints the board's part. For example, build the generic counter for the PYNQ-Z2:
+
+```sh
+python3 openxc7/board-xdc.py pynq-z2 > <run-directory>/blinky.xdc
+XC7_PART=$(python3 openxc7/board-xdc.py --part pynq-z2) \
+  ./openxc7/run-build.sh openxc7/blinky.v <run-directory>/blinky.xdc top 1
+./vivado/run-fasm-replay.sh <open-build>
+```
+
+The replay derives the PUDC_B control from the part's package pins with `openxc7/pudc-b-fasm.py`, and fasm2bels builds a connection database for each new part on first use. The assembly overlays in `run-build.sh` load accepted definitions from `devices/<part>/` in the definitions repository, which only the Basys 3 part has so far. Fixture generators and drivers that name specific tiles or sites still describe Basys 3 coordinates.
+
 ## Build ledger
 
 Build the clocked Basys 3 fixture in a fresh directory using Yosys, nextpnr, and Project X-Ray.

@@ -17,6 +17,7 @@ from ram36_width_bank import FIELDS
 from slicem_wide_ram import read_stream
 from transfer_io_differential_slots import relative
 from verify_io_differential_slots import relative_fields
+import xc7target
 
 
 def main():
@@ -27,7 +28,7 @@ def main():
     parser.add_argument("case")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     model = json.loads(args.model.read_text())
     reference = args.reference / f"{args.case}.bit"

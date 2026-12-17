@@ -14,6 +14,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, checked_bits, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 TILE = "LIOI3_X0Y11"
@@ -165,7 +166,7 @@ def main():
         return
     if args.calibration is None:
         parser.error("The verification requires --calibration")
-    db_root = args.openxc7 / "share/prjxray-db/artix7"
+    db_root = xc7target.database(args.openxc7)
     part = db_root / PART / "part.yaml"
     if args.phase == "verify-open":
         if args.build is None:

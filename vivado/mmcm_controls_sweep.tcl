@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc ni {2 3 4} || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {error "Expected the pinned Vivado, checkpoint and controls"}
 lassign $argv checkpoint table site primitive
@@ -6,7 +8,7 @@ if {$primitive ni {MMCME2_ADV PLLE2_ADV PHASER_IN_PHY}} {error "Unexpected clock
 if {$site eq {}} {set site "${primitive}_X1Y0"}
 if {$site ni [list "${primitive}_X1Y0" "${primitive}_X1Y1" {*}[expr {$primitive eq "PHASER_IN_PHY" ? "PHASER_IN_PHY_X1Y4" : ""}]]} {error "Unexpected $primitive site $site"}
 open_checkpoint $checkpoint
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected target part"}
+if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected target part"}
 set cell [get_cells -hierarchical -filter "REF_NAME == $primitive"]
 report_property -all -file properties.rpt $cell
 if {[llength $cell] != 1 || [get_property LOC $cell] ne $site} {error "Unexpected $primitive placement"}

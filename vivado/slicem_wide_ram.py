@@ -15,6 +15,7 @@ from lut_bank import BELS, PART, digest, physical_sites
 from slicem_storage_bank import lut_positions, mode_positions
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 WIDTHS = (64, 128, 256)
@@ -304,7 +305,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=1200)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     db = Database(str(part.parent.parent), PART)
     sites = site_rows(db, args.inventory)
     lut = json.loads(args.lut_model.read_text())

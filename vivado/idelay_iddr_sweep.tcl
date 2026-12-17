@@ -1,4 +1,6 @@
 # Change the local delay and capture controls on the routed input probe.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1} {
     error "Expected the routed input-delay checkpoint"
 }
@@ -9,7 +11,7 @@ if {[version -short] ne "2026.2" ||
 open_checkpoint [lindex $argv 0]
 set delay [get_cells -hierarchical -filter {REF_NAME == IDELAYE2}]
 set capture [get_cells -hierarchical -filter {REF_NAME == IDDR}]
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1" ||
+if {[get_property PART [current_design]] ne [xc7_part] ||
         [llength $delay] != 1 || [llength $capture] != 1 ||
         [get_property LOC $delay] ne "IDELAY_X0Y11" ||
         [get_property LOC $capture] ne "ILOGIC_X0Y11"} {

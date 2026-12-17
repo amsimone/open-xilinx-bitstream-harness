@@ -16,6 +16,7 @@ from dsp_register_bank import (A_COMPONENTS, BINARY, B_COMPONENTS, FIELDS, coord
 from lut_bank import PART, digest
 from verify_lut_sweep import decode_bits
 from verify_pci_assembly import apply_controls
+import xc7target
 
 
 LANE_MODES = ((0, 0), (1, 1), (2, 1), (2, 2))
@@ -78,7 +79,7 @@ def main():
     build, run = args.build, args.run
     driver = Path(__file__).with_name("dsp_register_reference.tcl")
     sweep = driver.with_name("dsp_register_bank_sweep.tcl")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     ledger = build / "feature-ledger.tsv"
     model = json.loads(args.model.read_text())

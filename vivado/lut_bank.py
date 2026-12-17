@@ -11,9 +11,10 @@ from random import Random
 
 from prjxray.db import Database
 from prjxray.grid_types import BlockType
+import xc7target
 
 
-PART = "xc7a35tcpg236-1"
+PART = xc7target.PART
 BELS = ("A6LUT", "B6LUT", "C6LUT", "D6LUT")
 ROLE_BITS = 64
 SLOTS = 8
@@ -78,7 +79,7 @@ def write_design(path, count):
 
 
 def generate(args):
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     sites = physical_sites(Database(str(root), PART), args.sites)
     grouped = defaultdict(list)
     for site, tile, tile_type, row in sites:

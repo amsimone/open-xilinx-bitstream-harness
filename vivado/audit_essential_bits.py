@@ -14,9 +14,10 @@ from prjxray.db import Database
 from prjxray.grid_types import BlockType
 
 from verify_ram_bank_transfer import read_frames
+import xc7target
 
 
-PART = "xc7a35tcpg236-1"
+PART = xc7target.PART
 FRAME_WORDS = 101
 ECC_WORD = 50
 ECC_MASK = 0x1FFF
@@ -110,7 +111,7 @@ def main():
         raise ValueError("The EBC and EBD files refer to different designs or layouts")
     if d_header["Type"] != "essential":
         raise ValueError("Expected an essential-bit mask")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     frames = read_frames(args.openxc7 / "bin/bitread", part, args.bitstream)
     offsets = frame_offsets(frames, content)

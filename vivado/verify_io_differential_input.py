@@ -11,9 +11,10 @@ from prjxray.grid_types import BlockType
 from compare_fasm_replay import route_counts
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import digest
+import xc7target
 
 
-PART = "xc7a35tcpg236-1"
+PART = xc7target.PART
 BIAS = {"38_90": 1, "39_37": 1}
 FULL_POWER = {"38_44": 1, "39_83": 1}
 TMDS = {"38_40": 0, "39_87": 0}
@@ -85,7 +86,7 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     grid = Database(str(root), PART).grid()
     shape = expected(grid, args.profile)

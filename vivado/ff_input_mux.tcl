@@ -1,4 +1,6 @@
 # Compare the A FF's direct LUT output with its routed bypass at one Basys 3 site.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 2} {
     error "Expected a relocated LUT probe checkpoint and destination slice"
 }
@@ -12,7 +14,7 @@ open_checkpoint $checkpoint
 set design [current_design]
 set lut [get_cells probe_lut]
 set ff [get_cells probe_ff]
-if {[get_property PART $design] ne "xc7a35tcpg236-1" ||
+if {[get_property PART $design] ne [xc7_part] ||
         [get_property LOC $lut] ne $site ||
         [get_property BEL $lut] ne "SLICEL.A6LUT"} {
     error "Expected the Basys 3 A6LUT at the selected site"

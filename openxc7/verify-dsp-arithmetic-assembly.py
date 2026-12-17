@@ -15,6 +15,7 @@ from compare_fasm_replay import position
 from lut_bank import PART, digest
 from slicem_wide_ram import read_stream
 from verify_io_differential_slots import changes
+import xc7target
 
 
 def routed_modes(run):
@@ -60,7 +61,7 @@ def main():
     parser.add_argument("--upstream", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     model = json.loads(args.model.read_text())
     if (model["part"] != PART or model["status"] != "controlled-dsp-arithmetic-extracted"

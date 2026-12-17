@@ -14,6 +14,7 @@ from lut_bank import PART, digest
 from verify_io_pci import layouts
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 PINS = ("V16", "V17", "U15", "U16", "U19", "V19", "E18", "E19", "W4", "W5")
@@ -68,7 +69,7 @@ def main():
     if actual != expected:
         raise ValueError("Vivado did not apply the complete termination and disable matrix")
 
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     package = part.with_name("package_pins.csv")
     database = Database(str(root), PART)

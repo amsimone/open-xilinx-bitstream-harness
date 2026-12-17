@@ -14,6 +14,7 @@ from lut_bank import PART, digest
 from verify_lut_bank import relative_coordinate, relative_text
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 SETTINGS = {"baseline": (0, 1), "termination": (1, 1), "full_power": (0, 0), "held_out": (1, 0)}
@@ -27,7 +28,7 @@ def main():
     parser.add_argument("--essential-unmapped", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     package = part.with_name("package_pins.csv")
     run = args.run

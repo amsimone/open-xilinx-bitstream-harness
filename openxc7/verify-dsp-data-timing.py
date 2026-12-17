@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vivado"))
 from compare_fasm_replay import coordinate, route_counts
 from slicem_wide_ram import TOOL, read_stream
 from verify_directed_routes import PIP
+import xc7target
 
 
 ENDPOINTS = {
@@ -35,7 +36,7 @@ def read_features(path):
 
 
 def verify(open_run, open_sdf, native_run, tool):
-    part = tool / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(tool) / PART / "part.yaml"
     ledgers = read_features(open_run / "feature-ledger.tsv")
     bitstreams = (open_run / "design.bit", native_run / "reference.bit")
     configured = [read_stream(tool, part, path) for path in bitstreams]

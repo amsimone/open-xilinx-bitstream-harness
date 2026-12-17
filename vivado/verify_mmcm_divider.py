@@ -14,6 +14,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 TILE = "CMT_TOP_L_LOWER_B_X106Y9"
@@ -113,7 +114,7 @@ def main():
         controls = (*CONTROLS, *((f"divider1_{n}", f"CLKOUT1_DIVIDE {n}") for n in ODD))
         (mmcm / "controls-expanded.tsv").write_text("".join(f"{case}\t{settings}\n" for case, settings in controls))
         return
-    root = openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(openxc7)
     part = root / PART / "part.yaml"
     grid = Database(str(root), PART).grid()
     if args.phase == "verify-open":

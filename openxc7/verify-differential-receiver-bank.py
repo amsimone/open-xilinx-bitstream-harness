@@ -13,6 +13,7 @@ from differential_output_corrections import bank_io_tile
 from verify_io_differential_input import PART, mapped, serialize
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import digest
+import xc7target
 
 
 COMMON = "ONLY_DIFF_IN_USE"
@@ -28,7 +29,7 @@ def main():
     parser.add_argument("--native", type=Path, action="append", required=True, help="native receiver-only comparison")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     grid = Database(str(root), PART).grid()
     names = {COMMON, *(f"{standard}_IN_USE" for standard in STANDARDS)}

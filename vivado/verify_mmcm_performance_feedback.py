@@ -17,6 +17,7 @@ from verify_mmcm_performance_clock import (
 )
 from verify_mmcm_performance_matrix import ioi_leg
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def feedback_fixture(region, open_build=False):
@@ -165,7 +166,7 @@ def main():
                 (folder / "probe.v").write_text(feedback_fixture(region))
         return
     repository = args.openxc7 / "share/prjxray-db"
-    artix = repository / "artix7"
+    artix = repository / xc7target.family()
     layout = artix / PART / "part.yaml"
     tables = upstream(repository) | {"HCLK_IOI3": ioi_mapping(repository)}
     grid = Database(str(artix), PART).grid()

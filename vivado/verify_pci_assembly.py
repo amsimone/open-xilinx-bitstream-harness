@@ -14,6 +14,7 @@ from compare_fasm_replay import position
 from lut_bank import PART, digest
 from verify_io_pci import FIXTURES, coordinate, layouts, plan_cases
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
 def apply_controls(ledger, destination, selected, fields, *,
@@ -47,7 +48,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     model_path = args.sweep / "io-pci-verification.json"
     model = json.loads(model_path.read_text())

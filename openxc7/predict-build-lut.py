@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 
 from prjxray.db import Database
+import xc7target
 
 
 def site_x(site_name):
@@ -34,7 +35,7 @@ def main():
         raise SystemExit("Expected physical A1-A6 pins for both inputs")
     pin0, pin1 = (int(pins[name][1]) - 1 for name in ("I0", "I1"))
 
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     grid = Database(str(root), ledger["build"]["part"]).grid()
     for tile in grid.tiles():
         info = grid.gridinfo_at_tilename(tile)

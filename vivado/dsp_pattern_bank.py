@@ -14,6 +14,7 @@ from compare_fasm_replay import position
 from lut_bank import PART, digest
 from verify_dsp_pattern_reference import FIELDS, WIDTH
 from verify_lut_bank import relative_coordinate
+import xc7target
 
 
 TRANSFER_SIZE = 60
@@ -147,7 +148,7 @@ def main():
     parser.add_argument("--batch", type=int, default=1, help="One-based transfer batch")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     database = Database(str(root), PART)
     device_sites = inventory(args.inventory, database)

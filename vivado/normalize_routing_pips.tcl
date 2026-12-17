@@ -1,4 +1,6 @@
 # Resolve Vivado's bidirectional PIP names using the directed routed node trees.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 2 || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, a baseline checkpoint, and a directory of routed cases"
@@ -30,7 +32,7 @@ proc normalize_snapshot {checkpoint snapshot} {
     set recorded [lsort -unique [split [string trim [read $input]] "\n"]]
     close $input
     open_checkpoint $checkpoint
-    if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+    if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
     set nets [get_nets -hierarchical]
     if {[lsort -unique [get_pips -of_objects $nets]] ne $recorded} {
         error "Routed checkpoint PIPs differ from $snapshot"

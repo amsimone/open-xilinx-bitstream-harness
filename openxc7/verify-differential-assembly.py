@@ -16,6 +16,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import read_stream
 from verify_io_differential_slots import relative_fields, to_relative, changes
 from verify_pseudo_differential_encoding import BASELINE as PSEUDO_BASELINE, OUTPUT_FRAMES, output_fields
+import xc7target
 
 
 def routed_without_standards(run, pins, modes):
@@ -52,7 +53,7 @@ def main():
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     model = json.loads(args.definition.read_text())
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     status = "controlled-io-pseudo-differential-verified" if args.encoding else "controlled-io-differential-slots-verified"
     if (model["part"] != PART or model["status"] != status
             or model["part_yaml_sha256"] != digest(part)):

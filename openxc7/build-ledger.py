@@ -28,6 +28,7 @@ from mmcm_performance_clock_corrections import database_for_run as performance_d
 from prjxray_corrections import database_for_run
 from ram36_ecc_fasm import ADDED_FASM, routed_ecc_features
 from xadc_assembly import database_for_run as xadc_database_for_run
+import xc7target
 
 
 def enabled_features(lines):
@@ -232,6 +233,7 @@ def manifest(path):
     }
 
 
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
@@ -240,7 +242,7 @@ def main():
     args = parser.parse_args()
     run = args.run.resolve(strict=True)
     metadata = dict(line.split("\t", 1) for line in (run / "build.tsv").read_text().splitlines())
-    root = differential_input_database_for_run(run, args.openxc7 / "share/prjxray-db/artix7",
+    root = differential_input_database_for_run(run, xc7target.database(args.openxc7, metadata["part"]),
                                                metadata.get("differential_input_overlay"))
     root = differential_database_for_run(run, root,
                                          metadata.get("differential_overlay"), downstream_fasm="dsp_overlay" in metadata)

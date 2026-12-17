@@ -14,6 +14,7 @@ from slicem_wide_ram import json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_xadc_init_assembly import BANKS
 from xadc_assembly import TILE, database_for_run
+import xc7target
 
 
 PREFIX = f"{TILE}.XADC.INIT_"
@@ -72,7 +73,7 @@ def main():
     baseline = audit(base)
     audit(heldout)
     expected, evidence = native_delta(args.definitions)
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     overlay = database_for_run(base, base / "design.fasm", database, baseline["build"]["xadc_overlay"])
     run = args.run.resolve()
     run.mkdir(parents=True)

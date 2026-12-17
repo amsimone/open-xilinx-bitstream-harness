@@ -1,6 +1,8 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Unexpected Vivado"}
 open_checkpoint [lindex $argv 0]
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
 set ram [get_cells -hierarchical -filter {REF_NAME == RAMB36E1}]
 if {[llength $ram] != 1 || [get_property WRITE_WIDTH_B $ram] != 72} {error "Expected fixed SDP 72-bit write port"}
 set write_enable [get_pins -quiet -of_objects $ram -filter {REF_PIN_NAME == "WEBWE[4]"}]

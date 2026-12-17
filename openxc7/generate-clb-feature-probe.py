@@ -71,7 +71,9 @@ def main():
         elif kind == "FDPE":
             body.append(f"    FDPE #(.INIT(1'b1)) {new('f')} (.C(clk), .CE({ce}), .PRE({control_choice or control()}), .D({d}), .Q({q}));")
         else:
-            body.append(f"    LDCE #(.INIT(1'b0)) {new('l')} (.G({control()}), .GE({ce}), .CLR({control()}), .D({d}), .Q({q}));")
+            # A latch gate is a clock pin: driven from a control signal, Vivado's replay buffers it on a global
+            # clock buffer the fixed routes do not use, so latches take the design clock.
+            body.append(f"    LDCE #(.INIT(1'b0)) {new('l')} (.G(clk), .GE({ce}), .CLR({control()}), .D({d}), .Q({q}));")
         regs.append(q)
         return q
 

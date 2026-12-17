@@ -1,10 +1,12 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1 || [version -short] ne "2026.2" ||
         ![string match "*SW Build 6713330*" [version]]} {
     error "Expected Vivado 2026.2 build 6713330 and the Basys 3 constraints"
 }
 read_verilog bank.v
 read_xdc [lindex $argv 0]
-synth_design -top dsp_pattern_bank -part xc7a35tcpg236-1
+synth_design -top dsp_pattern_bank -part [xc7_part]
 set design [current_design]
 set_property CFGBVS VCCO $design
 set_property CONFIG_VOLTAGE 3.3 $design

@@ -1,6 +1,8 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Unexpected Vivado version"}
 open_checkpoint reference.dcp
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected target part"}
+if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected target part"}
 set rx [lsort -dictionary [get_cells -hierarchical -filter {REF_NAME == ISERDESE2}]]
 if {[llength $rx] != 2} {error "Expected captures for both pads"}
 set loc [get_property LOC $rx]

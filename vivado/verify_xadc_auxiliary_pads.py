@@ -16,6 +16,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, relative_fields, to_absolute, to_relative
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def read_table(path):
@@ -163,7 +164,7 @@ def main():
                              "and the channel-15 holdout directory in place of the prediction")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     grid = Database(str(db), PART).grid()
     with (db / PART / "package_pins.csv").open() as stream:
         pins = {row["pin"]: row for row in csv.DictReader(stream)}

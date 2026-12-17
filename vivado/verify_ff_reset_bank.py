@@ -18,6 +18,7 @@ from verify_ff_init_bank import read_bank
 from verify_lut_bank import relative_coordinate, relative_text, windows_by_word
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def mutation_plan(names, patterns, seed, transfer):
@@ -113,7 +114,7 @@ def main():
     transfer = args.model is not None
     if (args.phase == "extract" and transfer) or (args.phase == "verify" and not transfer):
         parser.error("Only the transfer verification uses an extraction model")
-    part_root = args.openxc7 / "share/prjxray-db/artix7"
+    part_root = xc7target.database(args.openxc7)
     part = part_root / PART / "part.yaml"
     grid = Database(str(part_root), PART).grid()
     request, patterns, tiles, sites = read_bank(args.bank, grid)

@@ -5,9 +5,10 @@ if {$argc != 1} {
 open_checkpoint [lindex $argv 0]
 set design [current_design]
 set buffer [get_cells -hierarchical -filter {REF_NAME == BUFGCTRL}]
-if {[llength $buffer] != 1 || [get_property LOC $buffer] ne "BUFGCTRL_X0Y0"} {
-    error "Expected the original global clock buffer at BUFGCTRL_X0Y0"
+if {[llength $buffer] != 1} {
+    error "Expected the replay's single global clock buffer"
 }
+puts "Global clock buffer: [get_property LOC $buffer]"
 set clock_net [get_nets -of_objects [get_pins "$buffer/O"]]
 reset_property IS_ROUTE_FIXED $clock_net
 reset_property FIXED_ROUTE $clock_net
@@ -31,6 +32,11 @@ foreach region [get_clock_regions] {
         }
     }
     if {$site eq {}} {
+        # A region without fabric slices, such as the Zynq processing system area, gets no load.
+        if {[llength [get_sites -quiet -of_objects $region -filter {SITE_TYPE == SLICEL}]] == 0} {
+            puts $out "$region\tnone"
+            continue
+        }
         error "No available SLICEL AFF in $region"
     }
     set name "regional_ff_$region"

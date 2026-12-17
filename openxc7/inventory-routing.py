@@ -11,6 +11,7 @@ import re
 import subprocess
 
 from prjxray.db import Database
+import xc7target
 
 
 def digest(path):
@@ -59,8 +60,8 @@ def main():
     parser.add_argument("--replay", nargs=2, type=Path, action="append", default=[],
                         metavar=("BUILD", "REPLAY"))
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
-    part = "xc7a35tcpg236-1"
+    root = xc7target.database(args.openxc7)
+    part = xc7target.PART
     grid = Database(str(root), part).grid()
     by_tile = defaultdict(Counter)
     unmapped_native_properties = defaultdict(Counter)

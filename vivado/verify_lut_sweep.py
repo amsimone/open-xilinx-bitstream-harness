@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+import xc7target
 
 FLIPS = ("flip0", "flip1", "flip2", "flip3")
 FIXTURES = ("baseline", *FLIPS, "holdout", "board-reference")
@@ -178,7 +179,7 @@ def main():
     metadata = dict(
         line.split("\t", 1) for line in (run / "experiment.tsv").read_text().splitlines()
     )
-    check(metadata["part"] == "xc7a35tcpg236-1", "This sweep expects the Basys 3 part")
+    check(metadata["part"] == xc7target.PART, f"This sweep expects the target part {xc7target.PART} (set XC7_PART)")
     baseline = int(metadata["baseline"].split("'h")[1], 16)
     holdout = int(metadata["holdout"].split("'h")[1], 16)
     for index, name in enumerate(FLIPS):
@@ -188,7 +189,7 @@ def main():
 
     raw, fdri = read_fixtures(run, codec)
     predicted = verify_payload(raw, fdri, selected)
-    part_file = openxc7 / f"share/prjxray-db/artix7/{metadata['part']}/part.yaml"
+    part_file = xc7target.part_yaml(openxc7, metadata['part'])
     frames = {
         name: decode_bits(openxc7 / "bin/bitread", part_file, run / name / "lut_probe.bit")
         for name in FIXTURES
@@ -224,7 +225,7 @@ def main():
     if relocated.is_file():
         report["experiment"]["relocated_checkpoint_sha256"] = sha256(relocated.read_bytes()).hexdigest()
     if args.prediction:
-        tilegrid = openxc7 / "share/prjxray-db/artix7/xc7a50t/tilegrid.json"
+        tilegrid = xc7target.tilegrid(openxc7)
         report["transfer"] = verify_transfer(args.prediction, tilegrid, metadata, mappings, fdri)
         report["status"] = "transfer-verified"
         report["experiment"]["vivado_elapsed_seconds"] = vivado_elapsed_seconds(run / "vivado.log")

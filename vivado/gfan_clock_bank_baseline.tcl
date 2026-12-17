@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]] ||
         $argc ni {1 2} || ($argc == 2 && [lindex $argv 1] ne "clock")} {
     error "Expected pinned Vivado, the Basys 3 constraints and optional clock-pin mode"
@@ -9,7 +11,7 @@ set label [expr {$clock_pins ? "selector" : "gfan"}]
 file copy -force [info script] baseline-driver.tcl
 read_verilog probe.v
 read_xdc [lindex $argv 0]
-synth_design -top $top -part xc7a35tcpg236-1
+synth_design -top $top -part [xc7_part]
 set file [open choices.tsv r]
 gets $file
 set choices {}

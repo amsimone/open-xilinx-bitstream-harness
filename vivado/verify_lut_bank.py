@@ -13,6 +13,7 @@ from prjxray.grid_types import BlockType
 from compare_fasm_replay import route_counts
 from lut_bank import BELS, PART, PIN_MAP, PLANES, ROLE_BITS, SLOTS, digest, patterns
 from verify_ram_bank_transfer import read_frames
+import xc7target
 
 
 def site_slot(site, bel):
@@ -194,7 +195,7 @@ def main():
     parser.add_argument("--model", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     grid = Database(str(root), PART).grid()
     run = args.run

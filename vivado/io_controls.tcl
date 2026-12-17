@@ -1,4 +1,6 @@
 # Change drive, slew and input pull settings while preserving routed I/O pins.
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1} {
     error "Expected the fixed-route timing-probe checkpoint"
 }
@@ -9,7 +11,7 @@ if {[version -short] ne "2026.2" ||
 open_checkpoint [lindex $argv 0]
 set out [get_ports led]
 set in [get_ports switch0]
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1" ||
+if {[get_property PART [current_design]] ne [xc7_part] ||
         [get_property PACKAGE_PIN $out] ne "U16" ||
         [get_property PACKAGE_PIN $in] ne "V17" ||
         [get_property IOSTANDARD $in] ne "LVCMOS33" ||

@@ -16,6 +16,7 @@ from verify_dsp_pattern_reference import FIELDS, WIDTH
 from verify_lut_bank import relative_text
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def extract(database, sites, baseline, planes, count):
@@ -73,7 +74,7 @@ def main():
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     run = args.run
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     database = Database(str(root), PART)
     available = inventory(args.inventory, database)

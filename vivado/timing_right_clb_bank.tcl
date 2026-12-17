@@ -1,8 +1,10 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc ni {1 3} || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, the Basys 3 replay checkpoint, and optional setup period or hold uncertainty in ps"
 }
 open_checkpoint [lindex $argv 0]
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected Basys 3 part"}
+if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected Basys 3 part"}
 set checks {setup max hold min}
 if {$argc == 3} {
     lassign $argv checkpoint check value

@@ -12,6 +12,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 CASES = {
@@ -53,7 +54,7 @@ def main():
     parser.add_argument("--predict", action="store_true")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     read = partial(read_stream, args.openxc7, part)
     evidence = json.loads(args.fine_delay_evidence.read_text())
     if evidence["part"] != PART:

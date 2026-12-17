@@ -8,6 +8,7 @@ from pathlib import Path
 
 from compare_fasm_replay import coordinate, route_counts
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
 def digest(path):
@@ -27,7 +28,7 @@ def main():
             or prediction["open_bitstream_sha256"] != digest(args.open_bitstream)
             or prediction["driver_sha256"] != digest(Path(__file__).with_name("dsp_register_sweep.tcl"))):
         raise ValueError("Prediction checkpoint, open bitstream or driver changed")
-    part = args.openxc7 / "share/prjxray-db/artix7" / prediction["part"] / "part.yaml"
+    part = xc7target.database(args.openxc7) / prediction["part"] / "part.yaml"
     bitread = args.openxc7 / "bin/bitread"
     routes = route_counts(args.run / "route-status.rpt")
     targets = {name: coordinate(value) for name, value in prediction["coordinates"].items()}

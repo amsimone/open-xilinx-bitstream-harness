@@ -14,6 +14,7 @@ from lut_bank import PART, digest
 from verify_lut_bank import relative_coordinate, relative_text
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 FIXTURES = {
@@ -79,7 +80,7 @@ def main():
     parser.add_argument("--essential-unmapped", type=Path, required=True)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     package = part.with_name("package_pins.csv")
     ports = FIXTURES[args.fixture]

@@ -10,9 +10,10 @@ from pathlib import Path
 import subprocess
 
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
-PART = "xc7a35tcpg236-1"
+PART = xc7target.PART
 
 
 def digest(path):
@@ -63,7 +64,7 @@ def main():
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     args.run.mkdir()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     bitread = args.openxc7 / "bin/bitread"
     project = Path(__file__).resolve().parents[1]
     layout = args.run / "part-layout.txt"

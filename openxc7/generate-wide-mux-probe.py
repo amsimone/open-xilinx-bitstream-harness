@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from random import Random
 import re
+import xc7target
 
 
 def verilog(variant):
@@ -56,7 +57,7 @@ def relocate_left(source, original, toolchain):
     module, = json.loads(original.read_text())["modules"].values()
     bels = {name: cell["attributes"]["NEXTPNR_BEL"] for name, cell in module["cells"].items()
             if re.match(r"^probe_\d+_", name)}
-    grid = Database(toolchain / "share/prjxray-db/artix7", "xc7a35tcpg236-1").grid()
+    grid = Database(xc7target.database(toolchain), xc7target.PART).grid()
     by_site = {site: tile for tile in grid.tiles() for site in grid.gridinfo_at_tilename(tile).sites}
     occupied = sorted({by_site[bel.split("/")[0]] for bel in bels.values()}, key=coordinates)
 

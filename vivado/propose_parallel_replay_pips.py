@@ -12,6 +12,7 @@ from lut_bank import PART, digest
 from rank_imux_choices import possible_inputs
 from slicem_wide_ram import read_stream
 from verify_directed_routes import pip_assignment, read_features
+import xc7target
 
 
 def propose(grid, assignments, opened, native, unexplained):
@@ -65,7 +66,7 @@ def main():
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
 
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     manifest = json.loads((args.replay / "replay-verification.json").read_text())
     ledger = args.build / "feature-ledger.tsv"

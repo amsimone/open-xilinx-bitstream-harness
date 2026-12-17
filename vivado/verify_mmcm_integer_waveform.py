@@ -17,6 +17,7 @@ from verify_io_differential_slots import changes, to_absolute
 from verify_mmcm_divider import open_source
 from verify_mmcm_fractional_power import open_constraints
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 REVISION = "a90f27c1caefee5276f47440f4c730b50519a86f"
@@ -223,7 +224,7 @@ def main():
         for case in OPEN_CASES:
             (args.run / f"{case}.v").write_text(open_fixture(case))
         return
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     grid = Database(database, PART).grid()
     if args.phase == "verify-open":

@@ -15,6 +15,7 @@ from transfer_io_differential_slots import PINS as RIGHT_PINS, TILES as RIGHT_TI
 from verify_io_differential_slots import PINS as LEFT_PINS, TILES as LEFT_TILES
 from verify_io_differential_slots import cases, changes, relative_fields, shared_fields, to_absolute, to_relative, translated
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 STANDARDS = {"DIFF_HSTL_I": "hstl-i", "DIFF_HSTL_II": "hstl-ii",
@@ -31,7 +32,7 @@ def main():
     sources.add_argument("--model", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     grid = Database(str(db), PART).grid()
     tiles, pins = (RIGHT_TILES, RIGHT_PINS) if args.model else (LEFT_TILES, LEFT_PINS)

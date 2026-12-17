@@ -11,6 +11,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, checked_bits, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 BIT = "0040151c_031_25"
@@ -106,7 +107,7 @@ def main():
         args.run.mkdir()
         (args.run / "probe.v").write_text(open_source())
         return
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     if args.phase == "verify-open":
         if args.build is None or args.encoder is None:
             parser.error("the OpenXC7 comparison requires --build and --encoder")

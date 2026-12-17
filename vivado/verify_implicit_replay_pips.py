@@ -13,6 +13,7 @@ from prjxray.grid_types import BlockType
 from compare_fasm_replay import route_counts
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
+import xc7target
 
 
 TERMINAL = re.compile(r"(INT_[LR]_X\d+Y\d+)/(INT_[LR])\.((?:FAN|BYP)_ALT[0-7])->>((?:FAN|BYP)(?:_L)?[0-7])")
@@ -25,7 +26,7 @@ def main():
     parser.add_argument("label")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     reference = args.replay / "replay.bit"
     manifest = args.replay / "replay-verification.json"

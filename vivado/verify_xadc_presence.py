@@ -14,6 +14,7 @@ from verify_directed_routes import pip_assignment
 from verify_imux_bank import changed_fields
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 PRESENCE = "0000091a_059_00"
@@ -118,7 +119,7 @@ def main():
         return
     if not all((args.predictions, args.pilot, args.heldout)):
         parser.error("supply the sealed predictions and both fixture directories")
-    db = args.openxc7 / "share/prjxray-db/artix7"
+    db = xc7target.database(args.openxc7)
     part = db / PART / "part.yaml"
     grid = Database(db, PART).grid()
     if args.predict:

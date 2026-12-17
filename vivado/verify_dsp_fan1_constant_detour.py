@@ -12,6 +12,7 @@ from slicem_wide_ram import json_text, read_stream
 from verify_constant_route_detours import verify
 from verify_directed_routes import pip_assignment
 from verify_io_differential_slots import to_absolute
+import xc7target
 
 
 def main():
@@ -23,7 +24,7 @@ def main():
     parser.add_argument("--int-tile", default="INT_R_X9Y146")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     grid = Database(database, PART).grid()
     baseline = read_stream(args.openxc7, part, args.reference)

@@ -12,6 +12,7 @@ from prjxray.db import Database
 from prjxray.grid_types import BlockType
 
 from prjxray_corrections import PART
+import xc7target
 
 
 TOPS = {"CLBLL_R": "right_clb_probe", "CLBLL_L": "left_clbll_l_probe",
@@ -169,7 +170,7 @@ def main():
     if args.control_taps is not None and (len(set(args.control_taps)) != 2 or
                                          any(not 0 < offset < args.per_group for offset in args.control_taps)):
         parser.error("enable and reset offsets must be distinct and between 1 and the group size minus one")
-    grid = Database(str(args.openxc7 / "share/prjxray-db/artix7"), PART).grid()
+    grid = Database(str(xc7target.database(args.openxc7)), PART).grid()
     int_scores = int_candidate_scores(grid, args.device_positions) if args.device_positions else None
     if args.tile_type == "all":
         pairs, source = mixed_probe(grid, args.per_group, args.variant, args.row_offset, args.tap_offsets,

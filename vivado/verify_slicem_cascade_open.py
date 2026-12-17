@@ -14,6 +14,7 @@ from lut_bank import PART, digest
 from slicem_cascade import INPUTS, LAYERS, mux_positions
 from slicem_storage_bank import lut_positions, mode_positions, predicted_changes
 from slicem_wide_ram import TOOL, check_files, checked_bits, json_text, read_stream, write_files
+import xc7target
 
 
 def physical_predictions(build, db, lut, storage):
@@ -90,7 +91,7 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     db = Database(str(part.parent.parent), PART)
     lut, storage = (json.loads(path.read_text()) for path in (args.lut_model, args.storage_model))
     if (lut["status"] != "lut-init-bank-extracted" or storage["status"] != "controlled-slicem-storage-extracted"

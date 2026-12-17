@@ -1,8 +1,10 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc != 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado and a routed Basys 3 checkpoint"
 }
 open_checkpoint [lindex $argv 0]
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
 set original_nets [get_nets -hierarchical -filter {TYPE != POWER && TYPE != GROUND}]
 set original_routes [get_property ROUTE $original_nets]
 set input [open choices.tsv r]

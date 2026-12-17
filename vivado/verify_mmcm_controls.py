@@ -11,6 +11,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 CALIBRATION = {"base": "", "cascade": "CLKOUT4_CASCADE TRUE", "fine0": "CLKOUT0_USE_FINE_PS TRUE",
@@ -55,7 +56,7 @@ def main():
     if (heldout / "controls.tsv").read_text() != matrix_text(mixtures):
         raise ValueError("The independent MMCM mixtures changed")
     divider = args.divider_run
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     model = json.loads((divider / "divider-verification.json").read_text())
     odd = divider / "divider1_25.bit"
     if (model["status"] != "controlled-mmcm-clock-divider-verified"

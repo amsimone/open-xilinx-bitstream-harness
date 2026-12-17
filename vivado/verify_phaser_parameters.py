@@ -11,6 +11,7 @@ from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 def verify(run, sources, pilot, toolchain):
@@ -20,7 +21,7 @@ def verify(run, sources, pilot, toolchain):
     expected_pilot = set(catalog) | {"base"}
     if plan["part"] != PART or set(plan["pilot_native_bitstreams_sha256"]) != expected_pilot:
         raise ValueError("The sealed PHASER pilot evidence is incomplete")
-    part = toolchain / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(toolchain) / PART / "part.yaml"
     checked_pilot = {}
     pilot_base = read_stream(toolchain, part, pilot / "base.bit")
     for case, expected in {"base": {}, **catalog}.items():

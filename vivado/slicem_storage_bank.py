@@ -16,6 +16,7 @@ from lut_bank import BELS, PART, digest, physical_sites
 from verify_lut_bank import relative_coordinate, site_slot
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 MODES = {
@@ -232,7 +233,7 @@ def main():
     args = parser.parse_args()
     if bool(args.mode) != bool(args.model) or args.batch < 1 or args.batch_size < 1:
         parser.error("Transfer requires a model and mode and positive batch parameters")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     db = Database(str(root), PART)
     lut_model = json.loads(args.lut_model.read_text())

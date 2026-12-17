@@ -11,6 +11,7 @@ from compare_fasm_replay import route_counts
 from lut_bank import PART, digest
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
+import xc7target
 
 
 def endpoints(pip):
@@ -61,7 +62,7 @@ def main():
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     replay, experiment = args.original_replay.resolve(strict=True), args.experiment.resolve(strict=True)
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     original_summary = json.loads((replay / "replay-verification.json").read_text())
     if original_summary["vivado_replay_bitstream_sha256"] != digest(replay / "replay.bit"):
         raise ValueError("The unedited bitstream differs from the original replay evidence")

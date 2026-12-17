@@ -17,6 +17,7 @@ from prjxray_corrections import PART, digest, populate_overlay
 from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_xadc_init import SITE
+import xc7target
 
 
 TILE = "MONITOR_BOT_X46Y79"
@@ -62,7 +63,7 @@ def assemble(run, tool, part, overlay, label, fields, positions):
 def verify(run, tool, definitions, native_images):
     fields, base, banks, sources = bank_fields(definitions, native_images)
     heldout = set().union(*(expected for _, expected in banks.values()))
-    database = tool / "share/prjxray-db/artix7"
+    database = xc7target.database(tool)
     part = database / PART / "part.yaml"
     monitor = Database(database, PART).grid().gridinfo_at_tilename(TILE)
     if monitor.sites.get(SITE) != "XADC":

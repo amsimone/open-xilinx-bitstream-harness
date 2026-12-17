@@ -12,6 +12,7 @@ from prjxray.db import Database
 from imux_local import tile_connections, verilog
 from lut_bank import PART
 from slicem_wide_ram import write_files
+import xc7target
 
 
 LOGIC_OUTPUT = re.compile(r"LOGIC_OUTS(?:_L)?(\d+)")
@@ -107,7 +108,7 @@ def main():
         parser.error("occupying the side output requires an O6 driver")
     if args.fan_bypass and args.direction:
         parser.error("FAN_ALT and BYP_ALT have no direction filter")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     earlier = [row for path in args.exclude for row in table(path)]
     excluded = {row["feature"] for row in earlier}
     features = [row["feature"] for row in table(args.ledger) if row["upstream_mapping"] == "named"

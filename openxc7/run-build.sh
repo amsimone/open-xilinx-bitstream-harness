@@ -14,9 +14,12 @@ project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 toolchain=$(realpath -e -- "${OPENXC7:-$HOME/openxc7}")
 export PATH="$toolchain/bin:/usr/bin:/bin"
 
-part=xc7a35tcpg236-1
-chipdb="$toolchain/share/nextpnr/xilinx-chipdb/$part.bin"
-database="$toolchain/share/prjxray-db/artix7"
+# XC7_PART selects the target part (see openxc7/xc7target.py). The default is the Basys 3 part.
+part=${XC7_PART:-xc7a35tcpg236-1}
+export OPENXC7=$toolchain
+chipdb=$(python3 "$project_dir/openxc7/xc7target.py" chipdb "$part")
+database=$(python3 "$project_dir/openxc7/xc7target.py" database "$part")
+test -s "$chipdb"
 part_file="$database/$part/part.yaml"
 mkdir -p -- "$project_dir/runs"
 run_dir=$(mktemp -d -- "$project_dir/runs/open-$top.XXXXXXXX")

@@ -14,6 +14,7 @@ from slicem_wide_ram import TOOL, json_text, read_stream
 from verify_io_differential_slots import changes, to_absolute
 from verify_mmcm_integer_waveform import TILES, encoded_payload
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 CASES = {
@@ -97,7 +98,7 @@ def main():
         parser.error("Open cases require a base build and unique case names")
     if set(dict(args.build)) - CASES.keys() - {"base"}:
         parser.error("Unknown open MMCM combination")
-    database = args.openxc7 / "share/prjxray-db/artix7"
+    database = xc7target.database(args.openxc7)
     part = database / PART / "part.yaml"
     grid = Database(database, PART).grid()
     read = lambda path: read_stream(args.openxc7, part, path)

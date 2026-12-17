@@ -14,6 +14,7 @@ from prjxray.db import Database
 from compare_fasm_replay import route_counts
 from ram_init_matrix import INIT_BITS, PROPERTIES
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
 def digest(path):
@@ -98,7 +99,7 @@ def main():
             or verification["held_out_result"] != "exact-decoded-frame-data-match"):
         raise ValueError("The verified sweep and Vivado reference checkpoint do not match")
     route_counts(reference / "route-status.rpt")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / verification["part"] / "part.yaml"
     bitread = args.openxc7 / "bin/bitread"
     routed_json = build / "routed.json"

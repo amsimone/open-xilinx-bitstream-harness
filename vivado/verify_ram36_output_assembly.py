@@ -15,6 +15,7 @@ from ram36_output_bank import BASE_MODES, FIELDS, MODES, PORT_MODES, PRIORITIES,
 from ram36_output_bank import predict, settings_text, site_inventory, translate
 from verify_lut_sweep import decode_bits
 from verify_pci_assembly import apply_controls
+import xc7target
 
 
 def routed_settings(build, available):
@@ -103,7 +104,7 @@ def main():
     model = json.loads(args.model.read_text())
     if model["part"] != PART or model["status"] != "controlled-ram36-output-extracted":
         raise ValueError("Expected a verified RAMB36 output control model")
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     available = site_inventory(args.inventory, Database(str(root), PART))
     sites, settings = routed_settings(build, available)

@@ -1,3 +1,5 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc < 1 || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Unexpected Vivado"}
 proc pips {label} {
     set report [open "$label-pips.txt" w]
@@ -31,7 +33,7 @@ set generation [open cases.txt w]
 set first 1
 foreach port $selected {
     open_checkpoint [lindex $argv 0]
-    if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+    if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
     set adc [get_cells -hierarchical -filter {REF_NAME == XADC}]
     if {[llength $adc] != 1 || [get_property LOC $adc] ne "XADC_X0Y0"} {error "Expected a single XADC"}
     set output [get_pins -of_objects $adc -filter [format {REF_PIN_NAME == "%s"} $port]]

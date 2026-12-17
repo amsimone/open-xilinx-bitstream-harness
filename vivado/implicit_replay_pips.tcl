@@ -1,10 +1,12 @@
+# XC7_PART selects the target part; the default is the Basys 3 part.
+proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
 if {$argc ni {2 3} || [version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {
     error "Expected pinned Vivado, replay checkpoint, output label and optional driver pins"
 }
 lassign $argv checkpoint label drivers
 if {![regexp {^[a-zA-Z0-9_-]+$} $label]} {error "Unexpected output label"}
 open_checkpoint $checkpoint
-if {[get_property PART [current_design]] ne "xc7a35tcpg236-1"} {error "Unexpected part"}
+if {[get_property PART [current_design]] ne [xc7_part]} {error "Unexpected part"}
 report_route_status -file "$label-route-status.rpt"
 set filter {NAME =~ "*FAN_ALT*->>FAN*" || NAME =~ "*BYP_ALT*->>BYP*"}
 if {$drivers eq {}} {

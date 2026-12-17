@@ -11,6 +11,7 @@ from prjxray.db import Database
 from compare_fasm_replay import position, route_counts
 from lut_bank import PART, digest
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
 WIDTH = 48
@@ -24,7 +25,7 @@ def main():
     parser.add_argument("reference", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    root = args.openxc7 / "share/prjxray-db/artix7"
+    root = xc7target.database(args.openxc7)
     part = root / PART / "part.yaml"
     routed = args.build / "routed.json"
     metadata = json.loads((args.build / "build-ledger.json").read_text())

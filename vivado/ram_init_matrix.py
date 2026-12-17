@@ -11,9 +11,10 @@ import re
 
 from compare_fasm_replay import route_counts
 from verify_lut_sweep import decode_bits
+import xc7target
 
 
-PART = "xc7a35tcpg236-1"
+PART = xc7target.PART
 PROPERTIES = [f"INIT_{value:02X}" for value in range(128)] + [f"INITP_{value:02X}" for value in range(16)]
 WORD_BITS = 256
 INIT_BITS = len(PROPERTIES) * WORD_BITS
@@ -79,7 +80,7 @@ def verify(args):
     if not prediction.get("site"):
         raise ValueError("The extraction verifier requires a single RAMB36 site")
     routes = route_counts(run / "route-status.rpt")
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     bitread = args.openxc7 / "bin/bitread"
     raw_hashes = {}
 

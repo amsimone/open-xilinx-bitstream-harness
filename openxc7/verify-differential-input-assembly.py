@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vivado"))
 from verify_io_differential_input import PART, serialize
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import digest
+import xc7target
 
 
 def physical_routes(run):
@@ -59,7 +60,7 @@ def main():
     if physical_routes(args.baseline) != physical_routes(args.corrected):
         raise ValueError("Placement or physical routing changed in the open builds")
     bitread = args.openxc7 / "bin/bitread"
-    part = args.openxc7 / "share/prjxray-db/artix7" / PART / "part.yaml"
+    part = xc7target.database(args.openxc7) / PART / "part.yaml"
     baseline = decode_bits(bitread, part, args.baseline / "design.bit")
     corrected = decode_bits(bitread, part, args.corrected / "design.bit")
     delta = serialize({pos: int(pos in corrected) for pos in baseline ^ corrected})

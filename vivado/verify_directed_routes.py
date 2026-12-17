@@ -15,6 +15,7 @@ from compare_fasm_replay import coordinate, position, route_counts
 from lut_bank import PART, digest
 from verify_lut_sweep import decode_bits
 from verify_ram_reference import compact_masks
+import xc7target
 
 
 PIP = re.compile(r"([^/]+)/([^.]+)\.(.+?)(?:<<->>|<->|->>|->)(.+)")
@@ -124,7 +125,7 @@ def main():
     args = parser.parse_args()
     run, replay = args.run, args.replay
     root = args.openxc7 / "share/prjxray-db"
-    part = root / "artix7" / PART / "part.yaml"
+    part = root / xc7target.family(PART) / PART / "part.yaml"
     ledger = args.build / "feature-ledger.tsv"
     grid = Database(str(part.parent.parent), PART).grid()
 

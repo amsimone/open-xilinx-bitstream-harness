@@ -1,0 +1,12 @@
+{
+  "board": "Digilent Basys 3",
+  "part": "xc7a35tcpg236-1",
+  "pin_source": "openxc7/basys3-blinky.xdc and vivado/basys3.xdc",
+  "pins": {
+    "clk": {"package_pin": "W5", "iostandard": "LVCMOS33", "period_ns": 10.0},
+    "led[0]": {"package_pin": "U16", "iostandard": "LVCMOS33"},
+    "led[1]": {"package_pin": "E19", "iostandard": "LVCMOS33"},
+    "led[2]": {"package_pin": "U19", "iostandard": "LVCMOS33"},
+    "led[3]": {"package_pin": "V19", "iostandard": "LVCMOS33"}
+  }
+}

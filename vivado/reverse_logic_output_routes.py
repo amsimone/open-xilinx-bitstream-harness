@@ -7,6 +7,7 @@ import re
 
 from logic_output_routes import table, WIRE_START
 from slicem_wide_ram import write_files
+import xc7target
 
 
 def alternatives(root, tile_type):
@@ -64,7 +65,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
-    prepare(args.baseline, args.output, args.openxc7 / "share/prjxray-db/artix7")
+    prepare(args.baseline, args.output, xc7target.database(args.openxc7))
 
 
 if __name__ == "__main__":
