@@ -25,6 +25,8 @@ FRAME_BITS = WORDS * 32
 # Words 45 and 46 of each UltraScale+ frame hold the frame ECC that Vivado recomputes (observed on ZCU104:
 # register and LUT edits change only parts of those two words besides their own bits).
 ECC_WORDS = (45, 46)
+# CLB rows per UltraScale+ clock region; one frame covers one region row.
+ROWS = 60
 SYNC = bytes.fromhex("aa995566")
 
 
@@ -166,20 +168,23 @@ def predict(source, target):
         raise SystemExit("Target already has pattern bitstreams; a prediction must come first")
     src = json.loads((source / "positions.json").read_text())
     a = anchor(target)
-    shift = a["frame_offset"] - src["anchor"]["frame_offset"]
+    target_site = site_info(target)
+    y = [int(re.search(r"Y(\d+)$", site).group(1)) for site in (src["site"]["site"], target_site["site"])]
+    if y[0] % ROWS != y[1] % ROWS:
+        raise SystemExit(f"Source and target sites sit at different rows of their {ROWS}-row clock region")
     predicted = {}
     for name, p in src["init_positions"].items():
-        offset = p["word"] * 32 + p["bit"] + shift
-        predicted[name] = {"frame_address": f"0x{a['frame'] + p['frame_delta']:08x}",
-                           "word": offset // 32, "bit": offset % 32}
+        minor = int(p["frame_address"], 16) & 0xFF
+        predicted[name] = {"frame_address": f"0x{(a['frame'] & ~0xFF) | minor:08x}", "word": p["word"], "bit": p["bit"]}
     record = {
         "sealed_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "rule": "Same tile type: target frame = target register frame + source frame delta; in-frame offset shifted by the register's in-frame offset difference.",
+        "rule": ("Same tile type and row within the 60-row clock region: the target frame keeps the source's minor "
+                 "address (bits 7:0) in the column of the target slice's register frame (bits 31:8), with the "
+                 "source's word and bit."),
         "source_part": src["site"]["part"], "source_site": src["site"]["site"], "source_tile_type": src["site"]["tile_type"],
         "source_positions_sha256": sha256(source / "positions.json"),
-        "target_site": site_info(target),
+        "target_site": target_site,
         "target_anchor": a,
-        "in_frame_shift_bits": shift,
         "predicted": predicted,
     }
     if record["source_tile_type"] != record["target_site"]["tile_type"]:

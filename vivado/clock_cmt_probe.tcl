@@ -1,5 +1,5 @@
 # Load the replay's global clock through a BUFHCE into a PLL to record the clock spine topology.
-# The optional target is a PLLE2_ADV site, or 0 or 1 for the Basys 3 right-hand PLLs PLLE2_ADV_X1Y0 and
+# The optional target is a PLLE2_ADV site, an HCLK_CMT tile (its region's PLL), or 0 or 1 for the Basys 3 right-hand PLLs PLLE2_ADV_X1Y0 and
 # PLLE2_ADV_X1Y1. The default is PLLE2_ADV_X1Y0, or the first PLL site on parts without it. The BUFHCE is the first one in the PLL's clock region
 # on the same side, which is BUFHCE_X1Y0 or BUFHCE_X1Y12 on the Basys 3.
 if {$argc ni {1 2}} {
@@ -10,6 +10,11 @@ open_checkpoint $checkpoint
 set primary [get_cells -hierarchical -filter {REF_NAME == BUFGCTRL}]
 if {[llength $primary] != 1 || ![regexp {^BUFGCTRL_X0Y([0-9]+)$} [get_property LOC $primary] -> gclk]} {
     error "Expected one global clock buffer at a BUFGCTRL_X0Y<n> site"
+}
+# An HCLK_CMT tile as the target selects the PLL in that tile's clock region.
+if {[string match HCLK_CMT* $target]} {
+    set target [lindex [lsort -dictionary [get_sites -filter {SITE_TYPE == PLLE2_ADV} \
+        -of_objects [get_clock_regions -of_objects [get_tiles $target]]]] 0]
 }
 if {$target eq {}} {
     set target [expr {[llength [get_sites -quiet PLLE2_ADV_X1Y0]] ? "PLLE2_ADV_X1Y0" :

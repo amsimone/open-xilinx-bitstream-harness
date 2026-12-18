@@ -24,5 +24,6 @@
       "package_pin": "E1",
       "iostandard": "LVCMOS33"
     }
-  }
+  },
+  "open_flow": "Blocked by the pinned Project X-Ray database (a90f27c): spartan7/xc7s25csga225-1/part.yaml is a 70-byte stub without the frame layout, so xc7frames2bit cannot assemble the bitstream. The csga324 package of the same die has a complete part file. nextpnr places and routes the counter."
 }

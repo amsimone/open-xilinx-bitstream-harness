@@ -18,12 +18,16 @@ if {$mode eq "base"} {
     set here [file dirname [file normalize [info script]]]
     read_verilog [file join $here us_lut_fixture.v]
     synth_design -top top -part $part
-    # auto:<tile type> picks the lowest-numbered SLICE_X<n>Y0 site in a tile of that type.
+    # auto:<tile type>[:<k>] picks the k-th (default 0) lowest-numbered SLICE_X<n>Y0 site in a tile of that type.
     if {[string match auto:* $site]} {
-        set want [string range $site 5 end]
+        lassign [split $site :] - want skip
+        if {$skip eq {}} { set skip 0 }
         set site {}
         foreach candidate [lsort -dictionary [get_sites -filter {NAME =~ SLICE_X*Y0}]] {
-            if {[get_property TYPE [get_tiles -of_objects $candidate]] eq $want} { set site $candidate; break }
+            if {[get_property TYPE [get_tiles -of_objects $candidate]] eq $want} {
+                if {$skip == 0} { set site $candidate; break }
+                incr skip -1
+            }
         }
         if {$site eq {}} { error "No SLICE_X<n>Y0 site in a $want tile" }
     }

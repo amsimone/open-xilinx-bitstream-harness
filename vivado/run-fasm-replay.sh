@@ -67,7 +67,7 @@ if [[ $exact_lookups == true ]]; then
     python3 "$project/vivado/prepare_replay_lookups.py" replay-original.tcl replay.tcl
 fi
 
-python3 "$project/openxc7/pudc-b-fasm.py" "$database/$part/package_pins.csv" > pudc-b.fasm
+python3 "$project/openxc7/pudc-b-fasm.py" "$database/$part/package_pins.csv" "$build/design.fasm" > pudc-b.fasm
 cat "$build/design.fasm" pudc-b.fasm > pudc.fasm
 "$toolchain/bin/fasm2frames" --part "$part" --db-root "$database" pudc.fasm > pudc.frames 2> pudc.log
 "$toolchain/bin/xc7frames2bit" --part_file "$database/$part/part.yaml" --part_name "$part" \

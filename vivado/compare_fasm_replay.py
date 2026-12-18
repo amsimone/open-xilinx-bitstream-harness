@@ -34,6 +34,15 @@ def cmt_clock_load(pips, part):
     return CMT_CLOCK_LOADS.get((part, tiles[0]))
 
 
+CMT_BUFHCLK_INPUT = re.compile(
+    r"^(HCLK_CMT(?:_L)?_X\d+Y\d+)/HCLK_CMT(?:_L)?\.HCLK_CMT_CK_BUFHCLK(\d+)->>HCLK_CMT_MUX_PLLE2_CLKIN1$")
+
+
+def loaded_bufhclk_features(pips):
+    """The BUFHCLK<n>_USED feature of each HCLK_CMT tile whose BUFHCLK the control routes into a PLL."""
+    return {f"{m.group(1)}.HCLK_CMT_CK_BUFHCLK{m.group(2)}_USED" for pip in pips if (m := CMT_BUFHCLK_INPUT.match(pip))}
+
+
 def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
@@ -126,6 +135,9 @@ def main():
     terminal = set()
     cmt = set()
     cmt_records = []
+    # Per feature, the bits of the PLL-load control that routes that tile's BUFHCLK into its PLL: a measurement
+    # on this part, used where the part has no entry in CMT_CLOCK_LOADS.
+    loaded = {}
     for control in args.cmt:
         route_counts(control / "route-status.rpt")
         pips = (control / "clock-pips.txt").read_text().splitlines()
@@ -136,6 +148,8 @@ def main():
                 raise ValueError(f"PLL load in {control} did not set {target}")
             cmt_matched.add(coordinate(target))
         cmt.update(clock_bits)
+        for feature in loaded_bufhclk_features(pips):
+            loaded.setdefault(feature, set()).update(clock_bits)
         terminal.update(boundary_features(control / "clock-spine.tsv"))
         driver = control / "driver.tcl"
         cmt_records.append({
@@ -183,6 +197,11 @@ def main():
                 clock_matched.update(mismatches)
             elif all(value and coord in cmt_matched for coord, value in mismatches.items()):
                 status = "clock_cmt_probe_matched"
+            elif row["feature"] in loaded and all(
+                value and coord in loaded[row["feature"]] for coord, value in mismatches.items()
+            ):
+                status = "clock_cmt_probe_matched"
+                cmt_matched.update(mismatches)
             elif row["feature"] in terminal and args.clock and all(
                 value and coord not in clock_expanded and coord not in cmt
                 for coord, value in mismatches.items()

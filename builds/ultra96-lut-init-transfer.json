@@ -1,0 +1,446 @@
+{
+ "board": "Avnet Ultra96",
+ "part": "xczu3eg-sbva484-1-e",
+ "scope": "Sealed cross-part transfer of the 64 ZCU104 LUT INIT positions to a held-out CLEL_R slice on the XCZU3EG, verified with Vivado differential bitstreams.",
+ "source": {
+  "part": "xczu7ev-ffvc1156-2-e",
+  "site": "SLICE_X48Y0",
+  "tile_type": "CLEL_R",
+  "positions": "builds/zcu104-lut-init-x48y0.json",
+  "positions_sha256": "5ebdb3bd0f0c0ebc69bb31a18f76992cca87118faacde545cb9febb6bbe3f367"
+ },
+ "target_site": {
+  "part": "xczu3eg-sbva484-1-e",
+  "site": "SLICE_X0Y0",
+  "lut_bel": "SLICEL.A6LUT",
+  "ff_bel": "SLICEL.AFF",
+  "tile": "CLEL_R_X0Y0",
+  "tile_type": "CLEL_R",
+  "clock_region": "X0Y0",
+  "lock_pins": "I0:A1 I1:A2 I2:A3 I3:A4 I4:A5 I5:A6"
+ },
+ "prediction": {
+  "sealed_utc": "2026-12-18T18:57:06Z",
+  "rule": "Same tile type and row within the 60-row clock region: the target frame keeps the source's minor address (bits 7:0) in the column of the target slice's register frame (bits 31:8), with the source's word and bit.",
+  "sha256": "fadf4e5171f10d2f0d4a97cdcefe88b8bbf2b3eb9fbb51c107ec6af48f3a5c9e"
+ },
+ "verification": {
+  "predicted": 64,
+  "matched": 64,
+  "mismatches": 0
+ },
+ "observed": {
+  "init_positions": {
+   "INIT[0]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 15
+   },
+   "INIT[1]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 15
+   },
+   "INIT[2]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 15
+   },
+   "INIT[3]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 15
+   },
+   "INIT[4]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 14
+   },
+   "INIT[5]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 14
+   },
+   "INIT[6]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 14
+   },
+   "INIT[7]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 14
+   },
+   "INIT[8]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 13
+   },
+   "INIT[9]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 13
+   },
+   "INIT[10]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 13
+   },
+   "INIT[11]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 13
+   },
+   "INIT[12]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 12
+   },
+   "INIT[13]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 12
+   },
+   "INIT[14]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 12
+   },
+   "INIT[15]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 12
+   },
+   "INIT[16]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 11
+   },
+   "INIT[17]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 11
+   },
+   "INIT[18]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 11
+   },
+   "INIT[19]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 11
+   },
+   "INIT[20]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 10
+   },
+   "INIT[21]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 10
+   },
+   "INIT[22]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 10
+   },
+   "INIT[23]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 10
+   },
+   "INIT[24]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 9
+   },
+   "INIT[25]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 9
+   },
+   "INIT[26]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 9
+   },
+   "INIT[27]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 9
+   },
+   "INIT[28]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 8
+   },
+   "INIT[29]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 8
+   },
+   "INIT[30]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 8
+   },
+   "INIT[31]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 8
+   },
+   "INIT[32]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 7
+   },
+   "INIT[33]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 7
+   },
+   "INIT[34]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 7
+   },
+   "INIT[35]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 7
+   },
+   "INIT[36]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 6
+   },
+   "INIT[37]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 6
+   },
+   "INIT[38]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 6
+   },
+   "INIT[39]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 6
+   },
+   "INIT[40]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 5
+   },
+   "INIT[41]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 5
+   },
+   "INIT[42]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 5
+   },
+   "INIT[43]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 5
+   },
+   "INIT[44]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 4
+   },
+   "INIT[45]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 4
+   },
+   "INIT[46]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 4
+   },
+   "INIT[47]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 4
+   },
+   "INIT[48]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 3
+   },
+   "INIT[49]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 3
+   },
+   "INIT[50]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 3
+   },
+   "INIT[51]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 3
+   },
+   "INIT[52]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 2
+   },
+   "INIT[53]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 2
+   },
+   "INIT[54]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 2
+   },
+   "INIT[55]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 2
+   },
+   "INIT[56]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 1
+   },
+   "INIT[57]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 1
+   },
+   "INIT[58]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 1
+   },
+   "INIT[59]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 1
+   },
+   "INIT[60]": {
+    "frame_delta": -1,
+    "frame_address": "0x0000020b",
+    "word": 0,
+    "bit": 0
+   },
+   "INIT[61]": {
+    "frame_delta": -2,
+    "frame_address": "0x0000020a",
+    "word": 0,
+    "bit": 0
+   },
+   "INIT[62]": {
+    "frame_delta": -3,
+    "frame_address": "0x00000209",
+    "word": 0,
+    "bit": 0
+   },
+   "INIT[63]": {
+    "frame_delta": -4,
+    "frame_address": "0x00000208",
+    "word": 0,
+    "bit": 0
+   }
+  },
+  "other_changed_positions": [],
+  "ecc_bits_changed_by_patterns": 48,
+  "anchor": {
+   "site": "SLICE_X0Y0",
+   "latch": "BQ2",
+   "ll_offset": 309520,
+   "frame": 524,
+   "frame_offset": 16,
+   "slr": "SLR0",
+   "fdri_start_byte": 403,
+   "fdri_words": 1391652,
+   "ff_toggle_fdri_bit": 309519,
+   "ff_frame_index": 104,
+   "ff_toggle_ecc_bits": 5
+  }
+ },
+ "bitstreams_sha256": {
+  "base.bit": "9bcf20961fa183a910ebbe688afcc882570ea1b30b4caab97faab2f41797e19b",
+  "ff.bit": "3562a1035f3f89a26fe9d176c1855e0a6bf41a8b11c0732b7e584c78399c9cfd",
+  "lut0.bit": "f7dac9b750b1cac43e1ce872bd25c65cb8cd9f4318ea21d0f31a32a489448ebd",
+  "lut1.bit": "c44c076b7d0916012417dcd5a9585f8ffe3c2d3a1bb023987471047652065916",
+  "lut2.bit": "98c6bc0f1ec9a74fa6b0fa01b88b1a29f01aa3a1ecad187abc8153ac9c5fa5a5",
+  "lut3.bit": "b5701d59645e5daaedf6613ff9df3c89cceaae7dd311f4d3a4cade42f8b02e2d",
+  "lut4.bit": "4609898be1795be0d9024e5b7451854b08fcbc864ac87efd92de57543c585854",
+  "lut5.bit": "cb6ba0c79858f967f9b63ec1d3d016c980b20800ad8f13b061c29fd0dcf0e99f",
+  "lut6.bit": "e7f8cf06a3909b9fe1a940214388a174c4b7b2f162760f85523cf7c8900f36a6"
+ }
+}
