@@ -45,6 +45,9 @@ def main():
     parser.add_argument("--share", default="0/3", metavar="I/N",
                         help="use every N-th site starting at I: Vivado's placer allows only as many ILOGIC "
                              "cells as the part has bonded pads (106), although it places them on unbonded sites")
+    parser.add_argument("--clocks", type=int, default=0,
+                        help="extra global clocks (BUFGs fed by a counter) for the I/O logic CLK and CLKDIV pins, "
+                             "so the leaf clock selections in the I/O tiles vary; at most 5 beside clk, as an I/O tile reaches six leaf clocks")
     args = parser.parse_args()
     first, count = map(int, args.share.split("/"))
     rng = Random(args.seed)
@@ -55,12 +58,21 @@ def main():
          "    wire rdy;",
          "    (* keep *) IDELAYCTRL ctrl (.REFCLK(clk), .RST(r[0]), .RDY(rdy));"]
     taps = []
+    clocks = ["clk"]
+    if args.clocks:
+        v.append(f"    reg [{args.clocks - 1}:0] count = 0;")
+        v.append("    always @(posedge clk) count <= count + 1;")
+        v.append(f"    wire [{args.clocks - 1}:0] gclk;")
+        for k in range(args.clocks):
+            v.append(f"    BUFG g{k} (.I(count[{k}]), .O(gclk[{k}]));")
+            clocks.append(f"gclk[{k}]")
 
     def p():
         return f"r[{rng.randrange(64)}]"
 
     chosen = sites(args.part)[first::count]
     for n, site in enumerate(chosen):
+        fast, slow = rng.choice(clocks), rng.choice(clocks)
         width = rng.randint(2, 8)
         inits = ", ".join(f".INIT_Q{i}(1'b{rng.randint(0, 1)}), .SRVAL_Q{i}(1'b{rng.randint(0, 1)})" for i in range(1, 5))
         qs = [f"q{n}_{i}" for i in range(1, width + 1)]
@@ -74,7 +86,7 @@ def main():
                      f'.DATA_RATE_TQ("BUF"), .DATA_WIDTH({owidth}), .TRISTATE_WIDTH(1), .SERDES_MODE("MASTER"), '
                      f".INIT_OQ(1'b{rng.randint(0, 1)}), .SRVAL_OQ(1'b{rng.randint(0, 1)})) o{n} "
                      # The tristate inputs stay unconnected: Vivado requires TQ to be used when T1 is.
-                     f"(.CLK(clk), .CLKDIV(clk), {data}, .OCE({p()}), .RST({p()}), .OFB(ofb{n}));")
+                     f"(.CLK({fast}), .CLKDIV({slow}), {data}, .OCE({p()}), .RST({p()}), .OFB(ofb{n}));")
             # The ISERDESE2 on OFB is placed beside its OSERDESE2 by nextpnr, so it takes no BEL attribute.
             source, iobdelay, extra, pin = f".OFB(ofb{n})", "NONE", ', .OFB_USED("TRUE")', ""
         else:
@@ -100,7 +112,7 @@ def main():
         # routes as constant ones that Vivado's replay cannot route.
         v.append(f'    {pin}ISERDESE2 #(.INTERFACE_TYPE("NETWORKING"), '
                  f'.DATA_RATE("SDR"), .DATA_WIDTH({width}), .IOBDELAY("{iobdelay}"), .NUM_CE(2), '
-                 f'.SERDES_MODE("MASTER"){extra}, {inits}) s{n} (.CLK(clk), .CLKB(clk), .CLKDIV(clk), {source}, '
+                 f'.SERDES_MODE("MASTER"){extra}, {inits}) s{n} (.CLK({fast}), .CLKB({fast}), .CLKDIV({slow}), {source}, '
                  f".RST({p()}), .CE1({p()}), .CE2({p()}), .BITSLIP({p()}), .DYNCLKSEL({p()}), .DYNCLKDIVSEL({p()}), "
                  + ", ".join(f".Q{i}({q})" for i, q in enumerate(qs, 1)) + ");")
         taps += qs
