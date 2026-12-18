@@ -30,6 +30,51 @@ def slices():
     return sorted(found, key=lambda s: tuple(map(int, re.findall(r"\d+", s))))
 
 
+def coordinate(site):
+    return tuple(map(int, re.findall(r"\d+", site)))
+
+
+def arith(args, cells, count, v, taps):
+    """CARRY4 slices among those the fill left free; their own random stream keeps the fill unchanged."""
+    import bisect
+    rng = Random(args.seed * 7919 + 1)
+    filled = {site for site, _, _ in cells}
+    # The first storage index of each filled site, in coordinate order, to find nearby nets.
+    starts, index = [], 0
+    for site, letter, kind in cells:
+        starts.append((coordinate(site), index))
+        index += 2 if kind == "dual" else 1
+    keys = [key for key, _ in starts]
+    chosen = [site for site in slices() if site not in filled and rng.random() < args.arith]
+    placed = set(chosen)
+    outputs = []
+    for number, site in enumerate(chosen):
+        x, y = coordinate(site)
+        at = starts[min(len(starts) - 1, bisect.bisect_left(keys, (x, y)))][1]
+
+        def near():
+            return f"q[{min(count - 1, max(0, at + rng.randint(-args.spread, args.spread)))}]"
+        below = f"SLICE_X{x}Y{y - 1}"
+        chained = below in placed and rng.random() < 0.5
+        sums = []
+        for letter in "ABCD":
+            ports = ", ".join(f".I{k}({near()})" for k in range(6))
+            v.append(f"    wire c{number}{letter};")
+            v.append(f'    (* BEL = "{site}/{letter}6LUT" *) LUT6 #(.INIT(64\'h{rng.getrandbits(64):016x})) '
+                     f"cl{number}{letter} ({ports}, .O(c{number}{letter}));")
+            sums.append(f"c{number}{letter}")
+        di = [near() for _ in range(4)]
+        carry_in = f".CI(co_{chosen.index(below)}[3]), .CYINIT(1'b0)" if chained else f".CI(1'b0), .CYINIT(1'b{rng.getrandbits(1)})"
+        v.append(f"    wire [3:0] o_{number}, co_{number};")
+        v.append(f'    (* BEL = "{site}/CARRY4" *) CARRY4 cc{number} ({carry_in}, '
+                 f".DI({{{', '.join(reversed(di))}}}), .S({{{', '.join(reversed(sums))}}}), "
+                 f".O(o_{number}), .CO(co_{number}));")
+        outputs += [f"o_{number}[{k}]" for k in range(4)] + [f"co_{number}[3]"]
+    for k, name in enumerate(outputs):
+        taps[k % 4].append(name)
+    print(f"{len(chosen)} CARRY4 slices")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -40,6 +85,10 @@ def main():
     parser.add_argument("--fraction", type=float, default=0.5, help="share of slices to fill")
     parser.add_argument("--spread", type=int, default=12,
                         help="LUT inputs come from storage cells at most this many places away in coordinate order")
+    parser.add_argument("--arith", type=float, default=0.0,
+                        help="share of the unfilled slices that take a CARRY4 whose DI inputs come through the "
+                             "bypass pins (xCY0), with a constant or chained carry-in, and whose sums and carries "
+                             "leave the slice (OUTMUX.XOR, OUTMUX.CY)")
     args = parser.parse_args()
     rng = Random(args.seed)
     cells = []    # (site, letter, kind)
@@ -90,8 +139,11 @@ def main():
         v.append(f'    (* BEL = "{site}/{letter}5FF" *) FDRE #(.INIT(1\'b{rng.getrandbits(1)})) '
                  f"g{number} (.C(clk), .CE(1'b1), .R(1'b0), .D({data}), .Q(q[{index}]));")
         index += 1
+    taps = [[f"q[{k}]" for k in range(output, count, count // 6)] for output in range(4)]
+    if args.arith:
+        arith(args, cells, count, v, taps)
     for output in range(4):
-        v.append(f"    assign led[{output}] = " + " ^ ".join(f"q[{k}]" for k in range(output, count, count // 6)) + ";")
+        v.append(f"    assign led[{output}] = " + " ^ ".join(taps[output]) + ";")
     v += ["endmodule", ""]
     args.output.mkdir(parents=True)
     (args.output / "probe.v").write_text("\n".join(v))
