@@ -10,6 +10,8 @@ import java.util.List;
 // Output: site <TAB> site type <TAB> pin <TAB> pin tile/wire <TAB> INT tile <TAB> IMUX wire
 //         <TAB> comma-separated tile/src->tile/dst pips between the IMUX wire and the pin (may be empty)
 // Pins whose drivers do not reach an INT IMUX wire within four switches are skipped.
+// Arguments name the site types to dump; the default is RAMB18E1, FIFO18E1 and DSP48E1 (the I/O logic sites
+// are ILOGICE3, OLOGICE3 and IDELAYE2).
 class DumpHardBlockInputs {
     // The INT tile/IMUX wire of a node, or null.
     static String imuxWire(Node node) {
@@ -43,11 +45,12 @@ class DumpHardBlockInputs {
 
     public static void main(String[] args) {
         var device = Device.getDevice("xc7a35tcpg236-1");
+        var types = java.util.Set.of(args.length > 0 ? args : new String[] {"RAMB18E1", "FIFO18E1", "DSP48E1"});
         var out = new java.io.PrintStream(new java.io.BufferedOutputStream(System.out, 1 << 20));
         for (var tile : device.getAllTiles()) {
             for (Site site : tile.getSites()) {
                 String type = site.getSiteTypeEnum().toString();
-                if (!type.equals("RAMB18E1") && !type.equals("FIFO18E1") && !type.equals("DSP48E1")) continue;
+                if (!types.contains(type)) continue;
                 for (int p = 0; p < site.getSitePinCount(); p++) {
                     if (!site.isInputPin(p)) continue;
                     String pin = site.getPinName(p);
