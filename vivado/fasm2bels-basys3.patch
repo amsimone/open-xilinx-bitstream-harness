@@ -245,7 +245,7 @@ index 5dc9ad3..eb7d1e1 100644
          assert site.has_feature('PULLTYPE.PULLDOWN'), tile_name
  
 diff --git a/fasm2bels/models/ioi_models.py b/fasm2bels/models/ioi_models.py
-index 3a9ab34..0958ce7 100644
+index 3a9ab34..7eb11d9 100644
 --- a/fasm2bels/models/ioi_models.py
 +++ b/fasm2bels/models/ioi_models.py
 @@ -44,6 +44,23 @@ def get_ioi_site(db, grid, tile, site):
@@ -304,7 +304,56 @@ index 3a9ab34..0958ce7 100644
  
  
  # =============================================================================
-@@ -430,13 +451,15 @@ def process_ilogic_idelay(top, features):
+@@ -145,6 +166,9 @@ def process_idelay(top, features):
+         else:
+             site_pips = make_inverter_path('DATAIN', 0)
+ 
++        # An internal delay (DATAIN) has no pad: tracing its IDATAIN back would reach an input buffer that
++        # nothing drives, so IDATAIN stays unconnected.
++        internal = site.has_feature("DELAY_SRC_DATAIN")
+         site.add_sink(
+             bel, 'DATAIN', 'DATAIN', bel.bel, 'DATAIN', site_pips=site_pips)
+ 
+@@ -154,8 +178,11 @@ def process_idelay(top, features):
+         else:
+             site_pips = make_inverter_path('IDATAIN', 0)
+ 
+-        site.add_sink(
+-            bel, 'IDATAIN', 'IDATAIN', bel.bel, 'IDATAIN', site_pips=site_pips)
++        if internal:
++            bel.add_unconnected_port('IDATAIN', None, direction="input")
++        else:
++            site.add_sink(
++                bel, 'IDATAIN', 'IDATAIN', bel.bel, 'IDATAIN', site_pips=site_pips)
+ 
+         if site.has_feature("IDELAY_VALUE"):
+             idelay_value = site.decode_multi_bit_feature('IDELAY_VALUE')
+@@ -177,18 +204,13 @@ def process_idelay(top, features):
+         # Adding sources
+         site.add_source(bel, 'DATAOUT', 'DATAOUT', bel.bel, 'DATAOUT')
+ 
+-        bel.add_unconnected_port('CNTVALUEIN', 5, direction="input")
+-        bel.add_unconnected_port('CNTVALUEOUT', 5, direction="output")
+-
++        # The tap value ports are routed like any other pin: a loadable delay reads CNTVALUEIN from the fabric
++        # and CNTVALUEOUT may drive it.
+         for i in range(5):
+-            bel.map_bel_pin_to_cell_pin(
+-                bel_name=bel.bel,
+-                bel_pin='CNTVALUEIN{}'.format(i),
+-                cell_pin='CNTVALUEIN[{}]'.format(i))
+-            bel.map_bel_pin_to_cell_pin(
+-                bel_name=bel.bel,
+-                bel_pin='CNTVALUEOUT{}'.format(i),
+-                cell_pin='CNTVALUEOUT[{}]'.format(i))
++            site.add_sink(bel, 'CNTVALUEIN[{}]'.format(i), 'CNTVALUEIN{}'.format(i), bel.bel,
++                          'CNTVALUEIN{}'.format(i))
++            site.add_source(bel, 'CNTVALUEOUT[{}]'.format(i), 'CNTVALUEOUT{}'.format(i), bel.bel,
++                            'CNTVALUEOUT{}'.format(i))
+ 
+         site.add_bel(bel)
+ 
+@@ -430,13 +452,15 @@ def process_ilogic_idelay(top, features):
      idelay_features = features['IDELAY']
  
      ilogic_aparts = ilogic_features[0].feature.split('.')
@@ -323,7 +372,7 @@ index 3a9ab34..0958ce7 100644
  
      site = Site(ilogic_features, ioi_ilogic_site)
  
-@@ -758,6 +781,7 @@ def process_ologic(top, features):
+@@ -758,6 +782,7 @@ def process_ologic(top, features):
              site.sinks['T1'] = []
              site.outputs['TQ'] = 'T1'
  
