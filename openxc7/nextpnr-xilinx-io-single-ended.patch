@@ -1,5 +1,5 @@
 diff --git a/xilinx/fasm.cc b/xilinx/fasm.cc
-index bb007db..f1c7623 100644
+index bb007db..9e3c9d6 100644
 --- a/xilinx/fasm.cc
 +++ b/xilinx/fasm.cc
 @@ -22,6 +22,7 @@
@@ -179,7 +179,7 @@ index bb007db..f1c7623 100644
  
          // Track which BUFGCTRL slots are bound in each CLK_BUFG_*_R tile so
          // the second tile loop can emit default IMUX assignments for the
-@@ -2227,7 +2289,7 @@ struct FasmBackend
+@@ -2227,10 +2289,15 @@ struct FasmBackend
                      const bool is_regional_buffer_source = (off != std::string::npos);
                      if (is_regional_buffer_source) {
                          write_bit(s);
@@ -188,7 +188,15 @@ index bb007db..f1c7623 100644
                      }
                  }
                  pop();
-@@ -2262,7 +2324,7 @@ struct FasmBackend
++            } else if (boost::starts_with(type, "HCLK_IOI")) {
++                // A horizontal clock whose only loads in a half row are I/O logic passes that side's HCLK_CMT
++                // column, and Vivado marks it used there (HCLK_CMT_X8Y78.HCLK_CMT_CK_BUFHCLK11_USED in iolc1).
++                for (auto s : used_wires_starting_with(tile, "HCLK_IOI_CK_BUFHCLK", true))
++                    hclk_by_row[row_half(tile)].insert(s.substr(s.find("BUFHCLK")));
+             } else if (boost::starts_with(type, "CLK_HROW")) {
+                 auto used_gclk = used_wires_starting_with(tile, "CLK_HROW_R_CK_GCLK", true);
+                 auto used_ck_in = used_wires_starting_with(tile, "CLK_HROW_CK_IN", true);
+@@ -2262,7 +2329,7 @@ struct FasmBackend
                      const bool is_regional_buffer_source = (off != std::string::npos);
                      if (is_regional_buffer_source) {
                          write_bit(s + "_USED");
@@ -197,8 +205,35 @@ index bb007db..f1c7623 100644
                      }
                  }
              }
-@@ -2279,7 +2341,7 @@ struct FasmBackend
-                     write_bit(gclk + "_ENABLE_BELOW");
+@@ -2270,16 +2337,32 @@ struct FasmBackend
+             blank();
+         }
+ 
++        std::pair<int, int> rebuf_rows{-1, -1}; // first and last row holding a CLK_BUFG_REBUF tile
++        for (int tile = 0; tile < int(tt.size()); tile++)
++            if (tt.at(tile).second == "CLK_BUFG_REBUF") {
++                int row = tile / ctx->chip_info->width;
++                if (rebuf_rows.first < 0 || row < rebuf_rows.first)
++                    rebuf_rows.first = row;
++                rebuf_rows.second = std::max(rebuf_rows.second, row);
++            }
+         for (int tile = 0; tile < int(tt.size()); tile++) {
+             std::tie(name, type) = tt.at(tile);
+             push(name);
+             if (type == "CLK_BUFG_REBUF") {
++                // No spine segment continues past the outermost rebuffers, and Vivado leaves their edge-facing
++                // enables clear even with loads in every region (the GCLK0 clock-expanded control). Writing them
++                // for every lane differed from Vivado's replays on GCLK16 to GCLK20 (iolc1).
++                int row = tile / ctx->chip_info->width;
+                 for (auto &gclk : all_gclk) {
+-                    write_bit(gclk + "_ENABLE_ABOVE");
+-                    write_bit(gclk + "_ENABLE_BELOW");
++                    // Project X-Ray names the directions from high to low site Y, so the first row's terminal
++                    // enable is BELOW and the last row's is ABOVE.
++                    if (row != rebuf_rows.second)
++                        write_bit(gclk + "_ENABLE_ABOVE");
++                    if (row != rebuf_rows.first)
++                        write_bit(gclk + "_ENABLE_BELOW");
                  }
              } else if (boost::starts_with(type, "HCLK_CMT")) {
 -                for (auto &hclk : hclk_by_row[tile / ctx->chip_info->width]) {
