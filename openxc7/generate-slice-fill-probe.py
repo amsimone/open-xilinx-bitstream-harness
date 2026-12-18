@@ -55,10 +55,18 @@ def arith(args, cells, count, v, taps):
         def near():
             return f"q[{min(count - 1, max(0, at + rng.randint(-args.spread, args.spread)))}]"
         below = f"SLICE_X{x}Y{y - 1}"
-        chained = below in placed and rng.random() < 0.5
+        # Chained CARRY4s pinned by BEL failed nextpnr's constraint check (cc100 at SLICE_X9Y5 in sf3).
+        chained = below in placed and rng.random() < args.chain
         sums = []
         for letter in "ABCD":
-            ports = ", ".join(f".I{k}({near()})" for k in range(6))
+            # Six distinct inputs: Yosys shrinks a LUT with constant or repeated inputs, and the smaller LUT no
+            # longer packs beside its pinned CARRY4 (constraint check failure of cc10 in sf4).
+            sources = []
+            while len(sources) < 6:
+                candidate = near()
+                if candidate not in sources:
+                    sources.append(candidate)
+            ports = ", ".join(f".I{k}({source})" for k, source in enumerate(sources))
             v.append(f"    wire c{number}{letter};")
             v.append(f'    (* BEL = "{site}/{letter}6LUT" *) LUT6 #(.INIT(64\'h{rng.getrandbits(64):016x})) '
                      f"cl{number}{letter} ({ports}, .O(c{number}{letter}));")
@@ -69,7 +77,10 @@ def arith(args, cells, count, v, taps):
         v.append(f'    (* BEL = "{site}/CARRY4" *) CARRY4 cc{number} ({carry_in}, '
                  f".DI({{{', '.join(reversed(di))}}}), .S({{{', '.join(reversed(sums))}}}), "
                  f".O(o_{number}), .CO(co_{number}));")
-        outputs += [f"o_{number}[{k}]" for k in range(4)] + [f"co_{number}[3]"]
+        # A letter's sum and carry leave the slice through the same output mux, so each letter exports one of
+        # them (both left router2 thousands of overused wires). CO3 stays inside: used outside, nextpnr
+        # relocates it through a CARRY4 above.
+        outputs += [f"co_{number}[{k}]" if k < 3 and rng.random() < 0.5 else f"o_{number}[{k}]" for k in range(4)]
     for k, name in enumerate(outputs):
         taps[k % 4].append(name)
     print(f"{len(chosen)} CARRY4 slices")
@@ -89,6 +100,8 @@ def main():
                         help="share of the unfilled slices that take a CARRY4 whose DI inputs come through the "
                              "bypass pins (xCY0), with a constant or chained carry-in, and whose sums and carries "
                              "leave the slice (OUTMUX.XOR, OUTMUX.CY)")
+    parser.add_argument("--chain", type=float, default=0.0,
+                        help="share of CARRY4 slices above another that take its carry out (PRECYINIT.CIN)")
     args = parser.parse_args()
     rng = Random(args.seed)
     cells = []    # (site, letter, kind)
