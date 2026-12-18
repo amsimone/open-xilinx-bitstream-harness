@@ -88,6 +88,22 @@ Run `vivado/propose_parallel_replay_pips.py <open-build> <original-replay>` afte
 
 The three replays together added 31,353 positions.
 
+`openxc7/generate-iologic-directed-probe.py <run> <ledger> <int-nodes> <iologic-inputs> --seed <n> --share <i>/3` drives the same I/O logic chains from flip-flops in the CLB columns beside the edges. For every input pin it locks, with `--fixed-routes`, the path into the pin's IMUX wire that sets the most positions without evidence. The input table comes from `vivado/DumpHardBlockInputs.java ILOGICE3 OLOGICE3 IDELAYE2`. The build needs `runs/nextpnr-io-encoding/toolchain/bin/nextpnr-xilinx-fixedroutes`, which has the nodal-wire, DSP, BRAM and I/O patches. Eight rounds added 21,535 positions.
+
+`openxc7/generate-clock-lane-probe.py <run> --seed <n>` clocks every slice from one of twelve global clocks: the pad and eleven BUFGs behind a Johnson counter. A counter with a carry chain cannot place, because the pinned LUTs leave no free slice. The probe varies the leaf lane that each INT CLK and GFAN selector takes. Its replays need two nextpnr clock fixes:
+- the outermost rebuffers leave their edge-facing enables clear on every lane;
+- HCLK_CMT `BUFHCLKn_USED` is set for clocks that reach only I/O logic.
+
+Each round routes in about 25 minutes, replays in about 40, and added about 14k positions.
+
+`openxc7/generate-slice-fill-probe.py <run> --seed <n> --bypass 0.3 --arith 0.15` fills half the slices at two letters each, as one of two kinds:
+- a 6LUT into the flip-flop plus a 5LUT on the same five inputs into the 5FF (`5FFMUX.IN_A`, or `IN_B` through the bypass input);
+- LDCE latches.
+
+`--arith` adds CARRY4 slices whose DI comes through the bypass inputs and whose carry-in is constant. Each letter exports its sum or its carry, not both, since they share the letter's output mux. Exporting CO3 makes nextpnr relocate it through a CARRY4 above. Chained, BEL-pinned CARRY4s fail nextpnr's constraint check. Full density did not route. `runs/dense-routing.cShb3OWh/mix-loop2.sh` alternates clock-lane and slice-fill rounds and retries failed builds with other nextpnr seeds.
+
+`openxc7/never-set-positions.py <device-positions> <dead-imux>` counts the positions that no design can set, apart from the evidence coverage. It reads `vivado/DumpDeadImux.java` output: INT IMUX wires whose node reaches no site pin. It also checks that no replay has set any of these positions.
+
 `openxc7/generate-clb-feature-probe.py <run> --seed <n>` generates slice configuration probes: inferred adders, MUXF7 and MUXF8, LUT6_2 and every flip-flop and latch kind. `--mix slice` instead uses instantiated CARRY4s, SRLC32E cascades and LUT outputs that leave their slice. `--target <device-positions.tsv.gz>` pins flip-flops, latches and 6LUTs into the slices whose features lack evidence. Only the 6LUT is pinned: a pinned 5LUT beside it got differently permuted shared inputs, which router2 could not resolve. Latches take the design clock; a gate driven by a control signal makes Vivado's replay insert a global buffer. Two random rounds saturated the slice features they use. Vivado rejected one `--mix slice` replay, because nextpnr's legality rules accepted a D5FF beside an instantiated CARRY4.
 
 Use `vivado/clock_cmt_probe.tcl <checkpoint> 1` to reproduce the right-hand PLL load in the upper clock region exercised by seed 41. The existing lower-region fixture uses argument `0` or the default. Pass each control directory with its own `--cmt` argument to `vivado/compare_fasm_replay.py`.
