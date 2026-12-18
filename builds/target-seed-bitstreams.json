@@ -3,7 +3,7 @@
   "sources_sha256": {
     "target_seed_fixture.v": "d6982dd38c9a072c79ad21e03d7792efd14db7da4fa10c0beb0efd885cb506bf",
     "target_seed_bitstreams.tcl": "1f79e0235b9e8ee7eb3241170eec4398233ac76ec7a68c34837557c66522bb3a",
-    "summarize_target_seed_bitstreams.py": "46cbc4961f108ab46b44b069bf29cdfaed1b586cf5137a7abc1c16e3013bc77b"
+    "summarize_target_seed_bitstreams.py": "2c38e4fe5256b30d579db8c99b570d90a5871676bddcd108a51adaa670c728ea"
   },
   "artifact_location": "runs/targets/<board>/seed-fixture/ (ignored)",
   "targets": {
@@ -142,6 +142,389 @@
       "part": "xcvu9p-fsgd2104-2L-e",
       "expected_idcode": null,
       "status": "not built: no xcvu9p device data in the local Vivado 2026.2 install, and VU9P needs a paid Vivado edition"
+    },
+    "litefury": {
+      "part": "xc7a100tfgg484-2L",
+      "expected_idcode": "0x03631093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=c9fe8da8",
+        "part": "7a100tfgg484",
+        "date": "2026/12/18",
+        "time": "20:24:31"
+      },
+      "bit_bytes": 3825904,
+      "payload_bytes": 3825788,
+      "bit_sha256": "ee934a9acc3b0335078647aa1e6e11bc574cda2f7bb34118420d8e543409cde3",
+      "logic_location_sha256": "661e984338fbcfcc5737939fc38d338eb7c28b9100ffbe4295139718e4307a77",
+      "idcodes_written": [
+        "0x03631093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "arty-a7-35t": {
+      "part": "xc7a35ticsg324-1L",
+      "expected_idcode": "0x0362d093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=d0507590",
+        "part": "7a35ticsg324",
+        "date": "2026/12/18",
+        "time": "20:56:08"
+      },
+      "bit_bytes": 2192128,
+      "payload_bytes": 2192012,
+      "bit_sha256": "35530efb064c4a6e237b5a897a861c6229e1de2c2e70a2ec4d99a4c50371841a",
+      "logic_location_sha256": "108e747f2e1d5655499fd14e98ce9d569ac93fe564870c3fcf871c48f165206b",
+      "idcodes_written": [
+        "0x0362d093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "seeed-spartan-edge": {
+      "part": "xc7s15ftgb196-1",
+      "expected_idcode": "0x03620093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=c195a6b9",
+        "part": "7s15ftgb196",
+        "date": "2026/12/18",
+        "time": "21:46:14"
+      },
+      "bit_bytes": 538959,
+      "payload_bytes": 538844,
+      "bit_sha256": "3047b021bb51fcd48aff349da287ab033543a32e16f384f4b88d6b979b73ede2",
+      "logic_location_sha256": "3e06364786381e2cf8b3baf3d8be64966848da9fe2541821b4928cc70654020f",
+      "idcodes_written": [
+        "0x03620093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "ultra96": {
+      "part": "xczu3eg-sbva484-1-e",
+      "expected_idcode": null,
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=6c6cfaac",
+        "part": "xczu3eg-sbva484-1-e",
+        "date": "2026/12/18",
+        "time": "22:12:13"
+      },
+      "bit_bytes": 5568791,
+      "payload_bytes": 5568668,
+      "bit_sha256": "937b4636c195efdcc20ed29cacd1a3d8edc328167fb1d0eddcd8d88a076b2ac7",
+      "logic_location_sha256": "2e90854b14873b31953346b33eab99f8017aadc82eb765d4d542f659095bae5d",
+      "idcodes_written": [
+        "0x04a42093"
+      ],
+      "idcode_matches_expected": null,
+      "routed_drc_checks": 0
+    },
+    "ultra96-v2": {
+      "part": "xczu3eg-sbva484-1-i",
+      "expected_idcode": null,
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=6c6cfaac",
+        "part": "xczu3eg-sbva484-1-i",
+        "date": "2026/12/18",
+        "time": "22:50:35"
+      },
+      "bit_bytes": 5568791,
+      "payload_bytes": 5568668,
+      "bit_sha256": "5eac121f88dc73494b31e8e7d818efa0cd3a9a72b5bbcb116f0f49b54b20299e",
+      "logic_location_sha256": "d8767685ca8720f6f488e1212f5393fa3ee4be04c5abbaa40555a9448116659d",
+      "idcodes_written": [
+        "0x04a42093"
+      ],
+      "idcode_matches_expected": null,
+      "routed_drc_checks": 0
+    },
+    "ebaz4205": {
+      "part": "xc7z010clg400-1",
+      "expected_idcode": "0x03722093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=e0c57c33",
+        "part": "7z010clg400",
+        "date": "2026/12/18",
+        "time": "23:39:54"
+      },
+      "bit_bytes": 2083855,
+      "payload_bytes": 2083740,
+      "bit_sha256": "8d398ba575ff0d14c1b6c0c35e2b6d9eb7f6170ae44d9c4271f465177d4e91a5",
+      "logic_location_sha256": "ec864716e39aaac248b916c2cc566cad6a13cf3b516333d88f74169728ce1eee",
+      "idcodes_written": [
+        "0x03722093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "arty-s7-50": {
+      "part": "xc7s50csga324-1",
+      "expected_idcode": "0x0362f093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=db8f22fc",
+        "part": "7s50csga324",
+        "date": "2026/12/18",
+        "time": "23:00:26"
+      },
+      "bit_bytes": 2192127,
+      "payload_bytes": 2192012,
+      "bit_sha256": "e4acb510b8d0e5ef78e4075cc2bf39761be2e250464b31f27875e84a402ce208",
+      "logic_location_sha256": "57dd34bd11a05810df2ae4aff6167d0ee3c17819902bfa4abc0fcb7a7d2a42b9",
+      "idcodes_written": [
+        "0x0362f093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "cmod-s7-25": {
+      "part": "xc7s25csga225-1",
+      "expected_idcode": null,
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=81cffbb9",
+        "part": "7s25csga225",
+        "date": "2026/12/18",
+        "time": "23:08:15"
+      },
+      "bit_bytes": 1241919,
+      "payload_bytes": 1241804,
+      "bit_sha256": "eff379623dc4f986ab0616d663b53a3be32f8218aca97339e09352cf8f692b69",
+      "logic_location_sha256": "dd743d4badcbe657f397198cd7aefefd537f755ac557d8fe6d279c09d9f2dd6c",
+      "idcodes_written": [
+        "0x037c4093"
+      ],
+      "idcode_matches_expected": null,
+      "routed_drc_checks": 1
+    },
+    "spartan7-s100": {
+      "part": "xc7s100fgga676-1",
+      "expected_idcode": "0x037c7093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=06f7a22e",
+        "part": "7s100fgga676",
+        "date": "2026/12/18",
+        "time": "23:37:56"
+      },
+      "bit_bytes": 3686928,
+      "payload_bytes": 3686812,
+      "bit_sha256": "25a2afca0e3531f9d180206c25a9f8a7da4827b3a1870cd1c27147f94529ae23",
+      "logic_location_sha256": "2411116c75c7a6cf2df92d897fc302fb018c210bdef927ffc9b65f9993a40628",
+      "idcodes_written": [
+        "0x037c7093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "cora-z7-07s": {
+      "part": "xc7z007sclg400-1",
+      "expected_idcode": null,
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=4ac543d1",
+        "part": "7z007sclg400",
+        "date": "2026/12/18",
+        "time": "23:46:44"
+      },
+      "bit_bytes": 2083856,
+      "payload_bytes": 2083740,
+      "bit_sha256": "9f6a49b5a3bc875bf3bae47cbeb9b4ccecf413d4a109c86964162428a0f72b25",
+      "logic_location_sha256": "13942e93b9d38f5fd2c5368a58501209a0ba3f2a12200346c6ca45010556cda9",
+      "idcodes_written": [
+        "0x03723093"
+      ],
+      "idcode_matches_expected": null,
+      "routed_drc_checks": 1
+    },
+    "zynq-7015": {
+      "part": "xc7z015clg485-1",
+      "expected_idcode": null,
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=bc2a84d6",
+        "part": "7z015clg485",
+        "date": "2026/12/18",
+        "time": "23:50:28"
+      },
+      "bit_bytes": 3510783,
+      "payload_bytes": 3510668,
+      "bit_sha256": "271ce82e231242e97664dd7d3f275dc2bf648ab9e0474852f29bed9c73a4538e",
+      "logic_location_sha256": "0bc9b6aaa83b8230c192eb39a002b9d32ad33eb22cc33e397ff5c77ed17bf778",
+      "idcodes_written": [
+        "0x0373b093"
+      ],
+      "idcode_matches_expected": null,
+      "routed_drc_checks": 1
+    },
+    "zynq-7030": {
+      "part": "xc7z030sbg485-1",
+      "expected_idcode": "0x0372c093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=0c11fc2c",
+        "part": "7z030sbg485",
+        "date": "2026/12/18",
+        "time": "23:54:04"
+      },
+      "bit_bytes": 5980031,
+      "payload_bytes": 5979916,
+      "bit_sha256": "105d416b9d7eada00ae604f22fc6ab66b09a27c2a8bb65214f2afbf4c9d2c018",
+      "logic_location_sha256": "910b0559f93f17f84bd62c18535ffdb444a1f0d87aadf4d50ba0a121d8892e93",
+      "idcodes_written": [
+        "0x0372c093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "zc706": {
+      "part": "xc7z045ffg900-2",
+      "expected_idcode": null,
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=9f79a613",
+        "part": "7z045ffg900",
+        "date": "2026/12/18",
+        "time": "23:58:26"
+      },
+      "bit_bytes": 13321519,
+      "payload_bytes": 13321404,
+      "bit_sha256": "8996b84dfcfba199901af08eafcab82e550a96dfacf2002bbb2d4dd9a3f91184",
+      "logic_location_sha256": "3e65a006f7453bffaff046bbec162d54e295ccd49bd4677792b83693f8b12356",
+      "idcodes_written": [
+        "0x03731093"
+      ],
+      "idcode_matches_expected": null,
+      "routed_drc_checks": 1
+    },
+    "kintex7-k70t": {
+      "part": "xc7k70tfbg484-1",
+      "expected_idcode": "0x03647093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=35538ea0",
+        "part": "7k70tfbg484",
+        "date": "2026/12/19",
+        "time": "00:23:13"
+      },
+      "bit_bytes": 3011439,
+      "payload_bytes": 3011324,
+      "bit_sha256": "704480d2bff256c88befc4ec6eeb502deaaca71b556d75c0a7d95dbff05c8eff",
+      "logic_location_sha256": "0e09d8862a29a4ba958a7d5343765fe286336f590d83d5ab577eedce6dd37980",
+      "idcodes_written": [
+        "0x03647093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "kintex7-k160t": {
+      "part": "xc7k160tffg676-2",
+      "expected_idcode": "0x0364c093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=4974f115",
+        "part": "7k160tffg676",
+        "date": "2026/12/19",
+        "time": "00:25:19"
+      },
+      "bit_bytes": 6692688,
+      "payload_bytes": 6692572,
+      "bit_sha256": "db6293ca42067116b56a7a3265ef95c3d461ef6a6d573ed0bce169632ab6be09",
+      "logic_location_sha256": "a28e2a83ef452fcc94927785cb9932dd99a76133b4bee4d0debabcdac5433c37",
+      "idcodes_written": [
+        "0x0364c093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "genesys2": {
+      "part": "xc7k325tffg900-2",
+      "expected_idcode": "0x03651093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=4e739459",
+        "part": "7k325tffg900",
+        "date": "2026/12/19",
+        "time": "00:27:44"
+      },
+      "bit_bytes": 11443728,
+      "payload_bytes": 11443612,
+      "bit_sha256": "8db1fa90d97d75b7615752a5d92dfcce816e583f0208695ae12cc9b9a8fb7d81",
+      "logic_location_sha256": "2fcfbb53e01d32961d6020afe49b946cc0cbfd002b1b0b06e712bc5802d89f2f",
+      "idcodes_written": [
+        "0x03651093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "zuboard-1cg": {
+      "part": "xczu1cg-sbva484-1-e",
+      "expected_idcode": null,
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=7d372acf",
+        "part": "xczu1cg-sbva484-1-e",
+        "date": "2026/12/19",
+        "time": "00:29:59"
+      },
+      "bit_bytes": 2970743,
+      "payload_bytes": 2970620,
+      "bit_sha256": "f0ef5b074db88c6841ebab35309fe54a48ac8b95e633e683795f52201bde88b7",
+      "logic_location_sha256": "adb0178d3e1fda83ceaeb2938af84d142e198c26d34599e4df23cee784c4d6c6",
+      "idcodes_written": [
+        "0x04826093"
+      ],
+      "idcode_matches_expected": null,
+      "routed_drc_checks": 0
+    },
+    "zynqup-zu2cg": {
+      "part": "xczu2cg-sbva484-1-e",
+      "expected_idcode": null,
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=7b183aaf",
+        "part": "xczu2cg-sbva484-1-e",
+        "date": "2026/12/19",
+        "time": "00:32:40"
+      },
+      "bit_bytes": 5568791,
+      "payload_bytes": 5568668,
+      "bit_sha256": "549e259f6a22e15e85aebf37e2847ff7b57dcc8529228018d35546b96b6d3bd0",
+      "logic_location_sha256": "c5aa52f0961a32992a43e4fbdd3fa64f5c3d0f9a76dcfbc840a924ce8f889aa6",
+      "idcodes_written": [
+        "0x04a43093"
+      ],
+      "idcode_matches_expected": null,
+      "routed_drc_checks": 0
+    },
+    "kintexup-ku5p": {
+      "part": "xcku5p-ffvb676-2-e",
+      "expected_idcode": null,
+      "status": "not built: 'Loading part failed', the same incomplete kintexuplus device data as the KU3P"
     }
   }
 }

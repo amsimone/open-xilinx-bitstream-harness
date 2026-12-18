@@ -15,7 +15,7 @@ XC7_PART=$(python3 openxc7/board-xdc.py --part pynq-z2) \
 ./vivado/run-fasm-replay.sh <open-build>
 ```
 
-The replay derives the PUDC_B control from the part's package pins with `openxc7/pudc-b-fasm.py`, and fasm2bels builds a connection database for each new part on first use. The assembly overlays in `run-build.sh` load accepted definitions from `devices/<part>/` in the definitions repository, which only the Basys 3 part has so far. Fixture generators and drivers that name specific tiles or sites still describe Basys 3 coordinates.
+`openxc7/board-round.sh <board> <xc7-bitstream>` runs this build, the ledger, the encoder check, the replay, and the clock controls and comparison for one board record. [Board target results](board-targets.md#first-round-results) lists the boards run so far. The replay derives the PUDC_B control from the part's package pins and the bank voltage in the design with `openxc7/pudc-b-fasm.py`, and fasm2bels builds a connection database for each new part on first use. The assembly overlays in `run-build.sh` load accepted definitions from `devices/<part>/` in the definitions repository, which only the Basys 3 part has so far. Fixture generators and drivers that name specific tiles or sites still describe Basys 3 coordinates.
 
 ## Build ledger
 

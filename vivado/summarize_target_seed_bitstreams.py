@@ -123,6 +123,10 @@ def main():
             "not built: synth_design fails with 'Loading part failed'; the local kintexuplus device data lacks "
             "the family-level devint files and public/ directory that zynquplus has"
         )
+    if out["targets"]["kintexup-ku5p"]["status"] == "not built":
+        out["targets"]["kintexup-ku5p"]["status"] = (
+            "not built: 'Loading part failed', the same incomplete kintexuplus device data as the KU3P"
+        )
     json.dump(out, sys.stdout, indent=2)
     print()
 

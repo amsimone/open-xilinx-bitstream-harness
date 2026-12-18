@@ -1,0 +1,103 @@
+{
+  "board": "RHS Research NiteFury",
+  "part": "xc7a200tfbg484-2",
+  "scope": "Generic counter fixture (openxc7/blinky.v) on the board record's clock and four outputs, programmable logic only. Software reconstruction and Vivado replay; no board programming.",
+  "fixture": {
+    "source": "openxc7/blinky.v",
+    "constraints": "openxc7/board-xdc.py nitefury clk led[0] led[1] led[2] led[3]",
+    "board_record": "boards/nitefury.json",
+    "source_sha256": "18ec9455350ddd07236e5af7a50eefd22f22023a7b71a7f72ddc8c84d0bc6dbc",
+    "board_record_sha256": "0e3c292321946367957be92a70794c9727d8efae592d4033e9e5827f798df0b6",
+    "software_only_pins": "clk: the published constraints give no package pin for a fabric clock (sys_clk comes from a MIG file not in the repository). K4 is IO_L13P_T2_MRCC_35, a clock-capable pin in the LED bank, chosen for software reconstruction only. Do not program this fixture on the board."
+  },
+  "build": {
+    "nextpnr": "\"nextpnr-xilinx\" -- Next Generation Place and Route (Version bc9b234)",
+    "part": "xc7a200tfbg484-2",
+    "prjxray": "c9f02d8576042325425824647ab5555b1bc77833",
+    "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+    "seed": "1",
+    "top": "top",
+    "vivado_on_path": "false",
+    "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+  },
+  "inputs_sha256": {
+    "constraints.xdc": "193b2bd736a662b5454f13f40dc7191569c4aa09f810133f9a7e0f49aaa8c8ea",
+    "part.yaml": "a3d493aef436b9978b2ed1c98c4e1364ab9eb096f824e19acd7cce3f7d920e97",
+    "source.v": "18ec9455350ddd07236e5af7a50eefd22f22023a7b71a7f72ddc8c84d0bc6dbc",
+    "xc7a200tfbg484-2.bin": "5c88a26d973bff2fc33582f3937cc07d30bfc397ebae16d69a18fe49a14786a7"
+  },
+  "artifacts_sha256": {
+    "build.tsv": "5c1e7ebaac833eef17ed528e6c45e52a79acb207664cf407117a19fe84cfb9db",
+    "design.bit": "df8c78bd96c0aedb7dfee4e96aeb6154d6b7c435abde14e47416918546eae09b",
+    "design.fasm": "519c7f6b821fc5f6a015ae0cb892b5afadb129aa2701217a44a72c2512247505",
+    "design.frames": "e10ab955da88484a2c56c15e3e197a0f3a9be81c37c7a202947b6a7bd9784645",
+    "routed.json": "6b9b72795ad1259a656e315057e42a1c3f72b736014b0be4247d2ece3550ddb9",
+    "synthesized.json": "0e055ff1db93a850e33282c5808ca622bf8aa9d01ccc0a9a34b5806f32d49125",
+    "timing.json": "6fff1c7cebb8cb53c56c7ac09f11ec7d9f76287169fbfe699bfa1214ad7da2fd"
+  },
+  "features": {
+    "assignment_conflicts": 0,
+    "bit_mapping": 1262,
+    "by_tile_type": {
+      "CLBLM_R": {
+        "bit_mapping": 1071,
+        "no_direct_bits": 128
+      },
+      "CLK_BUFG_REBUF": {
+        "bit_mapping": 21
+      },
+      "CLK_BUFG_TOP_R": {
+        "bit_mapping": 36,
+        "no_direct_bits": 6
+      },
+      "CLK_HROW_TOP_R": {
+        "bit_mapping": 6,
+        "no_direct_bits": 3
+      },
+      "HCLK_CMT": {
+        "bit_mapping": 1
+      },
+      "HCLK_CMT_L": {
+        "bit_mapping": 4
+      },
+      "HCLK_R": {
+        "bit_mapping": 2
+      },
+      "INT_R": {
+        "bit_mapping": 89,
+        "no_direct_bits": 46
+      },
+      "RIOB33": {
+        "bit_mapping": 15
+      },
+      "RIOI3": {
+        "bit_mapping": 17,
+        "no_direct_bits": 11
+      }
+    },
+    "missing_mapping": 0,
+    "nextpnr_enabled_feature_instances": 1456,
+    "no_direct_bits": 194,
+    "part_required_feature_instances": 0,
+    "unique_feature_instances": 1456
+  },
+  "frame_audit": {
+    "assembled_frame_count": 20230,
+    "assigned_bits_in_missing_frames": 0,
+    "expected_set_bits_missing": 0,
+    "observed_set_bits": 1416,
+    "scope": "Frame data before bitstream headers and integrity fields",
+    "set_bits_without_direct_attribution": 0
+  },
+  "project_encoder": {
+    "status": "byte-identical to the OpenXC7 payload",
+    "artifacts_sha256": {
+      "layout.txt": "9834a0abb7f61cd5dff6098708eedd655533a2f2be02539a3215b7c76b4e67e2",
+      "feature-ledger.tsv": "36eedc060864df1005aec2cefbc78968dc2c7b3b904536302061c9d637f2b326",
+      "project.bin": "daa8a9cecefa437b6aaa58a5847d49be19eb5079e36c7099d70c5f398f5df8cb",
+      "reference.bin": "daa8a9cecefa437b6aaa58a5847d49be19eb5079e36c7099d70c5f398f5df8cb"
+    }
+  },
+  "status": "encoder-verified; fixed-route replay deferred: fasm2bels needs about 7.5 GB for the XC7A200T connection database, more than this shared machine had free",
+  "hardware": "pending"
+}

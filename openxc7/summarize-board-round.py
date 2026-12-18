@@ -32,7 +32,8 @@ def main():
     board = sys.argv[1]
     target = ROOT / "runs/targets" / board
     paths = dict(line.split("=", 1) for line in (target / "counter/paths").read_text().splitlines())
-    build, replay = Path(paths["build"]), Path(paths["replay"])
+    build = Path(paths["build"])
+    replay = Path(paths["replay"]) if "replay" in paths else None
     ledger = json.loads((build / "build-ledger.json").read_text())
     record_path = ROOT / "boards" / f"{board}.json"
     record = json.loads(record_path.read_text())
@@ -62,8 +63,8 @@ def main():
             "artifacts_sha256": encoder,
         },
     }
-    verification = replay / "replay-verification.json"
-    if verification.exists():
+    verification = replay / "replay-verification.json" if replay else None
+    if verification and verification.exists():
         v = json.loads(verification.read_text())
         out["vivado_fixed_route_replay"] = {"vivado": "2026.2 build 6713330", **{k: v[k] for k in KEEP if k in v}}
         closed = not v["unresolved_open_only_positions"] and not v["unresolved_replay_only_positions"]
