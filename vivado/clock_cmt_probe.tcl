@@ -25,6 +25,14 @@ regexp {^PLLE2_ADV_X([0-9]+)Y} $target -> side
 set pll_region [get_clock_regions -of_objects $pll_site_object]
 set bufh [lindex [lsort -dictionary [get_sites -filter "SITE_TYPE == BUFHCE && NAME =~ BUFHCE_X${side}Y*" \
     -of_objects $pll_region]] 0]
+# Single-column parts (XC7Z010) number their only PLL X0 although it sits on the right of the spine:
+# fall back to the region's BUFHCE column nearest the CMT, the one with the highest X there.
+if {$bufh eq {}} {
+    set bufh [lindex [lsort -dictionary [get_sites -filter "SITE_TYPE == BUFHCE" -of_objects $pll_region]] end]
+    regexp {^BUFHCE_X([0-9]+)Y} $bufh -> bufh_side
+    set bufh [lindex [lsort -dictionary [get_sites -filter "SITE_TYPE == BUFHCE && NAME =~ BUFHCE_X${bufh_side}Y*" \
+        -of_objects $pll_region]] 0]
+}
 if {$bufh eq {}} {error "No BUFHCE beside $target in $pll_region"}
 puts "Global clock GCLK$gclk, PLL $target in $pll_region, BUFHCE $bufh"
 set spine [open clock-spine.tsv w]

@@ -1,0 +1,24 @@
+{
+  "board": "Digilent Genesys 2",
+  "part": "xc7k325tffg900-2",
+  "pin_source": "https://raw.githubusercontent.com/Digilent/digilent-xdc/master/Genesys-2-Master.xdc (Rev. H): sysclk_p/n = AD12/AD11 (LVDS, 200 MHz differential), led[0..3] = T28, V19, U30, U29 (LVCMOS33)",
+  "pins": {
+    "led[0]": {
+      "package_pin": "T28",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "V19",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "U30",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "U29",
+      "iostandard": "LVCMOS33"
+    }
+  },
+  "open_flow": "Seed bitstream only so far. The single-ended counter fixture does not fit the differential system clock."
+}

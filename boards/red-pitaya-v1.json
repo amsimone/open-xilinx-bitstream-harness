@@ -1,0 +1,29 @@
+{
+  "board": "Red Pitaya STEMlab 125-14 v1",
+  "part": "xc7z010clg400-1",
+  "pin_source": "RedPitaya/RedPitaya-FPGA master, sdc/red_pitaya.xdc (loaded for xc7z010clg400-1 by red_pitaya_vivado_Z10.tcl): led_o[0..3] = F16, F17, G15, H15 (LVCMOS33); adc_clk_i[1] = U18, 125 MHz",
+  "pins": {
+    "clk": {
+      "package_pin": "U18",
+      "iostandard": "LVCMOS18",
+      "period_ns": 8.0
+    },
+    "led[0]": {
+      "package_pin": "F16",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "F17",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "G15",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "H15",
+      "iostandard": "LVCMOS33"
+    }
+  },
+  "software_only_pins": "clk: the board clock is the differential DIFF_HSTL_I_18 ADC clock on U18/U19. The generic fixture uses U18 single-ended as LVCMOS18, for software reconstruction only. Do not program this fixture on the board."
+}

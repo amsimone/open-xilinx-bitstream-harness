@@ -1,0 +1,29 @@
+{
+  "board": "Ebang EBAZ4205 (former miner control board)",
+  "part": "xc7z010clg400-1",
+  "pin_source": "xjtuecho/EBAZ4205 master: README (XC7Z010CLG400) and Development/EBAZ4205.xdc (greenLED W13, redLED W14, LVCMOS33; clk N18 only with the optional X5 oscillator). blkf2016/ebaz4205 ebaz4205.xdc drives the same W13 and W14 pins.",
+  "pins": {
+    "clk": {
+      "package_pin": "N18",
+      "iostandard": "LVCMOS33",
+      "period_ns": 10.0
+    },
+    "led[0]": {
+      "package_pin": "W13",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "W14",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "V15",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "W15",
+      "iostandard": "LVCMOS33"
+    }
+  },
+  "software_only_pins": "N18 is clocked only on boards with the optional X5 oscillator; its frequency is unknown (the template's 10 ns is a placeholder). led[2] and led[3] (V15, W15) are bank 34 pins chosen to fill the four-LED fixture and are not board LEDs. The speed grade is assumed. Do not program this fixture on the board."
+}

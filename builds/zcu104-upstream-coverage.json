@@ -1,0 +1,87 @@
+{
+ "board": "ZCU104",
+ "part": "xczu7ev-ffvc1156-2-e",
+ "device": "xczu7ev",
+ "family": "Zynq UltraScale+",
+ "package": "ffvc1156",
+ "speed_grade": "-2",
+ "temperature_grade": "e",
+ "status": "upstream-candidate-baseline; LUT INIT at one site verified against Vivado",
+ "sources": {
+  "board_part": "https://docs.amd.com/r/2023.1-English/ug1393-vitis-application-acceleration/Platforminfo-for-xilinx_zcu104_base_202010_1",
+  "frame_format": "https://docs.amd.com/r/en-US/ug570-ultrascale-configuration/Device-Resources-and-Configuration-Bitstream-Lengths",
+  "bitfiltrator": {
+   "repository": "https://github.com/epfl-vlsc/bitfiltrator",
+   "revision": "79b9bd66ecae31354936143180fa578dc5732baf",
+   "source_part": "xczu7ev-fbvb900-1-e",
+   "source_speed_grade": "-1",
+   "scope": "Same XCZU7EV die in a different package and speed grade. The published frame geometry and resource locations are candidates for the ZCU104 part.",
+   "files_sha256": {
+    "resources/archs/ULTRASCALE_PLUS.json": "c6320fe7322d918fc3995f9122f62b0f4ab7b282b517bf8231d0c63ac70b436c",
+    "resources/devices/xczu7ev.json": "19bb07194604e9b63307df96fd30410a318ec7525b8e041e003f54d6a30bb92d",
+    "src/arch_spec.py": "56cb7bbe9c08e187d8da2467e032af0d8f45d85b1e92806718211bcf63888ef5",
+    "src/frame_spec.py": "8c6e884fc32c9aa23c95f27a251585b1b59773edd3279cee08bf5380fb835875"
+   }
+  }
+ },
+ "upstream_frame_geometry": {
+  "idcode": "0x04a5a093",
+  "slrs": 1,
+  "frame_rows": 6,
+  "frames_by_block": {
+   "CLB_IO_CLK": 44202,
+   "BRAM_CONTENT": 7680
+  },
+  "frames": 51882,
+  "words_per_frame": 93,
+  "bits_per_word": 32,
+  "frame_positions_including_ecc": 154400832
+ },
+ "upstream_resource_estimate": {
+  "scope": "LUT truth tables, flip-flop initial values and block RAM initialization including parity. The denominator includes frame ECC.",
+  "resources": {
+   "lut_init": {
+    "instances": 230400,
+    "bits_per_instance": 64,
+    "positions": 14745600
+   },
+   "flip_flop_init": {
+    "instances": 460800,
+    "bits_per_instance": 1,
+    "positions": 460800
+   },
+   "bram_init_and_parity": {
+    "instances": 312,
+    "bits_per_instance": 36864,
+    "positions": 11501568
+   }
+  },
+  "estimated_positions": 26707968,
+  "percent_of_frame_positions": 17.2978
+ },
+ "upstream_lut_candidate": {
+  "scope": "One INIT position for a future fixed-placement comparison. Word and bit indices are zero-based.",
+  "site": "SLICE_X48Y0",
+  "bel": "A6LUT",
+  "feature": "INIT[0]",
+  "slr": "SLR0",
+  "tile_type": "CLEL_R",
+  "block": "CLB_IO_CLK",
+  "frame_address": "0x0000570b",
+  "word": 0,
+  "bit": 15
+ },
+ "verification": {
+  "independently_verified_positions": 64,
+  "reference_bitstream_comparisons": 8,
+  "unexplained_observed_positions": 0,
+  "software_reconstruction": "pending",
+  "board_validation": "pending",
+  "lut_init": "builds/zcu104-lut-init-x48y0.json: all 64 INIT positions of SLICE_X48Y0/A6LUT located with Vivado differential bitstreams; INIT[0] matches the Bitfiltrator candidate (0x0000570b word 0 bit 15)."
+ },
+ "timing": {
+  "status": "unmeasured",
+  "speed_grade_designations": "https://docs.amd.com/r/en-US/ds925-zynq-ultrascale-plus/Speed-Grade-Designations",
+  "scope": "Measure setup and hold on identical routed paths and constraints for xczu7ev-ffvc1156-2-e. Record the tool and timing model revision, timing corner, and any board measurement conditions."
+ }
+}

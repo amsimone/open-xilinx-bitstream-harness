@@ -1,0 +1,29 @@
+{
+  "board": "Digilent Cora Z7-07S",
+  "part": "xc7z007sclg400-1",
+  "pin_source": "https://raw.githubusercontent.com/Digilent/digilent-xdc/master/Cora-Z7-07S-Master.xdc (Rev. B): clk = H16 (125 MHz); RGB LEDs led0 r/g/b = N15, G17, L15 and led1 r/g/b = M15, L14, G14 (LVCMOS33)",
+  "pins": {
+    "clk": {
+      "package_pin": "H16",
+      "iostandard": "LVCMOS33",
+      "period_ns": 8.0
+    },
+    "led[0]": {
+      "package_pin": "N15",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "G17",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "L15",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "M15",
+      "iostandard": "LVCMOS33"
+    }
+  },
+  "open_flow": "Seed bitstream only: Project X-Ray has no xc7z007s part directory, although Vivado builds it on the XC7Z010 die layout."
+}

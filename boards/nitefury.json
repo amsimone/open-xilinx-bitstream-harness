@@ -1,0 +1,29 @@
+{
+  "board": "RHS Research NiteFury",
+  "part": "xc7a200tfbg484-2",
+  "pin_source": "RHSResearchLLC/NiteFury-and-LiteFury master, Sample-Projects/Project-0/FPGA/common/Constraints/normal.xdc: LED_A1..LED_A4 = G3, H3, G4, H4 (LVCMOS33)",
+  "pins": {
+    "clk": {
+      "package_pin": "K4",
+      "iostandard": "LVCMOS33",
+      "period_ns": 10.0
+    },
+    "led[0]": {
+      "package_pin": "G3",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "H3",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "G4",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "H4",
+      "iostandard": "LVCMOS33"
+    }
+  },
+  "software_only_pins": "clk: the published constraints give no package pin for a fabric clock (sys_clk comes from a MIG file not in the repository). K4 is IO_L13P_T2_MRCC_35, a clock-capable pin in the LED bank, chosen for software reconstruction only. Do not program this fixture on the board."
+}

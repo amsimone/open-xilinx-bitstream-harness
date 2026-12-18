@@ -1,0 +1,28 @@
+{
+  "board": "Digilent Cmod S7-25",
+  "part": "xc7s25csga225-1",
+  "pin_source": "https://raw.githubusercontent.com/Digilent/digilent-xdc/master/Cmod-S7-25-Master.xdc (Rev. B): clk = M9 (12 MHz), led[0..3] = E2, K1, J1, E1 (LVCMOS33)",
+  "pins": {
+    "clk": {
+      "package_pin": "M9",
+      "iostandard": "LVCMOS33",
+      "period_ns": 83.33
+    },
+    "led[0]": {
+      "package_pin": "E2",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "K1",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "J1",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "E1",
+      "iostandard": "LVCMOS33"
+    }
+  }
+}

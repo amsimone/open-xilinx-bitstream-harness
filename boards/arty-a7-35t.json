@@ -1,0 +1,30 @@
+{
+  "board": "Digilent Arty A7-35T",
+  "part": "xc7a35tcsg324-1",
+  "board_part": "xc7a35ticsg324-1L",
+  "pin_source": "Digilent/digilent-xdc master, Arty-A7-35-Master.xdc: CLK100MHZ = E3, led[0..3] = H5, J5, T9, T10 (LVCMOS33)",
+  "pins": {
+    "clk": {
+      "package_pin": "E3",
+      "iostandard": "LVCMOS33",
+      "period_ns": 10.0
+    },
+    "led[0]": {
+      "package_pin": "H5",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "J5",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "T9",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "T10",
+      "iostandard": "LVCMOS33"
+    }
+  },
+  "part_note": "The board's xc7a35ticsg324-1L has no Project X-Ray part directory. The open flow uses xc7a35tcsg324-1: same die, package and pinout, different speed and temperature grade."
+}

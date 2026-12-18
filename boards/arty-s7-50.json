@@ -1,0 +1,28 @@
+{
+  "board": "Digilent Arty S7-50",
+  "part": "xc7s50csga324-1",
+  "pin_source": "https://raw.githubusercontent.com/Digilent/digilent-xdc/master/Arty-S7-50-Master.xdc (Rev. E): CLK12MHZ = F14, led[0..3] = E18, F13, E13, H15 (LVCMOS33)",
+  "pins": {
+    "clk": {
+      "package_pin": "F14",
+      "iostandard": "LVCMOS33",
+      "period_ns": 83.333
+    },
+    "led[0]": {
+      "package_pin": "E18",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "F13",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "E13",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "H15",
+      "iostandard": "LVCMOS33"
+    }
+  }
+}

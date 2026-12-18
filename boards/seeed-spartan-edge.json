@@ -1,0 +1,21 @@
+{
+  "board": "Seeed Studio Spartan Edge Accelerator",
+  "part": "xc7s15ftgb196-1",
+  "pin_source": "Seeed wiki (XC7S15-1FTGB196C) and the sample project it links, Pillar1989/Demo_project master spi2gpio/spi2gpio.xdc (third-party): osc_clk = H4, 100 MHz; FPGA LEDs on J1 and A13 (LVCMOS33)",
+  "pins": {
+    "clk": {
+      "package_pin": "H4",
+      "iostandard": "LVCMOS33",
+      "period_ns": 10.0
+    },
+    "led[0]": {
+      "package_pin": "J1",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "A13",
+      "iostandard": "LVCMOS33"
+    }
+  },
+  "open_flow": "None yet: the installed Project X-Ray database leaves xc7s15 unmapped because it is a separate, smaller die with no fabric data."
+}

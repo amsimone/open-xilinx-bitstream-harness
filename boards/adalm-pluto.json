@@ -1,0 +1,29 @@
+{
+  "board": "Analog Devices ADALM-PLUTO",
+  "part": "xc7z010clg225-1",
+  "pin_source": "analogdevicesinc/hdl main, projects/pluto/system_constr.xdc: rx_clk_in = L12 (AD9363 data clock, 16.276 ns), pl_gpio0..3 = K13, M12, R10, N14 (LVCMOS18)",
+  "pins": {
+    "clk": {
+      "package_pin": "L12",
+      "iostandard": "LVCMOS18",
+      "period_ns": 16.276
+    },
+    "led[0]": {
+      "package_pin": "K13",
+      "iostandard": "LVCMOS18"
+    },
+    "led[1]": {
+      "package_pin": "M12",
+      "iostandard": "LVCMOS18"
+    },
+    "led[2]": {
+      "package_pin": "R10",
+      "iostandard": "LVCMOS18"
+    },
+    "led[3]": {
+      "package_pin": "N14",
+      "iostandard": "LVCMOS18"
+    }
+  },
+  "software_only_pins": "The PL has no LEDs and no free-running fabric clock. The fixture clocks from the AD9363 data clock, which runs only after the PS configures the transceiver, and drives the four PL GPIO pins. Software reconstruction only; do not program this fixture on the board."
+}
