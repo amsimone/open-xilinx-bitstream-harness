@@ -245,7 +245,7 @@ index 5dc9ad3..eb7d1e1 100644
          assert site.has_feature('PULLTYPE.PULLDOWN'), tile_name
  
 diff --git a/fasm2bels/models/ioi_models.py b/fasm2bels/models/ioi_models.py
-index 3a9ab34..7eb11d9 100644
+index 3a9ab34..1b472d1 100644
 --- a/fasm2bels/models/ioi_models.py
 +++ b/fasm2bels/models/ioi_models.py
 @@ -44,6 +44,23 @@ def get_ioi_site(db, grid, tile, site):
@@ -353,7 +353,35 @@ index 3a9ab34..7eb11d9 100644
  
          site.add_bel(bel)
  
-@@ -430,13 +452,15 @@ def process_ilogic_idelay(top, features):
+@@ -295,7 +317,15 @@ def process_iserdes(top, site, idelay_site=None):
+     site.add_sink(bel, 'DYNCLKDIVSEL', 'DYNCLKDIVSEL', bel.bel, 'DYNCLKDIVSEL')
+     site.add_sink(bel, 'DYNCLKSEL', 'DYNCLKSEL', bel.bel, 'DYNCLKSEL')
+ 
+-    if idelay_site and idelay_site.has_feature("IN_USE") and (
++    ofb_used = site.has_feature('ISERDES.OFB_USED')
++    if ofb_used:
++        # The serial data returns from the OSERDESE2 of the same tile through OFB; there is no pad input.
++        bel.parameters['OFB_USED'] = '"TRUE"'
++        site.add_sink(bel, 'OFB', 'OFB', bel.bel, 'OFB')
++        for unused in ('D', 'DDLY'):
++            bel.add_unconnected_port(unused, None, direction="input")
++            bel.map_bel_pin_to_cell_pin(bel.bel, unused, unused)
++    elif idelay_site and idelay_site.has_feature("IN_USE") and (
+             idelay_site.has_feature("IDELAY_VALUE")
+             or idelay_site.has_feature("ZIDELAY_VALUE")):
+         site.add_sink(bel, 'DDLY', 'DDLY', bel.bel, 'DDLY')
+@@ -325,8 +355,8 @@ def process_iserdes(top, site, idelay_site=None):
+             'IFF.ZINIT_Q{}'.format(idx)) else "1"
+ 
+     for unused_in in [
+-            'SHIFTIN1', 'SHIFTIN2', 'OFB', 'OCLK', 'OCLKB', 'CLKDIVP'
+-    ]:
++            'SHIFTIN1', 'SHIFTIN2', 'OCLK', 'OCLKB', 'CLKDIVP'
++    ] + ([] if ofb_used else ['OFB']):
+         bel.add_unconnected_port(unused_in, None, direction="input")
+         bel.map_bel_pin_to_cell_pin(bel.bel, unused_in, unused_in)
+ 
+@@ -430,13 +460,15 @@ def process_ilogic_idelay(top, features):
      idelay_features = features['IDELAY']
  
      ilogic_aparts = ilogic_features[0].feature.split('.')
@@ -372,7 +400,19 @@ index 3a9ab34..7eb11d9 100644
  
      site = Site(ilogic_features, ioi_ilogic_site)
  
-@@ -758,6 +782,7 @@ def process_ologic(top, features):
+@@ -713,7 +745,10 @@ def process_oserdes(top, site):
+         bel.add_unconnected_port(unused_in, None, direction="input")
+         bel.map_bel_pin_to_cell_pin(bel.bel, unused_in, unused_in)
+ 
+-    for unused_out in ['SHIFTOUT1', 'SHIFTOUT2', 'TBYTEOUT', 'OFB', 'TFB']:
++    # OFB may feed the ISERDESE2 of the same tile; a source without loads is dropped.
++    site.add_source(bel, 'OFB', 'OFB', bel.bel, 'OFB')
++
++    for unused_out in ['SHIFTOUT1', 'SHIFTOUT2', 'TBYTEOUT', 'TFB']:
+         bel.add_unconnected_port(unused_out, None, direction="output")
+         bel.map_bel_pin_to_cell_pin(bel.bel, unused_out, unused_out)
+ 
+@@ -758,6 +793,7 @@ def process_ologic(top, features):
              site.sinks['T1'] = []
              site.outputs['TQ'] = 'T1'
  

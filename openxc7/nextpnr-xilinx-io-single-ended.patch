@@ -1,5 +1,5 @@
 diff --git a/xilinx/fasm.cc b/xilinx/fasm.cc
-index bb007db..af9035c 100644
+index bb007db..f1c7623 100644
 --- a/xilinx/fasm.cc
 +++ b/xilinx/fasm.cc
 @@ -22,6 +22,7 @@
@@ -69,7 +69,18 @@ index bb007db..af9035c 100644
                      write_bit("IFF.ZSRVAL_Q" + std::to_string(i));
              }
          } else if (ci->type == ctx->id("OLOGICE2_OUTFF") || ci->type == ctx->id("OLOGICE3_OUTFF")) {
-@@ -1799,7 +1812,9 @@ struct FasmBackend
+@@ -1783,7 +1796,9 @@ struct FasmBackend
+             // For slave OSERDESE2, OQUSED must be set even though OQ is not connected
+             std::string serdes_mode = str_or_default(ci->params, ctx->id("SERDES_MODE"), "MASTER");
+             bool is_slave = (serdes_mode == "SLAVE");
+-            write_bit("OQUSED", is_slave || (get_net_or_empty(ci, ctx->id("OQ")) != nullptr));
++            // Vivado also marks OQ used when the serial output only returns through OFB.
++            write_bit("OQUSED", is_slave || (get_net_or_empty(ci, ctx->id("OQ")) != nullptr) ||
++                                    (get_net_or_empty(ci, ctx->id("OFB")) != nullptr));
+             write_bit("ZINV_CLK", !bool_or_default(ci->params, ctx->id("IS_CLK_INVERTED"), false));
+             for (std::string t : {"T1", "T2", "T3", "T4"})
+                 write_bit("ZINV_" + t, (get_net_or_empty(ci, ctx->id(t)) != nullptr || t == "T1") &&
+@@ -1799,7 +1814,9 @@ struct FasmBackend
              push("OSERDES");
              write_bit("IN_USE");
              std::string type = str_or_default(ci->params, ctx->id("DATA_RATE_OQ"), "DDR");
@@ -80,7 +91,7 @@ index bb007db..af9035c 100644
              write_bit(std::string("DATA_RATE_TQ.") +
                        ((get_net_or_empty(ci, ctx->id("TQ")) != nullptr)
                                 ? str_or_default(ci->params, ctx->id("DATA_RATE_TQ"), "DDR")
-@@ -1862,9 +1877,13 @@ struct FasmBackend
+@@ -1862,13 +1879,20 @@ struct FasmBackend
              // of the two must always be set.  Writing only the Z half meant that
              // IS_OCLK_INVERTED=TRUE emitted NEITHER bit, leaving the OCLK inverter in an
              // unprogrammed state that corresponds to no value of the parameter.
@@ -96,7 +107,15 @@ index bb007db..af9035c 100644
  
              std::string iobdelay = str_or_default(ci->params, ctx->id("IOBDELAY"), "NONE");
              write_bit("IFFDELMUXE3.P0", (iobdelay == "IFD"));
-@@ -1888,8 +1907,12 @@ struct FasmBackend
+-            write_bit("ZINV_D", !bool_or_default(ci->params, ctx->id("IS_D_INVERTED"), false) && (iobdelay != "IFD"));
++            // D is unused when the ISERDESE2 reads the delayed input only (IFD) or the OSERDESE2 through OFB.
++            bool ofb_used = str_or_default(ci->params, ctx->id("OFB_USED"), "FALSE") == "TRUE";
++            write_bit("ZINV_D", !bool_or_default(ci->params, ctx->id("IS_D_INVERTED"), false) && (iobdelay != "IFD") &&
++                                    !ofb_used);
+ 
+             push("ISERDES");
+             write_bit("IN_USE");
+@@ -1888,8 +1912,12 @@ struct FasmBackend
                        str_or_default(ci->params, ctx->id("HIGH_PERFORMANCE_MODE"), "FALSE") == "TRUE");
              write_bit("DELAY_SRC_" + str_or_default(ci->params, ctx->id("DELAY_SRC"), "IDATAIN"));
              write_bit("IDELAY_TYPE_" + str_or_default(ci->params, ctx->id("IDELAY_TYPE"), "FIXED"));
@@ -111,7 +130,7 @@ index bb007db..af9035c 100644
              write_bit("IS_DATAIN_INVERTED", bool_or_default(ci->params, ctx->id("IS_DATAIN_INVERTED"), false));
              write_bit("IS_IDATAIN_INVERTED", bool_or_default(ci->params, ctx->id("IS_IDATAIN_INVERTED"), false));
          } else if (ci->type == ctx->id("ODELAYE2_ODELAYE2")) {
-@@ -1927,6 +1950,30 @@ struct FasmBackend
+@@ -1927,6 +1955,30 @@ struct FasmBackend
                  blank();
              }
          }
@@ -142,7 +161,7 @@ index bb007db..af9035c 100644
          for (auto &hclk : ioconfig_by_hclk) {
              push(get_tile_name(hclk.first));
              write_bit("STEPDOWN", hclk.second.stepdown);
-@@ -2113,7 +2160,17 @@ struct FasmBackend
+@@ -2113,7 +2165,17 @@ struct FasmBackend
          std::string name, type;
  
          std::set<std::string> all_gclk;
@@ -160,7 +179,7 @@ index bb007db..af9035c 100644
  
          // Track which BUFGCTRL slots are bound in each CLK_BUFG_*_R tile so
          // the second tile loop can emit default IMUX assignments for the
-@@ -2227,7 +2284,7 @@ struct FasmBackend
+@@ -2227,7 +2289,7 @@ struct FasmBackend
                      const bool is_regional_buffer_source = (off != std::string::npos);
                      if (is_regional_buffer_source) {
                          write_bit(s);
@@ -169,7 +188,7 @@ index bb007db..af9035c 100644
                      }
                  }
                  pop();
-@@ -2262,7 +2319,7 @@ struct FasmBackend
+@@ -2262,7 +2324,7 @@ struct FasmBackend
                      const bool is_regional_buffer_source = (off != std::string::npos);
                      if (is_regional_buffer_source) {
                          write_bit(s + "_USED");
@@ -178,7 +197,7 @@ index bb007db..af9035c 100644
                      }
                  }
              }
-@@ -2279,7 +2336,7 @@ struct FasmBackend
+@@ -2279,7 +2341,7 @@ struct FasmBackend
                      write_bit(gclk + "_ENABLE_BELOW");
                  }
              } else if (boost::starts_with(type, "HCLK_CMT")) {
