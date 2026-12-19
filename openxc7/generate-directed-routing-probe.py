@@ -489,11 +489,11 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     # nextpnr ties the RAMB18 WEBWE4 to WEBWE7 pins, which the primitive does not have, to ground through GFAN0 or
     # GFAN1 of the INT tile at BRAM offset 2. With both taken by directed paths it drove them from a LUT instead,
     # which Vivado cannot replay on its own ground tie (hb63, hb64), so both stay free at every BRAM in use.
+    # The site table leaves the write enables out, so the tile comes from the BRAM's other pins (tiles every 5 rows).
     for site in bram_sites:
-        for pin, int_tile, _, _ in hard[site][1]:
-            if pin.startswith("WE"):
-                for wire in ("GFAN0", "GFAN1"):
-                    owner[fabric.node(int_tile, wire)] = -1
+        side, x, y = re.fullmatch(r"(INT_[LR])_X(\d+)Y(\d+)", hard[site][1][0][1]).groups()
+        for wire in ("GFAN0", "GFAN1"):
+            owner[fabric.node(f"{side}_X{x}Y{int(y) // 5 * 5 + 2}", wire)] = -1
     claimed = set()
     routes = collections.defaultdict(list)
     inputs = [[None] * 6 for _ in range(count)]
