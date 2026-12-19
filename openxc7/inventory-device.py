@@ -356,6 +356,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-phaser-in-reset-inversion-transferred",
                 "controlled-phaser-output-source-transferred",
                 "controlled-phaser-in-phy-mode-verified",
+                "controlled-hardblock-attribute-bits-verified",
                 "controlled-phaser-reference-clock-channel-roles-verified",
                 "controlled-phaser-reference-clock-absolute-profiles-verified",
                 "controlled-config-center-verified",
