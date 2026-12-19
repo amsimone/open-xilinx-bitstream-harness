@@ -58,6 +58,9 @@ def arith(args, cells, count, v, taps):
         # Chained CARRY4s pinned by BEL failed nextpnr's constraint check (cc100 at SLICE_X9Y5 in sf3).
         chained = below in placed and rng.random() < args.chain
         sums, o5_di = [], {}
+        # A net on CYINIT enters through AX (PRECYINIT.AX; constants only set C0 and C1), so DI[A] cannot take the
+        # bypass AX as well: it comes from A's 5LUT (cc10 at SLICE_X1Y1 failed the constraint check otherwise).
+        cyinit_net = not chained and args.cyinit_net and rng.random() < args.cyinit_net
         for letter in "ABCD":
             # Six distinct inputs: Yosys shrinks a LUT with constant or repeated inputs, and the smaller LUT no
             # longer packs beside its pinned CARRY4 (constraint check failure of cc10 in sf4).
@@ -71,7 +74,7 @@ def arith(args, cells, count, v, taps):
             v.append(f'    (* BEL = "{site}/{letter}6LUT" *) LUT6 #(.INIT(64\'h{rng.getrandbits(64):016x})) '
                      f"cl{number}{letter} ({ports}, .O(c{number}{letter}));")
             sums.append(f"c{number}{letter}")
-            if rng.random() < args.o5_di:
+            if (cyinit_net and letter == "A") or rng.random() < args.o5_di:
                 # DI from the letter's own O5 (CARRY4.xCY0); bypass DI left those bits unset in every slice.
                 ports5 = ", ".join(f".I{k}({source})" for k, source in enumerate(sources[:5]))
                 v.append(f"    wire d{number}{letter};")
@@ -80,8 +83,7 @@ def arith(args, cells, count, v, taps):
                 o5_di[letter] = f"d{number}{letter}"
         di = [o5_di.get(letter) or near() for letter in "ABCD"]
         carry_in = f".CI(co_{chosen.index(below)}[3]), .CYINIT(1'b0)" if chained else f".CI(1'b0), .CYINIT(1'b{rng.getrandbits(1)})"
-        if not chained and args.cyinit_net and rng.random() < args.cyinit_net:
-            # A net on CYINIT enters through AX (PRECYINIT.AX); constants only set C0 and C1.
+        if cyinit_net:
             carry_in = f".CI(1'b0), .CYINIT({near()})"
         v.append(f"    wire [3:0] o_{number}, co_{number};")
         v.append(f'    (* BEL = "{site}/CARRY4" *) CARRY4 cc{number} ({carry_in}, '
