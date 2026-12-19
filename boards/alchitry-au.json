@@ -1,0 +1,28 @@
+{
+  "board": "Alchitry Au",
+  "part": "xc7a35tftg256-1",
+  "pin_source": "alchitry/Alchitry-Labs-V2 master, src/main/kotlin/com/alchitry/labs2/hardware/pinout/AuPin.kt: CLOCK = N14, LED0..LED3 = K13, K12, L14, L13, all bank 14 at 3.3 V; matches the Au schematic (cdn.alchitry.com/docs/alchitry_au_sch.pdf: N14 = 100MHZ, IO_L12P_T1_MRCC_14). LVCMOS33 from the 3.3 V bank.",
+  "pins": {
+    "clk": {
+      "package_pin": "N14",
+      "iostandard": "LVCMOS33",
+      "period_ns": 10.0
+    },
+    "led[0]": {
+      "package_pin": "K13",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "K12",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "L14",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "L13",
+      "iostandard": "LVCMOS33"
+    }
+  }
+}

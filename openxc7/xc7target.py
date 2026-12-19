@@ -24,9 +24,64 @@ def family(part=None):
         raise ValueError(f"No Project X-Ray family for part {part}") from None
 
 
+OVERRIDES = HARNESS / "openxc7/part-overrides"
+
+
 def database(openxc7, part=None):
-    """The Project X-Ray database root for the part's family."""
-    return Path(openxc7) / "share/prjxray-db" / family(part)
+    """The Project X-Ray database root for the part's family.
+
+    A part with files in openxc7/part-overrides/<family>/<part>/ gets an overlay root under runs/: symlinks
+    to the pinned family database, with the override files in place of that part's own (see the README there).
+    """
+    part = part or PART
+    root = Path(openxc7) / "share/prjxray-db" / family(part)
+    if not (OVERRIDES / family(part) / part).is_dir():
+        return root
+    return _overlay(root.resolve(), OVERRIDES / family(part))
+
+
+def _overlay(root, overrides):
+    import hashlib
+    import shutil
+    import tempfile
+
+    digest = hashlib.sha256(str(root).encode())
+    for path in sorted(overrides.rglob("*")):
+        if path.is_file():
+            digest.update(str(path.relative_to(overrides)).encode() + b"\0" + path.read_bytes())
+    family_name = overrides.name
+    overlay = HARNESS / "runs/prjxray-overlay" / digest.hexdigest()[:16] / family_name
+    overlay.parent.mkdir(parents=True, exist_ok=True)
+    # Scripts record the database revision with `git -C <database> rev-parse HEAD`: point the overlay at the
+    # pinned database's git directory, so they record its commit and not the harness's.
+    marker = overlay.parent / ".git"
+    if not marker.exists():
+        import subprocess
+
+        gitdir = subprocess.check_output(["git", "-C", root, "rev-parse", "--absolute-git-dir"], text=True).strip()
+        staged = marker.with_name(f".git.{os.getpid()}")
+        staged.write_text(f"gitdir: {gitdir}\n")
+        staged.rename(marker)
+    if overlay.is_dir():
+        return overlay
+    staging = Path(tempfile.mkdtemp(dir=overlay.parent, prefix=f".{family_name}."))
+    for entry in root.iterdir():
+        replaced = overrides / entry.name
+        if replaced.is_dir():
+            (staging / entry.name).mkdir()
+            for item in entry.iterdir():
+                (staging / entry.name / item.name).symlink_to(item)
+            for item in replaced.iterdir():
+                target = staging / entry.name / item.name
+                target.unlink(missing_ok=True)
+                shutil.copyfile(item, target)
+        else:
+            (staging / entry.name).symlink_to(entry)
+    try:
+        staging.rename(overlay)
+    except OSError:  # another process built it first
+        shutil.rmtree(staging)
+    return overlay
 
 
 def part_yaml(openxc7, part=None):

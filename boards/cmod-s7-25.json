@@ -25,5 +25,5 @@
       "iostandard": "LVCMOS33"
     }
   },
-  "open_flow": "Blocked by the pinned Project X-Ray database (a90f27c): spartan7/xc7s25csga225-1/part.yaml is a 70-byte stub without the frame layout, so xc7frames2bit cannot assemble the bitstream. The csga324 package of the same die has a complete part file. nextpnr places and routes the counter."
+  "open_flow": "The pinned Project X-Ray database (a90f27c) has only a 70-byte stub part.yaml for this package. The open flow uses openxc7/part-overrides/spartan7/xc7s25csga225-1: the frame layout of the same XC7S25 die from its csga324 package (see openxc7/part-overrides/README.md). The counter round with that layout closes against the Vivado replay."
 }

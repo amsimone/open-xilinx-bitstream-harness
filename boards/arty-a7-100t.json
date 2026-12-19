@@ -1,0 +1,28 @@
+{
+  "board": "Digilent Arty A7-100T",
+  "part": "xc7a100tcsg324-1",
+  "pin_source": "Digilent/digilent-xdc master, Arty-A7-100-Master.xdc (Rev. D and E): CLK100MHZ = E3 (10.00 ns), led[0..3] = H5, J5, T9, T10 (LVCMOS33, schematic LD4-LD7)",
+  "pins": {
+    "clk": {
+      "package_pin": "E3",
+      "iostandard": "LVCMOS33",
+      "period_ns": 10.0
+    },
+    "led[0]": {
+      "package_pin": "H5",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "J5",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "T9",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "T10",
+      "iostandard": "LVCMOS33"
+    }
+  }
+}

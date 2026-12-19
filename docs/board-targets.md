@@ -14,9 +14,12 @@ Planning inventory checked on 15 December 2026 and extended on 18 December 2026.
 | Arty A7-35T | Artix-7 `xc7a35ticsg324-1L`; open flow uses `xc7a35tcsg324-1` (same die, package and pinout), `0x0362d093` | Built locally | [Digilent master XDC](https://github.com/Digilent/digilent-xdc/blob/master/Arty-A7-35-Master.xdc) | `runs/targets/arty-a7-35t/` |
 | EBAZ4205 (former miner control board) | Zynq-7010 `xc7z010clg400-1`, `0x03722093` (same part as Red Pitaya) | Built locally | [Community board notes and XDC](https://github.com/xjtuecho/EBAZ4205) | `runs/targets/ebaz4205/` |
 | Arty S7-50 | Spartan-7 `xc7s50csga324-1`, `0x0362f093` | Built locally | [Digilent master XDC](https://github.com/Digilent/digilent-xdc/blob/master/Arty-S7-50-Master.xdc) | `runs/targets/arty-s7-50/` |
-| Cmod S7-25 | Spartan-7 `xc7s25csga225-1`, `0x037c4093` | Built locally | [Digilent master XDC](https://github.com/Digilent/digilent-xdc/blob/master/Cmod-S7-25-Master.xdc) | `runs/targets/cmod-s7-25/` |
+| Cmod S7-25 | Spartan-7 `xc7s25csga225-1`, `0x037c4093`; frame layout from the `csga324` package via `openxc7/part-overrides/` | Built locally | [Digilent master XDC](https://github.com/Digilent/digilent-xdc/blob/master/Cmod-S7-25-Master.xdc) | `runs/targets/cmod-s7-25/` |
 | Seeed Spartan Edge Accelerator | Spartan-7 `xc7s15ftgb196-1`, `0x03620093` | Not possible: no Project X-Ray fabric for the XC7S15 die | [Seeed wiki](https://wiki.seeedstudio.com/Spartan-Edge-Accelerator-Board/) | `runs/targets/seeed-spartan-edge/` |
 | Cora Z7-07S | Zynq-7007S `xc7z007sclg400-1` | No Project X-Ray part directory | [Digilent master XDC](https://github.com/Digilent/digilent-xdc/blob/master/Cora-Z7-07S-Master.xdc) | `runs/targets/cora-z7-07s/` |
+| Arty A7-100T | Artix-7 `xc7a100tcsg324-1`, `0x03631093` | Built locally | [Digilent master XDC](https://github.com/Digilent/digilent-xdc/blob/master/Arty-A7-100-Master.xdc) | `runs/targets/arty-a7-100t/` |
+| ZedBoard | Zynq-7020 `xc7z020clg484-1`, `0x03727093` | Built locally | [Digilent master XDC](https://github.com/Digilent/digilent-xdc/blob/master/Zedboard-Master.xdc) | `runs/targets/zedboard/` |
+| Alchitry Au | Artix-7 `xc7a35tftg256-1`, `0x0362d093` | Built locally | [Alchitry Labs pin table](https://github.com/alchitry/Alchitry-Labs-V2/blob/master/src/main/kotlin/com/alchitry/labs2/hardware/pinout/AuPin.kt), [schematic](https://cdn.alchitry.com/docs/alchitry_au_sch.pdf) | `runs/targets/alchitry-au/` |
 | Genesys 2 | Kintex-7 `xc7k325tffg900-2`, `0x03651093` | Not built yet | [Digilent master XDC](https://github.com/Digilent/digilent-xdc/blob/master/Genesys-2-Master.xdc) | `runs/targets/genesys2/` |
 
 Intermediate die references without a chosen board: Spartan-7 `xc7s100fgga676-1`, Zynq `xc7z015clg485-1`, `xc7z030sbg485-1` and `xc7z045ffg900-2` (ZC706), and Kintex-7 `xc7k70tfbg484-1` and `xc7k160tffg676-2`. Each has a seed bitstream under `runs/targets/<name>/seed-fixture/`.
@@ -57,7 +60,7 @@ KV260 and KR260 use the K26. The carrier determines board pin assignments and su
 
 Run on 18 and 19 December 2026 with Vivado 2026.2 build 6713330. Nothing here has been programmed onto a board. [Seed bitstreams](../builds/target-seed-bitstreams.json) are board-independent: STARTUP CFGMCLK drives a global buffer and an 8-bit counter, with no package pins.
 
-**Seed bitstreams.** Vivado built 24 of 27 target parts, and each wrote its expected IDCODE where one is known. The KU3P and KU5P stop with "Loading part failed" because the local Kintex UltraScale+ device data is incomplete. The VU9P is not installed. The two XC7Z010 packages (Pluto and Red Pitaya) and the XC7Z007S (Cora Z7-07S) give the same payload length. The XC7Z010 packages give byte-identical payloads, because the fabric format belongs to the die, not the package.
+**Seed bitstreams.** Vivado built 27 of 30 target parts, and each wrote its expected IDCODE where one is known. The KU3P and KU5P stop with "Loading part failed" because the local Kintex UltraScale+ device data is incomplete. The VU9P is not installed. The two XC7Z010 packages (Pluto and Red Pitaya) and the XC7Z007S (Cora Z7-07S) give the same payload length. The XC7Z010 packages give byte-identical payloads, because the fabric format belongs to the die, not the package.
 
 **7-series counter.** Each board below ran the generic counter (`openxc7/blinky.v`) through Yosys, nextpnr-xilinx and Project X-Ray, with pins from `boards/<board>.json`. The project encoder reproduced the OpenXC7 payload byte for byte on every board. A Vivado replay then used the same placement and routing, with the clock-rebuffer and PLL-load controls. `openxc7/board-round.sh <board> <xc7-bitstream>` runs the whole round, and `openxc7/summarize-board-round.py <board>` writes the record.
 
@@ -71,7 +74,14 @@ Run on 18 and 19 December 2026 with Vivado 2026.2 build 6713330. Nothing here ha
 | LiteFury | `xc7a100tfgg484-2L` | 0 / 0 | [record](../builds/litefury-blinky-seed1.json) |
 | Arty S7-50 | `xc7s50csga324-1` | 0 / 0 | [record](../builds/arty-s7-50-blinky-seed1.json) |
 | NiteFury | `xc7a200tfbg484-2` | Replay deferred: fasm2bels needs about 7.5 GB for the XC7A200T | [record](../builds/nitefury-blinky-seed1.json) |
-| Cmod S7-25 | `xc7s25csga225-1` | Blocked: the pinned `part.yaml` for this package is a stub without the frame layout | `boards/cmod-s7-25.json` |
+| Cmod S7-25 | `xc7s25csga225-1` | 0 / 0, with the frame-layout override below | [record](../builds/cmod-s7-25-blinky-seed1.json) |
+| Arty A7-100T | `xc7a100tcsg324-1` | 0 / 0 | [record](../builds/arty-a7-100t-blinky-seed1.json) |
+| Alchitry Au | `xc7a35tftg256-1` | 0 / 0 | [record](../builds/alchitry-au-blinky-seed1.json) |
+| ZedBoard | `xc7z020clg484-1` | 0 / 3, named by lookup: `CFG_CENTER_MID` `ALWAYS_ON_PROP1`-`3`, as on the Pluto | [record](../builds/zedboard-blinky-seed1.json) |
+
+**Cmod S7-25 frame layout.** The pinned `part.yaml` for `xc7s25csga225-1` is a stub without the frame layout. The layout belongs to the die, so `openxc7/part-overrides/` supplies the one from the same die's `csga324` package, and `openxc7/xc7target.py` serves it through an overlay of the pinned database. Vivado's own `csga225` seed bitstream agrees: same IDCODE, and 3,068 frames, the layout's 3,060 plus 2 pad frames per frame row. The counter round closes with it. [override and provenance](../openxc7/part-overrides/README.md)
+
+**`ALWAYS_ON_PROP`.** Vivado sets `CFG_CENTER_MID` `ALWAYS_ON_PROP1`-`3` on the Pluto (`clg225`) and ZedBoard (`clg484`) builds but not on any `clg400` build of the same dies (PYNQ-Z2, Red Pitaya, EBAZ4205). The cause is open.
 
 Two controls generalized during the round:
 - **PLL-load control:** the open flow can use a regional clock row in any clock region. `vivado/clock_cmt_probe.tcl` accepts an `HCLK_CMT` tile as its target, and `vivado/compare_fasm_replay.py` credits a `BUFHCLK<n>_USED` difference when that tile's PLL load sets the same bits.

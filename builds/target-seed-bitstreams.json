@@ -3,7 +3,7 @@
   "sources_sha256": {
     "target_seed_fixture.v": "d6982dd38c9a072c79ad21e03d7792efd14db7da4fa10c0beb0efd885cb506bf",
     "target_seed_bitstreams.tcl": "1f79e0235b9e8ee7eb3241170eec4398233ac76ec7a68c34837557c66522bb3a",
-    "summarize_target_seed_bitstreams.py": "2c38e4fe5256b30d579db8c99b570d90a5871676bddcd108a51adaa670c728ea"
+    "summarize_target_seed_bitstreams.py": "2265a56e424a6e9ebf0c836fb8cdbf0ac8fb92f7a1b877d90f0880de7e5f96dd"
   },
   "artifact_location": "runs/targets/<board>/seed-fixture/ (ignored)",
   "targets": {
@@ -475,6 +475,69 @@
       "logic_location_sha256": "2fcfbb53e01d32961d6020afe49b946cc0cbfd002b1b0b06e712bc5802d89f2f",
       "idcodes_written": [
         "0x03651093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "arty-a7-100t": {
+      "part": "xc7a100tcsg324-1",
+      "expected_idcode": "0x03631093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=c9fe8da8",
+        "part": "7a100tcsg324",
+        "date": "2026/12/19",
+        "time": "08:55:27"
+      },
+      "bit_bytes": 3825904,
+      "payload_bytes": 3825788,
+      "bit_sha256": "359b3c405c3dd5760158c085eabce981becd5644b17922ac59a9badfd3c709bc",
+      "logic_location_sha256": "1f2845c47df8121e63a0617e49b0a108196768c807f171a68fb7ddd7b1764ef3",
+      "idcodes_written": [
+        "0x03631093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "zedboard": {
+      "part": "xc7z020clg484-1",
+      "expected_idcode": "0x03727093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=e0eee445",
+        "part": "7z020clg484",
+        "date": "2026/12/19",
+        "time": "09:00:03"
+      },
+      "bit_bytes": 4045679,
+      "payload_bytes": 4045564,
+      "bit_sha256": "28558f8585c5ffc371fea8b46ffb3502caaa583cf367d111f04c07067d2f2790",
+      "logic_location_sha256": "21ff0aae5cff42ec6117f23a124d3b7535df5afc40ac003ccb4afac190ec03a4",
+      "idcodes_written": [
+        "0x03727093"
+      ],
+      "idcode_matches_expected": true,
+      "routed_drc_checks": 1
+    },
+    "alchitry-au": {
+      "part": "xc7a35tftg256-1",
+      "expected_idcode": "0x0362d093",
+      "status": "built",
+      "vivado": "2026.2",
+      "bit_header": {
+        "design": "top;UserID=0XFFFFFFFF;Version=2026.2;SW_CRC=d0507590",
+        "part": "7a35tftg256",
+        "date": "2026/12/19",
+        "time": "09:04:07"
+      },
+      "bit_bytes": 2192127,
+      "payload_bytes": 2192012,
+      "bit_sha256": "429e88629e321d7ee3c54b1e577cc1f07c8c896d46d7808d8f66e1f3389cd6c9",
+      "logic_location_sha256": "0ba0d092b059943d466fc5d1d5c3c7b8a3a5cd665a0fcf69a231195d13919e9a",
+      "idcodes_written": [
+        "0x0362d093"
       ],
       "idcode_matches_expected": true,
       "routed_drc_checks": 1

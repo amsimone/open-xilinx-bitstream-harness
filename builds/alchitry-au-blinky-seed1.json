@@ -1,0 +1,171 @@
+{
+  "board": "Alchitry Au",
+  "part": "xc7a35tftg256-1",
+  "scope": "Generic counter fixture (openxc7/blinky.v) on the board record's clock and four outputs, programmable logic only. Software reconstruction and Vivado replay; no board programming.",
+  "fixture": {
+    "source": "openxc7/blinky.v",
+    "constraints": "openxc7/board-xdc.py alchitry-au clk led[0] led[1] led[2] led[3]",
+    "board_record": "boards/alchitry-au.json",
+    "source_sha256": "18ec9455350ddd07236e5af7a50eefd22f22023a7b71a7f72ddc8c84d0bc6dbc",
+    "board_record_sha256": "a67e8f238dc26f40ca4c4b50c81c7114cca082cce440a8b9177088922d491186",
+    "software_only_pins": null
+  },
+  "build": {
+    "nextpnr": "\"nextpnr-xilinx\" -- Next Generation Place and Route (Version bc9b234)",
+    "part": "xc7a35tftg256-1",
+    "prjxray": "c9f02d8576042325425824647ab5555b1bc77833",
+    "prjxray_db": "a90f27c1caefee5276f47440f4c730b50519a86f",
+    "seed": "1",
+    "top": "top",
+    "vivado_on_path": "false",
+    "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+  },
+  "inputs_sha256": {
+    "constraints.xdc": "37bdc6a9d7af2ad347e66c1bd9254c9336b73a3701437f4264f96c679ea8754d",
+    "part.yaml": "ef0724733da87455426a0f833642d96e9d206d047f4eb97072c3093f80c40d7d",
+    "source.v": "18ec9455350ddd07236e5af7a50eefd22f22023a7b71a7f72ddc8c84d0bc6dbc",
+    "xc7a35tftg256-1.bin": "6a074c8aab03f45f93a90c33b0ee93c5ed97b440a96670f80973a6b715aa1310"
+  },
+  "artifacts_sha256": {
+    "build.tsv": "ce2873eb113b62aa36b00b92ff305c2581d468cbed5fb4fce1affae1d7c562b6",
+    "design.bit": "36c7d59f9d99e9b01312445376413b410d91f0410a4ca99a181288e3125d2591",
+    "design.fasm": "86c005156e64d4f547c4809f2f7d5d37eb2fe8e50916f2113a6eeb036d7fa26c",
+    "design.frames": "84cdd5189d194a464d5f499d55484a5861d76d4b6d893d5c1d3e6c8f725afef9",
+    "routed.json": "5e8a6d2e532b99a1f83c5b9aa2a2bc3d5f9c4b03f66b8ebeee79dcd4571f7d93",
+    "synthesized.json": "0e055ff1db93a850e33282c5808ca622bf8aa9d01ccc0a9a34b5806f32d49125",
+    "timing.json": "8c1052813ed26ce8302d6c379d0f23f069abdf81e6d9434813eeb7c5467478cc"
+  },
+  "features": {
+    "assignment_conflicts": 0,
+    "bit_mapping": 1256,
+    "by_tile_type": {
+      "CLBLL_L": {
+        "bit_mapping": 39,
+        "no_direct_bits": 4
+      },
+      "CLBLM_R": {
+        "bit_mapping": 1033,
+        "no_direct_bits": 124
+      },
+      "CLK_BUFG_BOT_R": {
+        "bit_mapping": 36,
+        "no_direct_bits": 6
+      },
+      "CLK_BUFG_REBUF": {
+        "bit_mapping": 13
+      },
+      "CLK_HROW_BOT_R": {
+        "bit_mapping": 6,
+        "no_direct_bits": 3
+      },
+      "HCLK_CMT": {
+        "bit_mapping": 4
+      },
+      "HCLK_CMT_L": {
+        "bit_mapping": 1
+      },
+      "HCLK_R": {
+        "bit_mapping": 2
+      },
+      "INT_L": {
+        "bit_mapping": 12,
+        "no_direct_bits": 1
+      },
+      "INT_R": {
+        "bit_mapping": 78,
+        "no_direct_bits": 44
+      },
+      "LIOB33": {
+        "bit_mapping": 12
+      },
+      "LIOB33_SING": {
+        "bit_mapping": 3
+      },
+      "LIOI3": {
+        "bit_mapping": 14,
+        "no_direct_bits": 9
+      },
+      "LIOI3_SING": {
+        "bit_mapping": 3,
+        "no_direct_bits": 1
+      }
+    },
+    "missing_mapping": 0,
+    "nextpnr_enabled_feature_instances": 1448,
+    "no_direct_bits": 192,
+    "part_required_feature_instances": 0,
+    "unique_feature_instances": 1448
+  },
+  "frame_audit": {
+    "assembled_frame_count": 4974,
+    "assigned_bits_in_missing_frames": 0,
+    "expected_set_bits_missing": 0,
+    "observed_set_bits": 1415,
+    "scope": "Frame data before bitstream headers and integrity fields",
+    "set_bits_without_direct_attribution": 0
+  },
+  "project_encoder": {
+    "status": "byte-identical to the OpenXC7 payload",
+    "artifacts_sha256": {
+      "layout.txt": "7e953b7bd75321afca03966923b47941f5a96ebf62406b0ebe473d51f18a484e",
+      "feature-ledger.tsv": "fe5d614e8ee0a603823b2387ad058410963a465c5e88a3f35c4b9f2f382c9b4c",
+      "project.bin": "eceff179432a889bee7c4982da67d94b2ffc8005c10f61af8dda2f86b29ba428",
+      "reference.bin": "eceff179432a889bee7c4982da67d94b2ffc8005c10f61af8dda2f86b29ba428"
+    }
+  },
+  "vivado_fixed_route_replay": {
+    "vivado": "2026.2 build 6713330",
+    "vivado_replay_routes": {
+      "routable nets": 39,
+      "nets with fixed routing": 39,
+      "fully routed nets": 39,
+      "nets with routing errors": 0
+    },
+    "feature_instances_by_evidence": {
+      "clock_cmt_probe_matched": 1,
+      "clock_load_extension_matched": 6,
+      "documented_no_direct_bits_always": 156,
+      "documented_no_direct_bits_default": 36,
+      "fixed_route_vivado_replay_matched": 1247,
+      "open_policy_sets_clock_spine_terminal": 2
+    },
+    "assigned_positions": 1848,
+    "open_set_positions": 1415,
+    "reference_set_positions": 1415,
+    "replay_only_positions_explained_by_pudc_b_pullup": [
+      "00400026_089_22",
+      "00400026_089_30",
+      "00400026_090_22",
+      "00400027_089_21",
+      "00400027_089_23",
+      "00400027_089_29",
+      "00400027_090_17",
+      "00400027_090_23",
+      "00400027_090_29"
+    ],
+    "open_only_positions_seen_with_expanded_clock_load": [
+      "00000b9b_024_01",
+      "00000b9b_073_01",
+      "00000b9b_073_03",
+      "00020b9b_024_01",
+      "00020b9b_024_03",
+      "00020b9b_073_03"
+    ],
+    "open_only_positions_seen_with_pll_load": [
+      "0040151b_050_25"
+    ],
+    "open_only_clock_spine_terminal_positions": [
+      "00020b9b_073_01",
+      "00400b9b_024_03"
+    ],
+    "unresolved_open_only_positions": [],
+    "unresolved_replay_only_positions": [],
+    "vivado_replay_bitstream_sha256": "49ff88c56485afe5606a91cb52deca5274e379c8a173ba30775a47b9746b69b8",
+    "pudc_control_fasm_sha256": "dc50245305d5fecc547d7d1bb26f50d54e050fa4cff02b36583624cd9a22059b",
+    "vivado_expanded_clock_bitstream_sha256": "86f0fa99b5cbb843a1e8ed6d633fa1fc9e6f8316620c4d595a77ca00440178a0",
+    "vivado_cmt_clock_bitstream_sha256": "1aad64da23ad3a04dd5a6d4c49355aa5cb6391b771e1fa61b517455fe78f7ab0",
+    "vivado_clock_spine_sha256": "388e4997907805922c4ecfa0ffc77b4b63232e829dd5a22205091102d3cf921e"
+  },
+  "status": "fixed-route-replay-verified",
+  "hardware": "pending"
+}

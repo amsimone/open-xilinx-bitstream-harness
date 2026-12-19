@@ -1,0 +1,28 @@
+{
+  "board": "Avnet/Digilent ZedBoard",
+  "part": "xc7z020clg484-1",
+  "pin_source": "Digilent/digilent-xdc master, Zedboard-Master.xdc (Avnet, revised 6 June 2016): GCLK = Y9, LD0..LD3 = T22, T21, U22, U21; bank 33 is fixed at 3.3 V and the file sets LVCMOS33 on it. GCLK is the board's 100 MHz oscillator.",
+  "pins": {
+    "clk": {
+      "package_pin": "Y9",
+      "iostandard": "LVCMOS33",
+      "period_ns": 10.0
+    },
+    "led[0]": {
+      "package_pin": "T22",
+      "iostandard": "LVCMOS33"
+    },
+    "led[1]": {
+      "package_pin": "T21",
+      "iostandard": "LVCMOS33"
+    },
+    "led[2]": {
+      "package_pin": "U22",
+      "iostandard": "LVCMOS33"
+    },
+    "led[3]": {
+      "package_pin": "U21",
+      "iostandard": "LVCMOS33"
+    }
+  }
+}
