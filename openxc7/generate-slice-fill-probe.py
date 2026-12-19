@@ -80,6 +80,9 @@ def arith(args, cells, count, v, taps):
                 o5_di[letter] = f"d{number}{letter}"
         di = [o5_di.get(letter) or near() for letter in "ABCD"]
         carry_in = f".CI(co_{chosen.index(below)}[3]), .CYINIT(1'b0)" if chained else f".CI(1'b0), .CYINIT(1'b{rng.getrandbits(1)})"
+        if not chained and args.cyinit_net and rng.random() < args.cyinit_net:
+            # A net on CYINIT enters through AX (PRECYINIT.AX); constants only set C0 and C1.
+            carry_in = f".CI(1'b0), .CYINIT({near()})"
         v.append(f"    wire [3:0] o_{number}, co_{number};")
         v.append(f'    (* BEL = "{site}/CARRY4" *) CARRY4 cc{number} ({carry_in}, '
                  f".DI({{{', '.join(reversed(di))}}}), .S({{{', '.join(reversed(sums))}}}), "
@@ -107,6 +110,8 @@ def main():
                         help="share of the unfilled slices that take a CARRY4 whose DI inputs come through the "
                              "bypass pins (xCY0), with a constant or chained carry-in, and whose sums and carries "
                              "leave the slice (OUTMUX.XOR, OUTMUX.CY)")
+    parser.add_argument("--cyinit-net", type=float, default=0.0,
+                        help="share of unchained CARRY4s whose CYINIT is a nearby net (through AX)")
     parser.add_argument("--o5-di", type=float, default=0.0,
                         help="share of CARRY4 letters whose DI is their own 5LUT output instead of a bypass input")
     parser.add_argument("--chain", type=float, default=0.0,
