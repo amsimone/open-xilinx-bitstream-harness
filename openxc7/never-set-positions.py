@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Count the device positions that no design can set, kept apart from the evidence coverage.
 
-So far one class is counted: INT switch choices that drive an IMUX wire whose node reaches no site pin
-(vivado/DumpDeadImux.java, from RapidWright's device model). A router only routes to sinks, so neither Vivado
+The class counted is INT switch choices that drive a mux output whose node reaches no site pin
+(vivado/DumpDeadImux.java for IMUX wires; vivado/DumpDeadIntMux.java also covers FAN_ALT, BYP_ALT, GFAN, CLK and
+CTRL outputs and follows bounce wires inside INT tiles; both from RapidWright's device model). A router only routes to sinks, so neither Vivado
 nor nextpnr ever takes such a choice. A position counts here only if every Project X-Ray INT feature that sets
-it drives a dead IMUX wire. The report also states how many of those positions any replay has set, which must be
+it drives a dead output. The report also states how many of those positions any replay has set, which must be
 zero for the class to hold.
 
 Usage: never-set-positions.py <device-positions.tsv.gz> <dead-imux.tsv.gz> [--output never-set.json]
@@ -33,7 +34,8 @@ def main():
     beside = {}
     with gzip.open(args.dead_imux, "rt") as source:
         for line in source:
-            tile, wire, neighbour = line.rstrip("\n").split("\t")
+            tile, wire, *rest = line.rstrip("\n").split("\t")
+            neighbour = rest[0] if rest else "-"
             dead[tile].add(wire)
             beside[tile, wire] = neighbour
 
@@ -81,8 +83,8 @@ def main():
         by_column[x] += 1
         by_neighbour[neighbour] += 1
     report = {
-        "class": "INT choices driving an IMUX wire whose node reaches no site pin (RapidWright device model)",
-        "dead_imux_wires": sum(len(wires) for wires in dead.values()),
+        "class": "INT choices driving a mux output (IMUX, or with DumpDeadIntMux also FAN_ALT, BYP_ALT, GFAN, CLK, CTRL) whose node reaches no site pin (RapidWright device model)",
+        "dead_wires": sum(len(wires) for wires in dead.values()),
         "never_set_positions": len(only),
         "of_which_xray_candidates": candidates,
         "of_which_set_by_any_replay": set_by_replay,
