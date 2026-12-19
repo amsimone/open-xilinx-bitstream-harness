@@ -465,6 +465,10 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     claimed = set()
     routes = collections.defaultdict(list)
     inputs = [[None] * 6 for _ in range(count)]
+    for number in range(count):
+        # Reserve the ring net, so no directed input repeats it: Yosys would shrink the LUT and strand the locked
+        # route at an unused pin, which Vivado ties to VCC (hb62: 12 unroutable pins, mostly A6 to D6).
+        inputs[number][ring_pin] = (number - 1) % count
     directed = 0
     new_total = 0
 
