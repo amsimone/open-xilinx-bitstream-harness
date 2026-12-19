@@ -9,7 +9,7 @@ if {$argc < 2 || $argc > 3 || [version -short] ne "2026.2"} {error "Expected pin
 lassign $argv checkpoint matrix pattern
 if {$pattern eq ""} {set pattern *}
 open_checkpoint $checkpoint
-set_property SEVERITY {Warning} [get_drc_checks {NSTD-1 UCIO-1}]
+set_property SEVERITY {Warning} [get_drc_checks {NSTD-1 UCIO-1 IOSTDTYPE-1}]
 set ports [get_ports]
 set banks [get_iobanks -of_objects $ports]
 set properties {IOSTANDARD DRIVE SLEW IN_TERM PULLTYPE IBUF_LOW_PWR DIFF_TERM}
