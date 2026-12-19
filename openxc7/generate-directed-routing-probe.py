@@ -209,9 +209,15 @@ def bram_port(pin):
     return (port, index) if index < BRAM_BUSES[port] else None
 
 
-def bram_instance(number, site, driven):
-    """A RAMB18E1 at site, 18 bits wide on both ports, whose physical pins take the given nets."""
+def bram_instance(number, site, driven, write_enables=None):
+    """A RAMB18E1 at site, 18 bits wide on both ports, whose physical pins take the given nets.
+
+    write_enables gives nets for the WEA and WEBWE bits. Tied to 0, nextpnr sometimes drove them from a LUT when
+    the INT constant ties were taken, and Vivado then found the LUT route on its own ground tie (hb63, hb64)."""
     logical = {bram_port(pin): net for pin, net in driven.items()}
+    for index, net in enumerate(write_enables or ()):
+        bus = "WEA" if index < BRAM_BUSES["WEA"] else "WEBWE"
+        logical[bus, index if bus == "WEA" else index - BRAM_BUSES["WEA"]] = net
     ports = []
     for bus, width in BRAM_BUSES.items():
         bits = [logical.get((bus, index), "1'b0") for index in reversed(range(width))]
@@ -732,7 +738,8 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
             driven = {pin: net_name(net) for pin, net in dsp_driven[site].items()}
             for pin, *_ in hard[site][1]:
                 driven.setdefault(pin, f"state[{rng.randrange(count)}]")
-            lines.append(bram_instance(number, site, driven))
+            enables = [f"state[{rng.randrange(count)}]" for _ in range(BRAM_BUSES["WEA"] + BRAM_BUSES["WEBWE"])]
+            lines.append(bram_instance(number, site, driven, enables))
     nearby = collections.defaultdict(list)
     for number, cell in enumerate(cells):
         match = TILE.match(cell[0])
