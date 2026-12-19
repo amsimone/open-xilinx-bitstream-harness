@@ -57,7 +57,7 @@ def arith(args, cells, count, v, taps):
         below = f"SLICE_X{x}Y{y - 1}"
         # Chained CARRY4s pinned by BEL failed nextpnr's constraint check (cc100 at SLICE_X9Y5 in sf3).
         chained = below in placed and rng.random() < args.chain
-        sums = []
+        sums, o5_di = [], {}
         for letter in "ABCD":
             # Six distinct inputs: Yosys shrinks a LUT with constant or repeated inputs, and the smaller LUT no
             # longer packs beside its pinned CARRY4 (constraint check failure of cc10 in sf4).
@@ -71,7 +71,14 @@ def arith(args, cells, count, v, taps):
             v.append(f'    (* BEL = "{site}/{letter}6LUT" *) LUT6 #(.INIT(64\'h{rng.getrandbits(64):016x})) '
                      f"cl{number}{letter} ({ports}, .O(c{number}{letter}));")
             sums.append(f"c{number}{letter}")
-        di = [near() for _ in range(4)]
+            if rng.random() < args.o5_di:
+                # DI from the letter's own O5 (CARRY4.xCY0); bypass DI left those bits unset in every slice.
+                ports5 = ", ".join(f".I{k}({source})" for k, source in enumerate(sources[:5]))
+                v.append(f"    wire d{number}{letter};")
+                v.append(f'    (* BEL = "{site}/{letter}5LUT" *) LUT5 #(.INIT(32\'h{rng.getrandbits(32):08x})) '
+                         f"cd{number}{letter} ({ports5}, .O(d{number}{letter}));")
+                o5_di[letter] = f"d{number}{letter}"
+        di = [o5_di.get(letter) or near() for letter in "ABCD"]
         carry_in = f".CI(co_{chosen.index(below)}[3]), .CYINIT(1'b0)" if chained else f".CI(1'b0), .CYINIT(1'b{rng.getrandbits(1)})"
         v.append(f"    wire [3:0] o_{number}, co_{number};")
         v.append(f'    (* BEL = "{site}/CARRY4" *) CARRY4 cc{number} ({carry_in}, '
@@ -100,6 +107,8 @@ def main():
                         help="share of the unfilled slices that take a CARRY4 whose DI inputs come through the "
                              "bypass pins (xCY0), with a constant or chained carry-in, and whose sums and carries "
                              "leave the slice (OUTMUX.XOR, OUTMUX.CY)")
+    parser.add_argument("--o5-di", type=float, default=0.0,
+                        help="share of CARRY4 letters whose DI is their own 5LUT output instead of a bypass input")
     parser.add_argument("--chain", type=float, default=0.0,
                         help="share of CARRY4 slices above another that take its carry out (PRECYINIT.CIN)")
     args = parser.parse_args()
