@@ -87,11 +87,16 @@ class Fabric:
         self.pips = {}        # tile type -> dst -> [src]
         self.bits = {}        # tile type -> (dst, src) -> [(minor, bit)] that the choice sets
         self.base = {}        # INT tile -> (frame base, word offset)
+        self.regclk_ties = set()  # INT tiles whose FAN_BOUNCE5 carries the constant tie of a RAMB18 REGCLK pin
         for tile in self.grid.tiles():
             info = self.grid.gridinfo_at_tilename(tile)
             if info.tile_type in ("INT_L", "INT_R"):
                 block = info.bits[BlockType.CLB_IO_CLK]
                 self.base[tile] = (block.base_address, block.offset)
+            elif info.tile_type in ("BRAM_L", "BRAM_R"):
+                x, y = map(int, re.search(r"_X(\d+)Y(\d+)$", tile).groups())
+                side = "INT_L" if info.tile_type == "BRAM_L" else "INT_R"
+                self.regclk_ties.update(f"{side}_X{x}Y{y + dy}" for dy in (0, 4))
         root = Path(database.db_root)
         for tile_type in ("INT_L", "INT_R"):
             data = json.loads((root / f"tile_type_{tile_type}.json").read_text())
@@ -462,6 +467,12 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
                 f"SITEWIRE/{source[4]}/{source[5]}->{origin[1]}/{origin[2]}"]
 
     owner = {}            # node -> net number
+    # nextpnr ties the REGCLK pins of a RAMB18 without output registers through CLK_L<half>.FAN_BOUNCE5 at BRAM
+    # offsets 0 and 4, as Vivado does (nextpnr-xilinx-bram18-regclk-tie.patch). A net there would leak into REGCLK
+    # (hb62: Vivado found 12 fixed routes on the tied pins), so those wires stay out of every directed path.
+    for tile in fabric.regclk_ties:
+        for wire in ("FAN_ALT5", "FAN_BOUNCE5"):
+            owner[fabric.node(tile, wire)] = -1
     claimed = set()
     routes = collections.defaultdict(list)
     inputs = [[None] * 6 for _ in range(count)]
