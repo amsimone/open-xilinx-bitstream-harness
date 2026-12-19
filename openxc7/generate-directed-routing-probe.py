@@ -479,6 +479,21 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
     for tile in fabric.regclk_ties:
         for wire in ("FAN_ALT5", "FAN_BOUNCE5"):
             owner[fabric.node(tile, wire)] = -1
+    hard = hard or {}
+    dsp_sites = sorted(site for site, (kind, _) in hard.items() if kind == "DSP48E1")
+    bram_sites = sorted(site for site, (kind, _) in hard.items() if kind != "DSP48E1")
+    rng.shuffle(dsp_sites)
+    rng.shuffle(bram_sites)
+    dsp_sites = sorted(dsp_sites[:dsp_count])
+    bram_sites = sorted(bram_sites[:bram_count])
+    # nextpnr ties the RAMB18 WEBWE4 to WEBWE7 pins, which the primitive does not have, to ground through GFAN0 or
+    # GFAN1 of the INT tile at BRAM offset 2. With both taken by directed paths it drove them from a LUT instead,
+    # which Vivado cannot replay on its own ground tie (hb63, hb64), so both stay free at every BRAM in use.
+    for site in bram_sites:
+        for pin, int_tile, _, _ in hard[site][1]:
+            if pin.startswith("WE"):
+                for wire in ("GFAN0", "GFAN1"):
+                    owner[fabric.node(int_tile, wire)] = -1
     claimed = set()
     routes = collections.defaultdict(list)
     inputs = [[None] * 6 for _ in range(count)]
@@ -523,13 +538,6 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
         routes[net].append(f"{tile}/{pin_wire}->SITEWIRE/{site}/{letter}{pin + 1}")
 
     # DSP inputs first: their IMUX wires have no other use, so each one is a fresh switch choice.
-    hard = hard or {}
-    dsp_sites = sorted(site for site, (kind, _) in hard.items() if kind == "DSP48E1")
-    bram_sites = sorted(site for site, (kind, _) in hard.items() if kind != "DSP48E1")
-    rng.shuffle(dsp_sites)
-    rng.shuffle(bram_sites)
-    dsp_sites = sorted(dsp_sites[:dsp_count])
-    bram_sites = sorted(bram_sites[:bram_count])
     dsp_driven = {site: {} for site in dsp_sites + bram_sites}
     clb_int_tiles = {cell[2] for cell in cells}
     sinks = [(site, entry) for site in dsp_sites + bram_sites for entry in hard[site][1]]

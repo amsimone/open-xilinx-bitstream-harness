@@ -1,54 +1,69 @@
-# Compare voltage-standard encodings on one placed and routed reference.
-# XC7_PART selects the target part; the default is the Basys 3 part.
-proc xc7_part {} {if {[info exists ::env(XC7_PART)]} {return $::env(XC7_PART)}; return xc7a35tcpg236-1}
-if {$argc != 1} {
-    error "Expected the fixed-route timing-probe checkpoint"
+# Apply I/O standard cases to every port of a routed checkpoint and write one bitstream per case.
+# The settings table has rows: case, property, value. A case sets IOSTANDARD first, then its other port
+# properties in table order; INTERNAL_VREF rows go on every I/O bank in use. Each case starts from the
+# checkpoint's own port properties. Settings Vivado rejects, and cases whose bitstream fails, go to rejected.tsv.
+# A property written <port>.<property> applies to that port only; other rows apply to the ports matching the
+# optional pattern argument (all ports by default).
+# Usage: vivado -mode batch -source io_standard_sweep.tcl -tclargs <checkpoint> <settings.tsv> [port pattern]
+if {$argc < 2 || $argc > 3 || [version -short] ne "2026.2"} {error "Expected pinned Vivado, a checkpoint and a settings table"}
+lassign $argv checkpoint matrix pattern
+if {$pattern eq ""} {set pattern *}
+open_checkpoint $checkpoint
+set_property SEVERITY {Warning} [get_drc_checks {NSTD-1 UCIO-1}]
+set ports [get_ports]
+set banks [get_iobanks -of_objects $ports]
+set properties {IOSTANDARD DRIVE SLEW IN_TERM PULLTYPE IBUF_LOW_PWR DIFF_TERM}
+set base {}
+foreach port $ports {
+    foreach property $properties {dict set base $port $property [get_property $property $port]}
 }
-if {[version -short] ne "2026.2" ||
-        ![regexp {SW Build ([0-9]+)} [version] -> build] || $build ne "6713330"} {
-    error "Expected Vivado 2026.2 SW build 6713330"
+set routes [get_property ROUTE [get_nets -hierarchical]]
+set file [open $matrix r]
+gets $file
+set cases {}
+set order {}
+while {[gets $file row] >= 0} {
+    lassign [split $row "\t"] case property value
+    if {![dict exists $cases $case]} {lappend order $case}
+    dict lappend cases $case [list $property $value]
 }
-open_checkpoint [lindex $argv 0]
-set ports [get_ports {clk switch0 switch1 led}]
-set output [get_ports led]
-if {[get_property PART [current_design]] ne [xc7_part] ||
-        [llength $ports] != 4 || [llength [get_ports]] != 4 ||
-        [get_property PACKAGE_PIN $output] ne "U16"} {
-    error "Expected the fixed Basys 3 timing-probe I/O layout"
-}
-set pins [get_property PACKAGE_PIN $ports]
-set nets [get_nets -hierarchical]
-set initial_routes [get_property ROUTE $nets]
-report_route_status -file route-status.rpt
-set cases [open io-standards.tsv w]
-puts $cases "case\tport\tpin\tstandard\tdrive\tslew"
-foreach {case standard drive slew} {
-    lvcmos33 LVCMOS33 4 SLOW
-    lvcmos25 LVCMOS25 4 SLOW
-    lvcmos18 LVCMOS18 4 SLOW
-    lvcmos15 LVCMOS15 4 SLOW
-    lvcmos12 LVCMOS12 4 SLOW
-    lvttl LVTTL 4 SLOW
-    lvcmos33_fast LVCMOS33 4 FAST
-    lvcmos25_fast LVCMOS25 4 FAST
-    lvcmos18_fast LVCMOS18 4 FAST
-} {
-    set_property IOSTANDARD $standard $ports
-    set_property DRIVE $drive $output
-    set_property SLEW $slew $output
-    if {[get_property DRIVE $output] != $drive ||
-            [string toupper [get_property SLEW $output]] ne $slew ||
-            [get_property PACKAGE_PIN $ports] ne $pins ||
-            [get_property ROUTE $nets] ne $initial_routes} {
-        error "I/O controls or routes changed unexpectedly in $case"
-    }
-    foreach port $ports pin $pins measured [get_property IOSTANDARD $ports] {
-        if {$measured ne $standard} {
-            error "$port uses $measured, expected $standard in $case"
+close $file
+set rejected [open rejected.tsv a]
+foreach case $order {
+    if {[file exists $case.bit]} {continue}
+    foreach bank $banks {reset_property -quiet INTERNAL_VREF $bank}
+    foreach port $ports {
+        foreach property [lrange $properties 1 end] {reset_property -quiet $property $port}
+        set_property IOSTANDARD [dict get $base $port IOSTANDARD] $port
+        foreach property [lrange $properties 1 end] {
+            set value [dict get $base $port $property]
+            if {$value ne ""} {set_property -quiet $property $value $port}
         }
-        puts $cases "$case\t$port\t$pin\t$measured\t$drive\t$slew"
     }
-    flush $cases
-    write_bitstream "$case.bit"
+    set settings [dict get $cases $case]
+    set settings [concat [lsearch -all -inline -glob -index 0 $settings *IOSTANDARD] \
+        [lsearch -all -inline -not -glob -index 0 $settings *IOSTANDARD]]
+    set failed 0
+    foreach entry $settings {
+        lassign $entry property value
+        if {$property eq "INTERNAL_VREF"} {
+            set objects $banks
+        } elseif {[string first . $property] > 0} {
+            lassign [split $property .] port property
+            set objects [get_ports $port]
+        } else {
+            set objects [get_ports $pattern]
+        }
+        if {[catch {set_property $property $value $objects} message]} {
+            puts $rejected [join [list $case $property $value [string map {"\n" " "} $message]] "\t"]
+            set failed 1
+        }
+    }
+    if {$failed} {flush $rejected; continue}
+    if {[get_property ROUTE [get_nets -hierarchical]] ne $routes} {error "Routes changed in $case"}
+    if {[catch {write_bitstream -force $case.bit} message]} {
+        puts $rejected [join [list $case - - [string map {"\n" " "} $message]] "\t"]
+    }
+    flush $rejected
 }
-close $cases
+close $rejected
