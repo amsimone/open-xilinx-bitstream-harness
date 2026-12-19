@@ -746,8 +746,9 @@ def generate(fabric, layout, seed, letters, ring_pin, depth2, fraction=1.0, pass
             driven = {pin: net_name(net) for pin, net in dsp_driven[site].items()}
             for pin, *_ in hard[site][1]:
                 driven.setdefault(pin, f"state[{rng.randrange(count)}]")
-            enables = [f"state[{rng.randrange(count)}]" for _ in range(BRAM_BUSES["WEA"] + BRAM_BUSES["WEBWE"])]
-            lines.append(bram_instance(number, site, driven, enables))
+            # Write enables stay tied to 0: driven from flip-flops, fasm2bels paired the logical WEBWE bits with
+            # other physical pins than nextpnr did, and Vivado found the fixed routes on the wrong pins (hb63).
+            lines.append(bram_instance(number, site, driven))
     nearby = collections.defaultdict(list)
     for number, cell in enumerate(cells):
         match = TILE.match(cell[0])
