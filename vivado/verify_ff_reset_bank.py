@@ -141,11 +141,18 @@ def main():
     }
     if transfer:
         model = json.loads(args.model.read_text())
-        if model["part"] != PART or model["status"] != "controlled-ff-reset-extracted":
-            raise ValueError("Expected the Basys 3 FF reset extraction model")
+        if model["status"] != "controlled-ff-reset-extracted":
+            raise ValueError("Expected an extracted FF reset model")
         templates = model["templates"]
+        # The templates are tile-relative, so a model extracted on another part can predict this one
+        # when it covers every tile type in the bank.
+        missing = {entry["type"] for entry in tiles.values()} - templates.keys()
+        if missing:
+            raise ValueError(f"The FF reset model has no templates for {sorted(missing)}")
         mapped = mapped_positions(names, tiles, templates)
         evidence["model_sha256"] = digest(args.model)
+        if model["part"] != PART:
+            evidence["model_part"] = model["part"]
         evidence["predicted_changes"] = {
             case: digest_positions(mapped[name][0] for name in selected)
             for case, selected in cases.items()

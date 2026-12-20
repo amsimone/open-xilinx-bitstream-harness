@@ -7,7 +7,7 @@ if {$argc != 2 || [version -short] ne "2026.2" ||
 lassign $argv bank plan
 open_checkpoint [file join $bank bank.dcp]
 if {[get_property PART [current_design]] ne [xc7_part]} {
-    error "Expected the Basys 3 part"
+    error "Expected a [xc7_part] checkpoint"
 }
 
 set placements {}
