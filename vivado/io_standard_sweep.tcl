@@ -14,10 +14,14 @@ set_property SEVERITY {Warning} [get_drc_checks {NSTD-1 UCIO-1 IOSTDTYPE-1}]
 set ports [get_ports]
 set banks [get_iobanks -of_objects $ports]
 set properties {IOSTANDARD DRIVE SLEW IN_TERM PULLTYPE IBUF_LOW_PWR DIFF_TERM}
-set base {}
-foreach port $ports {
-    foreach property $properties {dict set base $port $property [get_property $property $port]}
+proc port_defaults {ports properties} {
+    set base {}
+    foreach port $ports {
+        foreach property $properties {dict set base [get_property NAME $port] $property [get_property $property $port]}
+    }
+    return $base
 }
+set base [port_defaults $ports $properties]
 set routes [get_property ROUTE [get_nets -hierarchical]]
 set file [open $matrix r]
 gets $file
@@ -35,9 +39,9 @@ foreach case $order {
     foreach bank $banks {reset_property -quiet INTERNAL_VREF $bank}
     foreach port $ports {
         foreach property [lrange $properties 1 end] {reset_property -quiet $property $port}
-        set_property IOSTANDARD [dict get $base $port IOSTANDARD] $port
+        set_property IOSTANDARD [dict get $base [get_property NAME $port] IOSTANDARD] $port
         foreach property [lrange $properties 1 end] {
-            set value [dict get $base $port $property]
+            set value [dict get $base [get_property NAME $port] $property]
             if {$value ne ""} {set_property -quiet $property $value $port}
         }
     }
@@ -70,6 +74,8 @@ foreach case $order {
         set_property SEVERITY {Warning} [get_drc_checks {NSTD-1 UCIO-1 IOSTDTYPE-1}]
         set ports [get_ports]
         set banks [get_iobanks -of_objects $ports]
+        set base [port_defaults $ports $properties]
+        set routes [get_property ROUTE [get_nets -hierarchical]]
         continue
     }
     if {[catch {write_bitstream -force $case.bit} message]} {

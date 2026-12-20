@@ -50,6 +50,8 @@ foreach case $order {
         set_property SEVERITY {Warning} [get_drc_checks {NSTD-1 UCIO-1 REQP-49}]
         set cells [get_cells -hierarchical]
         set nets [get_nets -hierarchical]
+        set routes [get_property ROUTE $nets]
+        set placement [get_property LOC $cells]
         continue
     }
     if {[catch {write_bitstream -force $case.bit} message]} {
