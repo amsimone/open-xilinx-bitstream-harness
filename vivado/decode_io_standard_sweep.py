@@ -27,6 +27,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("run", type=Path)
     parser.add_argument("pins", type=Path, help="the design's XDC, read for PACKAGE_PIN")
+    parser.add_argument("--inputs", default="clk", help="regular expression for the input ports' names")
     parser.add_argument("--toolchain", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     database = xc7target.database(args.toolchain)
@@ -44,7 +45,7 @@ def main():
         x, y = re.fullmatch(r"IOB_X(\d+)Y(\d+)", site).groups()
         for member in (site_tile[site], site_tile.get(f"ILOGIC_X{x}Y{y}")):
             if member:
-                used[member].add((int(y) % 2, "in" if port == "clk" else "io"))
+                used[member].add((int(y) % 2, "in" if re.fullmatch(args.inputs, port) else "out/io"))
     # Tiles with no used pad still take bank-wide settings; they form groups of their own (pads ()).
     io_tiles = {name for name, tile in tilegrid.items()
                 if re.match(r"[LR]IO[BI]", tile["type"]) and "CLB_IO_CLK" in tile.get("bits", {})}

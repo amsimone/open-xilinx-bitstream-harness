@@ -3,11 +3,12 @@
 # properties in table order; INTERNAL_VREF rows go on every I/O bank in use. Each case starts from the
 # checkpoint's own port properties. Settings Vivado rejects, and cases whose bitstream fails, go to rejected.tsv.
 # A property written <port>.<property> applies to that port only; other rows apply to the ports matching the
-# optional pattern argument (all ports by default).
+# optional pattern argument, comma-separated (all ports by default).
 # Usage: vivado -mode batch -source io_standard_sweep.tcl -tclargs <checkpoint> <settings.tsv> [port pattern]
 if {$argc < 2 || $argc > 3 || [version -short] ne "2026.2"} {error "Expected pinned Vivado, a checkpoint and a settings table"}
 lassign $argv checkpoint matrix pattern
 if {$pattern eq ""} {set pattern *}
+set pattern [split $pattern ,]
 open_checkpoint $checkpoint
 set_property SEVERITY {Warning} [get_drc_checks {NSTD-1 UCIO-1 IOSTDTYPE-1}]
 set ports [get_ports]

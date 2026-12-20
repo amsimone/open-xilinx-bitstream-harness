@@ -20,11 +20,12 @@ from pathlib import Path
 VALUE = re.compile(r"^(\d+)'([bh])([0-9a-fA-F_]+)$")
 
 
-def attribute_bits(path, cell, skip):
+def attribute_bits(path, cell, skip, skip_pattern=None):
     bits = []
     for line in path.read_text().splitlines()[1:]:
         fields = line.split()
-        if len(fields) < 4 or fields[1] not in ("binary", "hex") or fields[2] != "false" or fields[0] in skip:
+        if len(fields) < 4 or fields[1] not in ("binary", "hex") or fields[2] != "false" or fields[0] in skip \
+                or (skip_pattern and re.fullmatch(skip_pattern, fields[0])):
             continue
         match = VALUE.match(fields[3])
         if not match:
@@ -47,13 +48,17 @@ def main():
     parser.add_argument("cells", nargs="+", help="cell names; reads <dir>/<cell>-properties.tsv")
     parser.add_argument("--properties-dir", type=Path, default=Path("."))
     parser.add_argument("--skip", action="append", default=[], help="attribute to leave at its default")
+    parser.add_argument("--skip-pattern", help="regular expression for attributes to leave at their defaults")
+    parser.add_argument("--properties-file", type=Path,
+                        help="one report_property file for every cell, when all cells share their defaults")
     parser.add_argument("--heldout", type=int, default=4)
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
 
     bits = []
     for cell in args.cells:
-        bits += attribute_bits(args.properties_dir / f"{cell}-properties.tsv", cell, set(args.skip))
+        path = args.properties_file or args.properties_dir / f"{cell}-properties.tsv"
+        bits += attribute_bits(path, cell, set(args.skip), args.skip_pattern)
     width = (len(bits) + 1).bit_length()
     rng = random.Random(args.seed)
     cases = {"base": set()}
