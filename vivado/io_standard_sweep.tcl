@@ -61,7 +61,17 @@ foreach case $order {
         }
     }
     if {$failed} {flush $rejected; continue}
-    if {[get_property ROUTE [get_nets -hierarchical]] ne $routes} {error "Routes changed in $case"}
+    if {[get_property ROUTE [get_nets -hierarchical]] ne $routes} {
+        # The setting changed routing (BLVDS_25 on an OBUFDS); skip the case and start again from the checkpoint.
+        puts $rejected [join [list $case - - "routes changed"] "\t"]
+        flush $rejected
+        close_design
+        open_checkpoint $checkpoint
+        set_property SEVERITY {Warning} [get_drc_checks {NSTD-1 UCIO-1 IOSTDTYPE-1}]
+        set ports [get_ports]
+        set banks [get_iobanks -of_objects $ports]
+        continue
+    }
     if {[catch {write_bitstream -force $case.bit} message]} {
         puts $rejected [join [list $case - - [string map {"\n" " "} $message]] "\t"]
     }

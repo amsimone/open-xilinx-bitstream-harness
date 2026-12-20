@@ -84,12 +84,11 @@ def main():
     for i in range(len(bits)):
         key = tuple(i in flipped[c] for c in coded)
         signature.setdefault(key, []).append(i)
-    changed = set()
-    for c in coded:
-        changed |= images[c] ^ base
+    deltas = {c: images[c] ^ base for c in coded}
+    changed = set().union(*deltas.values())
     decoded, unresolved = {}, []
     for position in sorted(changed):
-        key = tuple(position in (images[c] ^ base) for c in coded)
+        key = tuple(position in deltas[c] for c in coded)
         match = signature.get(key, [])
         if len(match) == 1:
             b = bits[match[0]]
@@ -99,10 +98,8 @@ def main():
             unresolved.append(position)
     checks = {}
     for c in heldout:
-        predicted = set(base)
-        for position, (cell, prop, bit, _, _) in decoded.items():
-            if index[cell, prop, bit] in flipped[c]:
-                predicted ^= {position}
+        predicted = base ^ {position for position, (cell, prop, bit, _, _) in decoded.items()
+                            if index[cell, prop, bit] in flipped[c]}
         scope = set(decoded)
         diff = sorted((predicted ^ images[c]) & scope)
         checks[c] = {"flipped_bits": len(flipped[c]), "mismatches_in_decoded_positions": diff,

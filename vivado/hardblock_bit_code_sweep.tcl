@@ -42,7 +42,15 @@ foreach case $order {
     }
     flush $rejected
     if {[get_property ROUTE $nets] ne $routes || [get_property LOC $cells] ne $placement} {
-        error "Placement or routes changed in $case"
+        # The setting changed placement or routing (a BRAM width, say); skip the case and reopen the checkpoint.
+        puts $rejected [join [list $case - - - "placement or routes changed"] "\t"]
+        flush $rejected
+        close_design
+        open_checkpoint $checkpoint
+        set_property SEVERITY {Warning} [get_drc_checks {NSTD-1 UCIO-1 REQP-49}]
+        set cells [get_cells -hierarchical]
+        set nets [get_nets -hierarchical]
+        continue
     }
     if {[catch {write_bitstream -force $case.bit} message]} {
         puts $rejected [join [list $case - - - [string map {"\n" " "} $message]] "\t"]
