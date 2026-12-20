@@ -214,10 +214,17 @@ def main():
         if args.model is None:
             parser.error("Transfer prediction and verification require --model")
         model = json.loads(args.model.read_text())
-        if model["part"] != PART or model["pin_map"] != PIN_MAP:
-            raise ValueError("Transfer model uses a different part or pin mapping")
+        if model["pin_map"] != PIN_MAP:
+            raise ValueError("Transfer model uses a different pin mapping")
         templates = model["templates"]
+        # The templates are tile-relative, so a model extracted on another part can predict this one
+        # when it covers every tile type in the bank.
+        missing = {entry["type"] for entry in tiles.values()} - templates.keys()
+        if missing:
+            raise ValueError(f"The LUT INIT model has no templates for {sorted(missing)}")
         prediction["model_sha256"] = digest(args.model)
+        if model["part"] != PART:
+            prediction["model_part"] = model["part"]
         coverage = case_model(tiles, templates, [(1 << ROLE_BITS) - 1] * SLOTS)
         if sum(mask.bit_count() for mask in coverage.values()) != requested["positions"]:
             raise ValueError("The transfer prediction aliases physical LUT INIT roles")
