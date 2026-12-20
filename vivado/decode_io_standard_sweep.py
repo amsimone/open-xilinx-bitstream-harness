@@ -72,13 +72,18 @@ def main():
 
     with (args.run / "settings.tsv").open() as source:
         cases = list(dict.fromkeys(row["case"] for row in csv.DictReader(source, delimiter="\t")))
+    rerouted = set()
+    if (args.run / "rejected.tsv").exists():
+        with (args.run / "rejected.tsv").open() as source:
+            rerouted = {line.split("\t")[0] for line in source if line.rstrip("\n").endswith("\trerouted")}
     base = image("base")
-    decoded, outside, checks = defaultdict(list), defaultdict(list), {}
+    decoded, outside, checks, ignored = defaultdict(list), defaultdict(list), {}, {}
     for case in cases:
         if case == "base" or not (args.run / f"{case}.bit").exists():
             continue
         delta = image(case) ^ base
         per_tile = defaultdict(set)
+        ignored[case] = 0
         for frame, word, bit in delta:
             where = locate(frame, word)
             key = f"{frame:08x}_{word:03d}_{bit:02d}"
@@ -86,6 +91,10 @@ def main():
                 outside[key].append(case)
                 continue
             name, kind, rel_frame, rel_word = where
+            if not re.match(r"[LR]IO|HCLK_IOI", kind):
+                # Routing: ignored in a rerouted case, a failure in any other.
+                ignored[case] += 1
+                continue
             per_tile[name].add((rel_frame, rel_word * 32 + bit))
             decoded[key].append(case)
         groups = defaultdict(lambda: defaultdict(list))
@@ -95,9 +104,11 @@ def main():
         inconsistent = {f"{kind}/{pads}": len(patterns) for (kind, pads), patterns in groups.items()
                         if len(patterns) > 1}
         stray = sorted({name for name in per_tile if name not in used})
-        checks[case] = {"changed": len(delta), "inconsistent_groups": inconsistent, "other_tiles": stray}
+        checks[case] = {"changed": len(delta), "inconsistent_groups": inconsistent, "other_tiles": stray,
+                        "rerouted": case in rerouted, "non_io_changes": ignored[case]}
     report = {"cases": len(checks), "decoded_positions": len(decoded), "outside_windows": len(outside),
-              "failed_cases": sorted(c for c, v in checks.items() if v["inconsistent_groups"]),
+              "failed_cases": sorted(c for c, v in checks.items()
+                                     if v["inconsistent_groups"] or (v["non_io_changes"] and not v["rerouted"])),
               "checks": checks, "decoded": {k: sorted(v) for k, v in sorted(decoded.items())},
               "outside": {k: sorted(v) for k, v in sorted(outside.items())}}
     (args.run / "decoded.json").write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")

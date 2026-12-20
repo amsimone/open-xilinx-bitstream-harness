@@ -4,9 +4,12 @@
 # checkpoint's own port properties. Settings Vivado rejects, and cases whose bitstream fails, go to rejected.tsv.
 # A property written <port>.<property> applies to that port only; other rows apply to the ports matching the
 # optional pattern argument, comma-separated (all ports by default).
-# Usage: vivado -mode batch -source io_standard_sweep.tcl -tclargs <checkpoint> <settings.tsv> [port pattern]
-if {$argc < 2 || $argc > 3 || [version -short] ne "2026.2"} {error "Expected pinned Vivado, a checkpoint and a settings table"}
-lassign $argv checkpoint matrix pattern
+# With the fourth argument "reroute", a case whose setting changes routing (pseudo-differential standards) is
+# routed again and written; the checkpoint is then reopened for the next case. Only I/O tile changes of such cases
+# count, which decode_io_standard_sweep.py checks tile by tile.
+# Usage: vivado -mode batch -source io_standard_sweep.tcl -tclargs <checkpoint> <settings.tsv> [port pattern] [reroute]
+if {$argc < 2 || $argc > 4 || [version -short] ne "2026.2"} {error "Expected pinned Vivado, a checkpoint and a settings table"}
+lassign $argv checkpoint matrix pattern mode
 if {$pattern eq ""} {set pattern *}
 set pattern [split $pattern ,]
 open_checkpoint $checkpoint
@@ -66,8 +69,14 @@ foreach case $order {
     }
     if {$failed} {flush $rejected; continue}
     if {[get_property ROUTE [get_nets -hierarchical]] ne $routes} {
-        # The setting changed routing (BLVDS_25 on an OBUFDS); skip the case and start again from the checkpoint.
-        puts $rejected [join [list $case - - "routes changed"] "\t"]
+        # The setting changed routing (BLVDS_25 on an OBUFDS); skip the case, or route and write it in reroute mode,
+        # and start again from the checkpoint.
+        if {$mode eq "reroute" && ![catch {route_design} message] && ![catch {write_bitstream -force $case.bit} message]} {
+            puts $rejected [join [list $case - - "rerouted"] "\t"]
+        } else {
+            puts $rejected [join [list $case - - "routes changed"] "\t"]
+            file delete -force $case.bit
+        }
         flush $rejected
         close_design
         open_checkpoint $checkpoint
