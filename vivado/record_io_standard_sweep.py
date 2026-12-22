@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Turn decoded I/O standard sweeps into a controlled definitions record.
+"""Turn decoded I/O standard or uniform hard-block sweeps into a controlled definitions record.
 
-Each run must have passed decode_io_standard_sweep.py with every case consistent across its tile groups and no
-change outside the tile windows. Every changed position is recorded with the cases that change it; the
+Each run must have passed decode_io_standard_sweep.py or decode_uniform_sweep.py with every case consistent
+across its tile groups and no change outside the tile windows. Every changed position is recorded with the cases that change it; the
 controlled frame masks cover exactly those positions.
 """
 
@@ -24,6 +24,10 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("runs", nargs="+", type=Path)
     parser.add_argument("--scope", required=True)
+    parser.add_argument("--status", default="controlled-io-standard-sweep-verified")
+    parser.add_argument("--evidence", default=("I/O standard sweeps of placed and routed Vivado designs on every "
+                                               "bonded pin; each case changed the same tile-relative positions in "
+                                               "every I/O tile used the same way"))
     args = parser.parse_args()
     positions, runs = collections.defaultdict(list), {}
     for run in args.runs:
@@ -49,10 +53,9 @@ def main():
         patterns[key].append(frame)
     record = {
         "part": PART,
-        "status": "controlled-io-standard-sweep-verified",
+        "status": args.status,
         "scope": args.scope,
-        "evidence_level": ("I/O standard sweeps of placed and routed Vivado designs on every bonded pin; each case "
-                           "changed the same tile-relative positions in every I/O tile used the same way"),
+        "evidence_level": args.evidence,
         "runs": runs,
         "positions": {position: sorted(cases) for position, cases in sorted(positions.items())},
         "controlled_frame_masks": [
