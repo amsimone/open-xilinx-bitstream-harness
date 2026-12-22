@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Turn the CARRY4 variant comparison of one part (run in the build directory) into a run directory that
+"""Turn the two-variant comparison of one part (run in the build directory) into a run directory that
 record_io_standard_sweep.py reads: settings.tsv names the two variants, decoded.json the positions."""
 import json, os, sys
 part = sys.argv[1]
+property, sources = (sys.argv[2], sys.argv[3:5]) if len(sys.argv) > 2 else ("DI_SOURCE", ("LUT6_2 O5", "flip-flop through the bypass input"))
 report = json.load(open(f"variant-{part}.json"))
 run = f"part-{part}"
 os.makedirs(run, exist_ok=True)
 with open(f"{run}/settings.tsv", "w") as out:
     out.write("case\tcell\tproperty\tvalue\n")
-    for variant, source in (("o5", "LUT6_2 O5"), ("ax", "flip-flop through the bypass input")):
+    for variant, source in zip(("o5", "ax"), sources):
         for line in open(f"{variant}-{part}-cells.txt"):
-            out.write(f"{variant}\t{line.split()[0]}\tDI_SOURCE\t{source}\n")
+            out.write(f"{variant}\t{line.split()[0]}\t{property}\t{source}\n")
 for variant in ("o5", "ax"):
     target = f"{run}/{variant}.bit"
     if not os.path.lexists(target):
