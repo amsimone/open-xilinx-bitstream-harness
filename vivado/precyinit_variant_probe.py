@@ -15,7 +15,7 @@ n = len(sites)
 index = {site: k for k, site in enumerate(sites)}
 out = [f"// PRECYINIT probe, variant {variant}, {n} slices.",
        "module precyinit_probe(input wire clk, input wire switch0, output wire led);",
-       f"    wire [{4 * n - 1}:0] q, o, s, di, co3;"]
+       f"    wire [{4 * n - 1}:0] q, o, s, di;"] + [f"    wire [3:0] co{k};" for k in range(n)]
 used = []
 for k, site in enumerate(sites):
     x, y = map(int, re.match(r"SLICE_X(\d+)Y(\d+)", site).groups())
@@ -29,7 +29,7 @@ for k, site in enumerate(sites):
                    f"(.C(clk), .CE(1'b1), .R(1'b0), .D(o[{bit}] ^ 1'b0), .Q(q[{bit}]));")
     below = f"SLICE_X{x}Y{y - 1}"
     if variant == "cin" and below in index:
-        carry_in = f".CI(co3[{index[below]}]), .CYINIT(1'b0)"
+        carry_in = f".CI(co{index[below]}[3]), .CYINIT(1'b0)"
         used.append(site)
     elif variant == "ax":
         carry_in = f".CI(1'b0), .CYINIT(q[{4 * ((k + 2) % n) + 1}])"
@@ -39,7 +39,6 @@ for k, site in enumerate(sites):
         used.append(site)
     else:
         carry_in = ".CI(1'b0), .CYINIT(1'b0)"
-    out.append(f'    wire [3:0] co{k};\n    assign co3[{k}] = co{k}[3];')
     out.append(f'    (* DONT_TOUCH = "TRUE", LOC = "{site}" *) CARRY4 c{k} ({carry_in}, .DI(di[{4 * k + 3}:{4 * k}]), '
                f".S(s[{4 * k + 3}:{4 * k}]), .O(o[{4 * k + 3}:{4 * k}]), .CO(co{k}));")
 out += ["    assign led = q[0] ^ switch0;", "endmodule", ""]
