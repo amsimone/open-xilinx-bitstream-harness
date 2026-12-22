@@ -32,7 +32,13 @@ def main():
     part = database / PART / "part.yaml"
     tilegrid = json.loads((database / "xc7a50t" / "tilegrid.json").read_text())
     site_tile = {site: name for name, tile in tilegrid.items() for site in tile.get("sites", {})}
-    hosts = {site_tile[line.split()[1]] for path in args.cells for line in path.read_text().splitlines()}
+    # Tiles are grouped by type and by which of their sites hold an instance (a BRAM tile may hold one or two).
+    hosts = defaultdict(set)
+    for path in args.cells:
+        for line in path.read_text().splitlines():
+            site = line.split()[1]
+            tile = site_tile[site]
+            hosts[tile].add(sorted(tilegrid[tile]["sites"]).index(site))
     windows = []
     for name, tile in tilegrid.items():
         block = tile.get("bits", {}).get("CLB_IO_CLK")
@@ -69,15 +75,19 @@ def main():
             decoded[key].append(case)
         patterns = defaultdict(lambda: defaultdict(list))
         for name, pattern in per_tile.items():
-            patterns[tilegrid[name]["type"]][frozenset(pattern)].append(name)
+            group = (tilegrid[name]["type"], tuple(sorted(hosts.get(name, ()))))
+            patterns[group][frozenset(pattern)].append(name)
         problems = {}
-        for kind, by_pattern in patterns.items():
-            hosting = {name for name in hosts if tilegrid[name]["type"] == kind}
+        for group in set(patterns) | {(tilegrid[name]["type"], tuple(sorted(sites))) for name, sites in hosts.items()}:
+            by_pattern = patterns.get(group, {})
+            hosting = {name for name, sites in hosts.items()
+                       if (tilegrid[name]["type"], tuple(sorted(sites))) == group}
             changed = {name for names in by_pattern.values() for name in names}
-            if len(by_pattern) > 1 or (hosting and changed != hosting):
-                problems[kind] = {"patterns": len(by_pattern), "changed": len(changed), "hosting": len(hosting)}
+            if len(by_pattern) > 1 or (hosting and changed and changed != hosting):
+                problems[f"{group[0]}/{group[1]}"] = {"patterns": len(by_pattern), "changed": len(changed),
+                                                      "hosting": len(hosting)}
         checks[case] = {"changed": len(delta), "inconsistent_groups": problems,
-                        "tile_types": sorted(patterns)}
+                        "tile_types": sorted({kind for kind, _ in patterns})}
     report = {"cases": len(checks), "decoded_positions": len(decoded), "outside_windows": len(outside),
               "failed_cases": sorted(c for c, v in checks.items() if v["inconsistent_groups"]),
               "checks": checks, "decoded": {k: sorted(v) for k, v in sorted(decoded.items())},
