@@ -22,7 +22,7 @@ for k, site in enumerate(sites):
     for i, letter in enumerate("ABCD"):
         bit = 4 * k + i
         near = lambda d: 4 * ((k + d) % n) + (i + d) % 4
-        out.append(f'    (* DONT_TOUCH = "TRUE" *) LUT6_2 '
+        out.append(f'    LUT6_2 '
                    f"#(.INIT(64'h6666666688888888)) l{bit} (.I0(q[{near(1)}]), .I1(q[{near(n - 1)}]), .I2(1'b0), "
                    f".I3(1'b0), .I4(1'b0), .I5(1'b1), .O6(s[{bit}]), .O5(di[{bit}]));")
         out.append(f'    (* DONT_TOUCH = "TRUE", LOC = "{site}", BEL = "{letter}FF" *) FDRE f{bit} '
