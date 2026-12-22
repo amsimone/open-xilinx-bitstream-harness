@@ -11,6 +11,7 @@ attribute. Writes decoded.json in the form record_io_standard_sweep.py reads.
 import argparse
 import csv
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -38,7 +39,9 @@ def main():
         for line in path.read_text().splitlines():
             site = line.split()[1]
             tile = site_tile[site]
-            hosts[tile].add(sorted(tilegrid[tile]["sites"]).index(site))
+            # A single-pad I/O tile holds an even pad in one bank position and an odd one in another, so the row
+            # parity is part of the key as well.
+            hosts[tile].add((sorted(tilegrid[tile]["sites"]).index(site), int(re.search(r"Y(\d+)$", site)[1]) % 2))
     windows = []
     for name, tile in tilegrid.items():
         block = tile.get("bits", {}).get("CLB_IO_CLK")
@@ -47,10 +50,11 @@ def main():
                             tile["type"]))
 
     def locate(frame, word):
-        for first, frames, offset, words, name, kind in windows:
-            if first <= frame < first + frames and offset <= word < offset + words:
-                return name, kind, frame - first, word - offset
-        return None
+        # Windows overlap (IOB and INT tiles share frames with I/O logic and DSP tiles): prefer a hosting tile.
+        found = [(name not in hosts, name, kind, frame - first, word - offset)
+                 for first, frames, offset, words, name, kind in windows
+                 if first <= frame < first + frames and offset <= word < offset + words]
+        return min(found)[1:] if found else None
 
     def image(case):
         return {(int(f, 16), w, b) for f, w, b in read_stream(args.toolchain, part, args.run / f"{case}.bit")}
