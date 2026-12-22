@@ -360,6 +360,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-single-setting-sweep-verified",
                 "controlled-io-standard-sweep-verified",
                 "controlled-uniform-sweep-verified",
+                "controlled-tile-variant-verified",
                 "controlled-phaser-reference-clock-channel-roles-verified",
                 "controlled-phaser-reference-clock-absolute-profiles-verified",
                 "controlled-config-center-verified",
