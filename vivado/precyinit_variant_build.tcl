@@ -1,14 +1,16 @@
-# Usage: precyinit_variant_build.tcl <variant c0|c1|ax|cin> <part 0-3> <any placed Basys 3 checkpoint, for the site list>: place a CARRY4 at
-# every slice in a quarter of the slice columns (see precyinit_variant_probe.py).
+# Usage: precyinit_variant_build.tcl <variant c0|c1|ax|cin> <part 0-7> <any placed Basys 3 checkpoint, for the site list>: place a CARRY4 at
+# every slice of the columns of one parity (part % 2) in a quarter of the slice columns (part / 2), so that routing is
+# not congested and carry chains stay whole (see precyinit_variant_probe.py).
 lassign $argv variant part checkpoint
 set here [file dirname [file normalize [info script]]]
-set quarter $part
+set quarter [expr {$part / 2}]
+set parity [expr {$part % 2}]
 open_checkpoint $checkpoint
 set all [lsort -dictionary [get_sites -filter {SITE_TYPE == SLICEL || SITE_TYPE == SLICEM}]]
 set xs [lsort -integer -unique [lmap s $all {regsub {SLICE_X(\d+)Y\d+} $s {\1}}]]
 set per [expr {([llength $xs] + 3) / 4}]
 set mine [lrange $xs [expr {$quarter * $per}] [expr {($quarter + 1) * $per - 1}]]
-set sites [lmap s $all {if {[lsearch -exact -integer $mine [regsub {SLICE_X(\d+)Y\d+} $s {\1}]] >= 0} {set s} else continue}]
+set sites [lmap s $all {set x [regsub {SLICE_X(\d+)Y\d+} $s {\1}]; if {[lsearch -exact -integer $mine $x] >= 0 && $x % 2 == $parity} {set s} else continue}]
 set n [llength $sites]
 close_design
 set out [open sites-$variant-$part.txt w]
