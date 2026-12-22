@@ -11,6 +11,7 @@ for the tile type, reporting each feature named and any position X-Ray does not 
 import argparse
 import collections
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -28,6 +29,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--types", nargs="+", required=True)
     parser.add_argument("--named-only", action="store_true")
+    parser.add_argument("--feature", help="with --named-only, only positions of X-Ray features matching this regex")
     parser.add_argument("--toolchain", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     database = xc7target.database(args.toolchain)
@@ -43,6 +45,8 @@ def main():
     for kind in args.types:
         path = database / f"segbits_{kind.lower()}.db"
         for line in path.read_text().splitlines() if path.exists() else ():
+            if args.feature and not re.search(args.feature, line.split()[0]):
+                continue
             for bit in line.split()[1:]:
                 frame, offset = map(int, bit.lstrip("!").split("_"))
                 named[kind].add((frame, offset))
