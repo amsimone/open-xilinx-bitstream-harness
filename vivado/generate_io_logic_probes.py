@@ -224,6 +224,8 @@ def generate(seed, pads, differential, managers=False, clock_bank="34", sites=CM
             delay = choice.get("IOBDELAY")
             d.body.insert(at, f'    {f"""(* IOBDELAY = "{delay}" *) """ if delay else ""}wire i_pad_{n};')
         choices[first["site"]] = choice
+        # Vivado drives LVCMOS33 with 12 mA and slow edges when nothing is set.
+        choices[f"pad_{n}"] = {"primitive": {"in": "IBUF", "out": "OBUF", "inout": "IOBUF"}[role] + pair, "standard": standard, "site": first["site"]} | ({"DRIVE": 12, "SLEW": "SLOW"} if role != "in" and not second else {})
     if managers:
         choices |= clock_managers(d, sites)
     sinks = "{" + ", ".join(d.outputs) + "}"

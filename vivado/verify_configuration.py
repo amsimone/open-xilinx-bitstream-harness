@@ -14,9 +14,9 @@ import random
 import re
 
 from account_set_positions import account, tables
-from configuration_model import frame_changes, packets as predict
+from configuration_model import design_registers, frame_changes, packets as predict
 from configuration_packets import cases as listed_cases, packets as read_packets, payload
-from field_supplement import add_columns, extend
+from field_supplement import add_columns, borrow, extend
 from slicem_wide_ram import TOOL, digest, json_text, read_stream
 from verify_icap_sites import provenance
 from verify_upstream_update import database
@@ -31,6 +31,7 @@ SKIP = {("BITSTREAM.CONFIG.PERSIST", "YES"), ("BITSTREAM.READBACK.ICAP_SELECT", 
         ("BITSTREAM.GENERAL.DEBUGBITSTREAM", "YES")}
 
 
+COLUMNS = {"xc7a35t": 0x400900, "xc7z020": 0x401900}
 TABLE = []
 for index in range(256):
     for _ in range(8):
@@ -78,7 +79,7 @@ def compare(path, base_bits, options, context):
         if len(checked) != 2 or any(a != b for a, b in checked):
             problems.append(f"CRC {checked}")
         real = [["CMD", "00000007"] if packet[0] == "CRC" else packet for packet in real]
-    want = predict(options, context["idcode"], context["icap"], options.get("CONFIG_MODE", ""), context["words"])
+    want = predict(options, context["idcode"], context["icap"], options.get("CONFIG_MODE", ""), context["words"], context["design"])
     if real[0] != want[0] or real[1:] != want[1:]:
         problems += [f"packet {i}: {a} instead of {b}" for i, (a, b) in enumerate(zip(real, want)) if a != b][:4] or [f"{len(real)} packets instead of {len(want)}"]
     flips = {(int(f, 16), w, b) for f, w, b in read_stream(context["openxc7"], context["layout"], path) ^ base_bits}
@@ -115,30 +116,36 @@ def main():
     parser.add_argument("--repository", type=Path)
     parser.add_argument("--revision")
     parser.add_argument("--count", type=int, default=32)
-    parser.add_argument("--column", type=lambda v: int(v, 16), default=0x400900)
+    parser.add_argument("--first", type=int, default=0, help="first seed for prepare")
+    parser.add_argument("--design", type=Path, help="folder with the choices.json of the design whose options are swept")
+    parser.add_argument("--column", type=lambda v: int(v, 16), default=COLUMNS.get(xc7target.PART[:7]), help="first frame of the CFG_CENTER_MID tile")
     parser.add_argument("--openxc7", type=Path, default=Path.home() / "openxc7")
     args = parser.parse_args()
     run = args.runs[0]
+    design = design_registers(json.loads((args.design / "choices.json").read_text())) if args.design else {}
     if args.phase == "prepare":
         options = {}
         for _, settings in listed_cases(args.options.read_text()):
             for key, value in settings[:1]:
                 options.setdefault(key, []).append(value)
-        chosen = {"base": {}} | {f"mixed-{seed}": draw(seed, options) for seed in range(args.count)}
+        chosen = {"base": {}} | {f"mixed-{seed}": draw(seed, options) for seed in range(args.first, args.first + args.count)}
         run.mkdir()
         (run / "cases.tsv").write_text("".join("\t".join([name, *(f"{k}={v}" for k, v in s.items())]) + "\n" for name, s in chosen.items()))
-        (run / "predictions.json").write_text(json_text({"part": xc7target.PART, "options": chosen, "sources_sha256": {name: digest(HERE / name) for name in SOURCES},
-            "packets": {name: predict(s, 0, 0, s.get("CONFIG_MODE", ""), 0) for name, s in chosen.items()}, "frames": {name: sorted(frame_changes(s, args.column)) for name, s in chosen.items()}}))
+        (run / "predictions.json").write_text(json_text({"part": xc7target.PART, "options": chosen, "design": design, "sources_sha256": {name: digest(HERE / name) for name in SOURCES},
+            "packets": {name: predict(s, 0, 0, s.get("CONFIG_MODE", ""), 0, design) for name, s in chosen.items()}, "frames": {name: sorted(frame_changes(s, args.column)) for name, s in chosen.items()}}))
         return
     layout, failed, report, count = xc7target.part_yaml(args.openxc7), {}, {}, 0
     if args.phase == "verify":
         saved = json.loads((run / "predictions.json").read_text())
         if saved["sources_sha256"] != {name: digest(HERE / name) for name in SOURCES}:
             raise ValueError("The model changed after the predictions")
+        design = saved["design"]
         family = xc7target.family()
         grid = json.loads(database(args.repository, args.revision, f"{xc7target.fabric(args.openxc7)}/tilegrid.json", family))
         kinds = {t["type"] for t in grid.values()} | {a["alias"]["type"] for t in grid.values() for a in t["bits"].values() if "alias" in a}
         rows = tables(args.repository, args.revision, kinds, family)
+        if family != "artix7":
+            borrow(rows, tables(args.repository, args.revision, kinds | {"MONITOR_BOT"}, "artix7"))
         add_columns(grid)
         extend(rows)
     for run in args.runs:
@@ -146,7 +153,7 @@ def main():
         base = read_packets(files["base"].read_bytes())
         last = [p for p in base if p[0] == "CTL0"][0][1]
         context = {"idcode": int([p for p in base if p[0] == "IDCODE"][0][1], 16), "words": int([p for p in base if p[0] == "FDRI" and len(p) > 1][0][1].split()[0]),
-                   "icap": int(last, 16) & 0x40000000, "column": args.column, "openxc7": args.openxc7, "layout": layout}
+                   "icap": int(last, 16) & 0x40000000, "column": args.column, "design": design, "openxc7": args.openxc7, "layout": layout}
         base_bits = read_stream(args.openxc7, layout, files["base"])
         for line in (run / "cases.tsv").read_text().splitlines():
             name, *fields = line.split("\t")
@@ -170,7 +177,7 @@ def main():
             report[name] = {"dedicated_frame_changes": dedicated, "io_frame_changes": len(other), "sha256": digest(files[name])}
     result = {**TOOL, "part": xc7target.PART, "status": "configuration-differs" if failed else "configuration-model-verified", "checked": count, "failed": failed, "cases": report}
     if args.phase == "verify":
-        result |= {"scope": "Random combinations of Vivado bitstream options: complete packet lists, CRC values and dedicated frame positions. Vivado bitstreams only.", "options": saved["options"],
+        result |= {"scope": "Random combinations of Vivado bitstream options: complete packet lists, CRC values and dedicated frame positions. Vivado bitstreams only.", "options": saved["options"], "design": design,
                    "sources_sha256": saved["sources_sha256"], "predictions_sha256": digest(run / "predictions.json"), "configuration_column": f"{args.column:08x}", **provenance(args.openxc7, layout),
                    "not_covered": ["encryption, which the installed Vivado licence does not include", "per-frame CRC and debug streams", "I/O standards of persisted pins"]}
     print(json_text(result), end="")

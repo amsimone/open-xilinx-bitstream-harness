@@ -11,10 +11,15 @@ import json
 from pathlib import Path
 import re
 
+from pad_model import BANK_ROWS
+import xc7target
+
 IO_TILES = [f"{side}IOI3{end}" for side in "LR" for end in ("", "_TBYTESRC", "_TBYTETERM")]
 # IDDR and ISERDES set 27_70 together with 26_71, a latch sets it alone.
 # Tokens for the pin with an even site Y (Y0). The odd pin (Y1) uses (minor ^ 1)_(127 - bit).
-IO = {"ILOGIC_{}.IFF.ZHOLD": "28_82 28_102 28_112 29_119", "ILOGIC_{}.IFF.LATCH": "!26_71 27_70", "OLOGIC_{}.OUTFF.FLIP_FLOP": "33_113", "OLOGIC_{}.OUTFF.LATCH": "32_110",
+# The input delay that gives a register zero hold time is a code of its own for every die.
+ZHOLD = {"xc7a35t": "28_82 28_102 28_112 29_119", "xc7z020": "28_82 28_102 29_105 29_119"}
+IO = {"ILOGIC_{}.IFF.ZHOLD": ZHOLD[xc7target.PART[:7]], "ILOGIC_{}.IFF.LATCH": "!26_71 27_70", "OLOGIC_{}.OUTFF.FLIP_FLOP": "33_113", "OLOGIC_{}.OUTFF.LATCH": "32_110",
       "OLOGIC_{}.TFF.FLIP_FLOP": "32_68", "OLOGIC_{}.TFF.LATCH": "33_67", "IDELAY_{}.IS_C_INVERTED": "34_88"}
 # Clocks from the phasers, and the shared tristate bytes of memory interfaces.
 IO |= {"IOI_{}.OCLK.PHASER_OCLK": "29_82 30_82", "IOI_{}.OLOGIC_CLKDIV.PHASER_OCLKDIV": "29_110 30_110", "IOI_{}.ILOGIC_CLK.PHASER_ICLK": "29_66 30_66", "IOI_{}.ILOGIC_CLKDIVP.PHASER_ICLKDIV": "28_99",
@@ -46,6 +51,22 @@ for kind in ("HCLK_CMT", "HCLK_CMT_L"):
 BUFMR = {'HCLK_CMT_BUFMR_INP0.HCLK_CMT_MUX_CLKINT_0': '26_174 26_188 26_191 29_194', 'HCLK_CMT_BUFMR_INP0.HCLK_CMT_MUX_CLKINT_1': '26_188 27_174 27_191 29_194', 'HCLK_CMT_BUFMR_INP1.HCLK_CMT_MUX_CLKINT_0': '26_174 26_187 27_186 27_189', 'HCLK_CMT_BUFMR_INP1.HCLK_CMT_MUX_CLKINT_1': '26_187 26_190 27_174 27_186'}
 for kind in ("HCLK_CMT", "HCLK_CMT_L"):
     ROWS[kind] |= BUFMR
+for kind in ("LIOB33", "RIOB33"):
+    ROWS[kind] = {"IOB_Y0.XADC_AUXILIARY_INPUT": "38_88", "IOB_Y1.XADC_AUXILIARY_INPUT": "39_39"}
+# Transceivers. The reference clock code of a PLL depends on which of its clocks are connected. Upstream mixes the two PLLs.
+TRANSCEIVER_FIELDS = json.loads((Path(__file__).resolve().parent / "transceiver_fields.json").read_text())
+PLL_CLOCKS = {"GTREFCLK0": "1000", "GTREFCLK1": "0100", "GTREFCLK0_AND_1": "1101", "GTGREFCLK": "1110", "GTGREFCLK_AND_OTHERS": "1111"}
+ROWS["GTP_COMMON"] = {f"GTPE2_COMMON.PLL{i}_CLOCKS.{name}": " ".join(f"{'' if bit == '1' else '!'}{28 + n % 2}_{start + n // 2}" for n, bit in enumerate(code))
+                      for i, start in enumerate((1438, 1806)) for name, code in PLL_CLOCKS.items()}
+ROWS["GTP_COMMON"] |= {"GTPE2_COMMON.IS_GTGREFCLK0_INVERTED": "29_1516", "GTPE2_COMMON.IS_GTGREFCLK1_INVERTED": "28_1514"}
+# A divider of 2 sets no bit.
+ROWS["GTP_COMMON"] |= {f"GTPE2_COMMON.{name}.{value}": " ".join(("" if value in values else "!") + position for position, values in TRANSCEIVER_FIELDS["GTPE2_COMMON"][name]["positions"].items())
+                       for name in ("PLL0_FBDIV", "PLL0_REFCLK_DIV", "PLL1_FBDIV", "PLL1_REFCLK_DIV") for value in (1, 3, 4, 5, 6, 8, 10, 12, 16, 20)}
+# Upstream calls this ENABLE_DRP of the common block, but it follows DRPWE of the channels.
+ROWS["GTP_COMMON"]["GTPE2_CHANNEL.DRPWE_USED"] = "24_1613 25_1613"
+for channel in range(4):
+    ROWS[f"GTP_CHANNEL_{channel}"] = {"GTPE2_CHANNEL.RXOUT_DIV.16": "30_385", "GTPE2_CHANNEL.TXOUT_DIV.16": "30_387", "GTPE2_CHANNEL.TX_DRIVE_MODE.PIPEGEN3": "29_200"}
+ROWS["PCIE_BOT"] = {"PCIE.DRPWE_USED": "24_1613"}
 for kind in ("CLK_BUFG_BOT_R", "CLK_BUFG_TOP_R"):
     ROWS[kind] = {f"CLK_BUFG_R_FBG_OUT{n}.USED": f"26_{16 * n + 14}" for n in range(16)}
 for kind in ("CLK_HROW_BOT_R", "CLK_HROW_TOP_R"):
@@ -61,6 +82,7 @@ ROWS["CMT_COLUMN"] = {name.format(f"Y{i}"): " ".join(f"{t.split('_')[0]}_{int(t.
                       for name, tokens in PHY_FIFO.items() for i, start in enumerate(FIFO_START)}
 # Parameters of the phasers and PHY_CONTROL. "integer" fields list one position per bit, least significant first; the others
 # give the state of all their positions for each value. Phaser positions count from the first word of a site.
+DSP_FIELDS = json.loads((Path(__file__).resolve().parent / "dsp_fields.json").read_text())
 PHASER_FIELDS = json.loads((Path(__file__).resolve().parent / "phaser_fields.json").read_text())
 PHASER_START = (1088, 1312, 1760, 1984)
 
@@ -116,7 +138,15 @@ for i, start in enumerate(PHASER_START):
             tokens = f"{'' if buffer else '!'}28_{{a}} {code}"
             ROWS["CMT_COLUMN"][f"PHASER_OUT_Y{i}.PHASEREFCLK.PHASERREF{region}{buffer}"] = shifted("29_64 " + tokens.format(a=65, b=66), start)
             ROWS["CMT_COLUMN"][f"PHASER_IN_Y{i}.PHASEREFCLK.PHASERREF{region}{buffer}"] = shifted("29_123 " + tokens.format(a=155, b=156), start)
-ROWS["CFG_CENTER_MID"] = {"STARTUP.GSR_OR_GTS_USED": "26_2200 26_2201 27_2199"}
+ROWS["CFG_CENTER_MID"] = {"STARTUP.GSR_OR_GTS_USED": "26_2200 26_2201 27_2199", "ICAP_X0Y0.IN_USE": "26_2205 27_2206 27_2207"}
+# A multi-region clock may pass through an input phaser that is not placed, on its way to the clock row.
+ROWS["CMT_COLUMN"] |= {f"PHASER_IN_Y{i}.RCLK_ENABLE": shifted("28_120", start) for i, start in enumerate(PHASER_START)}
+# Upstream's row for this multiplexer input also asks for 30_10, which belongs to A5FFMUX.IN_B.
+for kind in ("CLBLM_L", "CLBLM_R"):
+    ROWS.setdefault(kind, {})["SLICEM_X0.DOUTMUX.SHIFT_OUT"] = "!30_51 30_52 !30_56 30_57"
+for kind in ("DSP_L", "DSP_R"):
+    ROWS.setdefault(kind, {}).update({f"DSP48.DSP_{half}.USE_MULT.NONE": f"26_{85 + 160 * half}" for half in (0, 1)})
+ROWS.setdefault("HCLK_IOI3", {}).update(BANK_ROWS)
 
 
 def parse(tokens):
@@ -140,6 +170,23 @@ def extend(rows):
     for kind, features in ROWS.items():
         if kind in rows:
             rows[kind]["CLB_IO_CLK"] = list(rows[kind].get("CLB_IO_CLK", ())) + [(f"{kind}.{name}", *parse(tokens)) for name, tokens in features.items()]
+
+
+def borrow(rows, artix):
+    """Give the tables of another family the Artix-7 rows they lack. Rows that both have never differ.
+
+    artix is account_set_positions.tables for Artix-7. The Zynq XADC tile has another type name.
+    """
+    for kind in list(rows):
+        source = artix.get({"MONITOR_BOT_PELE1": "MONITOR_BOT"}.get(kind, kind), {})
+        for block, features in source.items():
+            have = {row[0].split(".", 1)[1]: row for row in rows[kind].get(block, ())}
+            for name, wanted, clear in features:
+                mine = have.get(name.split(".", 1)[1])
+                if mine and (sorted(mine[1]), sorted(mine[2])) != (sorted(wanted), sorted(clear)):
+                    raise ValueError(f"{name} differs between the families")
+                if not mine:
+                    rows[kind].setdefault(block, []).append((name, wanted, clear))
 
 
 def set_positions(grid, tile, feature):
@@ -169,9 +216,46 @@ def cell_features(kind, site, settings):
         result = ["IN_USE"] + ([default] if settings.get("ARRAY_MODE", default) == default else [])
         result += [f"{key}_2" for key in ("ALMOST_FULL_VALUE", "ALMOST_EMPTY_VALUE") if settings.get(key) == 2]
         return [f"{name}.{field}" for field in result + (["OUTPUT_DISABLE"] if settings.get("OUTPUT_DISABLE") == "TRUE" else [])]
+    if primitive == "GTPE2_COMMON":
+        result = [f"{field}.{settings.get(field, TRANSCEIVER_FIELDS[primitive][field]['default'])}" for field in ("PLL0_FBDIV", "PLL0_REFCLK_DIV", "PLL1_FBDIV", "PLL1_REFCLK_DIV")]
+        result += [field for field in ("IS_GTGREFCLK0_INVERTED", "IS_GTGREFCLK1_INVERTED") if settings.get(field, "0")[-1] == "1"]
+        return [f"GTPE2_COMMON.{field}" for field in result if not field.endswith("DIV.2")]
+    if primitive == "GTPE2_CHANNEL":
+        return [f"GTPE2_CHANNEL.{field}.{value}" for field, value in (("RXOUT_DIV", 16), ("TXOUT_DIV", 16), ("TX_DRIVE_MODE", "PIPEGEN3")) if settings.get(field) == value]
+    if primitive == "PCIE_2_1":
+        return ["PCIE.DRPWE_USED"] if settings["DRPWE"] == "fabric" else []
+    if primitive == "ICAPE2":
+        return ["ICAP_X0Y0.IN_USE"] if number == 0 else []
+    if primitive == "DSP48E1":
+        return [f"DSP48.DSP_{number % 2}.USE_MULT.NONE"] if settings["USE_MULT"] == "NONE" else []
+    if primitive == "SRLC32E":
+        return ["SLICEM_X0.DOUTMUX.SHIFT_OUT"] if settings.get("shift_out") else []
     if primitive == "STARTUPE2":
         return ["STARTUP.GSR_OR_GTS_USED"] if settings["driven"] != "none" else []
     return []
+
+
+def dsp_positions(settings, half):
+    """All attribute positions of a DSP48E1 and the ones its settings set. half is 0 for the site with even Y."""
+    number = lambda value: int(value.split("'")[1][1:], {"h": 16, "b": 2, "d": 10}[value.split("'")[1][0]]) if isinstance(value, str) else int(value)
+    owned, wanted = set(), set()
+    for name, table in DSP_FIELDS["bits"].items():
+        value = number(settings[name])
+        if name in ("ADREG", "DREG") and settings["USE_DPORT"] == "FALSE":
+            value = 0  # the registers of an unused pre-adder are stored as absent
+        for bit, token in table.items():
+            owned.add(token.strip("!"))
+            if (value >> int(bit) & 1) != token.startswith("!"):
+                wanted.add(token.strip("!"))
+    for name, table in DSP_FIELDS["codes"].items():
+        owned |= set(" ".join(table.values()).split())
+        wanted |= set(table[str(settings[name])].split())
+    for name, token in DSP_FIELDS["cascade"].items():
+        owned.add(token)
+        if not (settings[name] == 2 and settings[name[0] + "CASCREG"] == 1):
+            wanted.add(token)
+    move = lambda tokens: {f"{t.split('_')[0]}_{int(t.split('_')[1]) + 160 * half}" for t in tokens}
+    return move(owned), move(wanted)
 
 
 def io_features(choice, site):
@@ -198,7 +282,7 @@ def phaser_features(settings, number):
     kind = settings["primitive"]
     block = kind.removesuffix("_PHY") if kind.startswith("PHASER_") else kind
     name = f"{block}_Y{number % 4}" if block in ("PHASER_IN", "PHASER_OUT") else block
-    result = [f"{name}.IN_USE"] + ([f"{name}.PHY_MODE"] if kind.endswith("_PHY") else [])
+    result = [f"{name}.IN_USE"] + ([f"{name}.PHY_MODE"] if kind.endswith("_PHY") else []) + ([f"{name}.RCLK_ENABLE"] if block == "PHASER_IN" else [])
     defaults = PHASER_DEFAULTS[block]
     for field, table in PHASER_FIELDS[block].items():
         default = defaults[field]
@@ -221,6 +305,47 @@ for phaser, table in PHASER_DEFAULTS.items():
         table.setdefault(name, 0 if field.get("integer") else "FALSE")
 
 
+def attribute_positions(primitive, settings):
+    """All positions of a transceiver or PCIe block that its attributes own, and those of them that these settings set.
+
+    Vivado ties a clock pin without a net by inverting it once more, except on GTGREFCLK0 and 1.
+    """
+    owned, wanted = set(), set()
+    for name, field in TRANSCEIVER_FIELDS[primitive].items():
+        value = settings.get(name, field["default"])
+        if isinstance(value, str) and "'" in value:
+            digits = value.split("'")[1]
+            value = int(digits[1:], {"h": 16, "b": 2, "d": 10}[digits[0]])
+        if name.startswith("IS_") and "GTGREFCLK" not in name and name[3:-9] in settings["unconnected"]:
+            value ^= 1
+        for position, rule in field["positions"].items():
+            owned.add(position)
+            if isinstance(rule, list):
+                present = value in rule
+            else:
+                offset, bit, inverted = re.fullmatch(r"(?:value([+-]1)? )?bit (\d+)( inverted)?", rule).groups()
+                present = bool(value + int(offset or 0) >> int(bit) & 1) != bool(inverted)
+            if present:
+                wanted.add(position)
+    return owned, wanted
+
+
+def transceiver_features(grid, choices, pips):
+    """(tile, feature) pairs that depend on the clocks and ports of the transceivers."""
+    result = set()
+    for tile, value in grid.items():
+        if value["type"] == "GTP_COMMON" and "GTPE2_COMMON" in {s.get("primitive") for s in choices.values()}:
+            if any(s.get("primitive") == "GTPE2_CHANNEL" and s["DRPWE"] == "fabric" for s in choices.values()):
+                result.add((tile, "GTPE2_CHANNEL.DRPWE_USED"))
+            pads = [i for i in (0, 1) if f"->>GTPE2_COMMON_GTREFCLK{i}" in pips]
+            for pll in (0, 1):
+                fabric = f"->GTPE2_COMMON_GTGREFCLK{pll}" in pips
+                name = ("GTGREFCLK_AND_OTHERS" if pads else "GTGREFCLK") if fabric else "GTREFCLK0_AND_1" if len(pads) == 2 else f"GTREFCLK{pads[0]}" if pads else None
+                if name:
+                    result.add((tile, f"GTPE2_COMMON.PLL{pll}_CLOCKS.{name}"))
+    return result
+
+
 def column_features(grid, pips):
     """(tile, feature) pairs in the CMT columns and I/O tiles that phaser, FIFO and reference clock routes set."""
     result, columns = set(), {}
@@ -233,6 +358,8 @@ def column_features(grid, pips):
         kind = grid[tile]["type"] if tile in grid else ""
         if "IOI3" in kind and source.startswith("IOI_PHASER_TO_IO_"):
             pin = "Y0" if source.endswith("_0") else "Y1"
+            if "_SING" in kind:
+                pin = "Y0" if grid[tile]["bits"]["CLB_IO_CLK"]["alias"]["start_offset"] else "Y1"
             clock, load = source.removeprefix("IOI_PHASER_TO_IO_").removesuffix("_0"), re.sub(r"[01](_|$)", r"\1", target).removeprefix("IOI_").rstrip("_")
             load = {"OCLK": "OCLK", "OLOGIC_CLKDIV": "OLOGIC_CLKDIV", "ILOGIC_CLK": "ILOGIC_CLK", "ILOGIC_CLKB": "ILOGIC_CLK", "ILOGIC_CLKDIVP": "ILOGIC_CLKDIVP"}.get(load)
             if load:
@@ -245,6 +372,10 @@ def column_features(grid, pips):
             pin = {"CMT_FIFO_L_PHASER_RDCLK": "OUT_FIFO_{}.RDCLK", "CMT_FIFO_L_PHASER_RDENABLE": "OUT_FIFO_{}.RDEN", "CMT_FIFO_L_PHASER_WRCLK": "IN_FIFO_{}.WRCLK", "CMT_FIFO_L_PHASER_WRENABLE": "IN_FIFO_{}.WREN"}.get(source)
             if pin:
                 result.add((column, f"{pin.format(f'Y{index}')}.PHASER"))
+            continue
+        through = re.fullmatch(r"CMT_PHASER_IN_(CA|DB)_RCLK", target)
+        if through:
+            result.add((column, f"PHASER_IN_Y{('CA', 'DB').index(through[1]) + 2 * ('UPPER' in kind)}.RCLK_ENABLE"))
             continue
         target = re.sub(r"^CMT_PHASERREF_(DOWN_)?PHASER", "PHASER", target)
         origin = re.sub(r"^CMT_PHASER_(UP|DOWN)_|^CMT_(TOP_[LR]|LR)_(UPPER_T|LOWER_B)_|(?<=PLLE2_)ADV_", "", source).replace("MMCM_CLKOUT", "MMCME2_CLKOUT")
@@ -263,7 +394,13 @@ def pip_features(pips):
     return result | {(tile, f"{wire}.USED") for tile, wire in re.findall(r"(CLK_BUFG_\w+?_X\d+Y\d+)/\S*\.(CLK_BUFG_R_FBG_OUT\d+)->>", pips)}
 
 
-def mirrored_clocks(kind, tile, pips):
-    """OCLKM follows OCLK, so a fabric clock on OCLK sets both. Only some tile types have the OCLKM row."""
+def mirrored_clocks(kind, tile, pips, half=None):
+    """OCLKM follows OCLK, so a fabric clock on OCLK sets both. Only some tile types have the OCLKM row.
+
+    The wires of a tile with a single pin end in _0, whichever half of a pair it is; half is then 0 for site Y0 and 1 for Y1.
+    """
+    if half is not None:
+        name = f"IOI_OCLKM_{half}.IOI_IMUX31_{1 - half}"
+        return {(tile, name)} if name in ROWS.get(kind, {}) and re.search(rf"{tile}/\S*IOI_IMUX31_0->>IOI_OCLK_0\b", pips) else set()
     return {(tile, f"IOI_OCLKM_{a}.IOI_IMUX31_{b}") for a, b in ((0, 1), (1, 0))
             if f"IOI_OCLKM_{a}.IOI_IMUX31_{b}" in ROWS.get(kind, {}) and re.search(rf"{tile}/\S*IOI_IMUX31_{b}->>IOI_OCLK_{a}\b", pips)}

@@ -24,10 +24,11 @@ def number(text):
     return int(str(text), 16)
 
 
-def cor0(o):
+def cor0(o, design={}):
     cycle = lambda key, default, names: names.get(o.get(key, default)) if o.get(key, default) in names else int(o.get(key, default)) - 1
     value = 0x02000000 if o.get("STARTUP.DONEPIPE", "YES") == "YES" else 0
     value |= RATE[int(o.get("CONFIG.CONFIGRATE", 3))]
+    value |= 0x00800000 if design.get("CAPTUREE2") == "TRUE" else 0
     clock = o.get("CONFIG.EXTMASTERCCLK_EN", "DISABLE")
     if clock != "DISABLE":
         value = value & ~0x7e0000 | 0x04000000 | {"DIV-8": 0, "DIV-4": 1, "DIV-2": 2, "DIV-1": 3}[clock] << 21
@@ -58,8 +59,10 @@ def bspi(o, mode=""):
     return SPI[width] + (o.get("CONFIG.SPI_32BIT_ADDR") == "YES")
 
 
-def control(o, icap=0):
-    value, mask = 0x101, 0x101
+def control(o, icap=0, design={}):
+    """The CTL0 value. A design with FRAME_ECCE2 clears GLUTMASK_B (0x100), and FARSRC = FAR sets 0x80."""
+    value = 0x001 if "FRAME_ECCE2" in design else 0x101
+    value |= 0x80 if design.get("FRAME_ECCE2") == "FAR" else 0
     if "CONFIG.NEXT_CONFIG_ADDR" in o:
         o = {"CONFIG.CONFIGFALLBACK": "ENABLE"} | o
     for key, (active, bit) in CTL0.items():
@@ -69,8 +72,14 @@ def control(o, icap=0):
     return value | level << 4 | icap
 
 
-def packets(o, idcode, icap=0, mode="", words=None):
-    """The packet list. words is the length of the frame data."""
+def design_registers(choices):
+    """What the cells of a design contribute: ONESHOT of CAPTUREE2 and FARSRC of FRAME_ECCE2, when they are there."""
+    keys = {"CAPTUREE2": "ONESHOT", "FRAME_ECCE2": "FARSRC"}
+    return {s["primitive"]: s[keys[s["primitive"]]] for s in choices.values() if s.get("primitive") in keys}
+
+
+def packets(o, idcode, icap=0, mode="", words=None, design={}):
+    """The packet list. words is the length of the frame data, and design comes from design_registers."""
     o = {key.replace("BITSTREAM.", ""): value for key, value in o.items()}
     h = lambda value: f"{value:08x}"
     address = number(o.get("CONFIG.NEXT_CONFIG_ADDR", "0")) & 0x1fffffff
@@ -90,14 +99,14 @@ def packets(o, idcode, icap=0, mode="", words=None):
     if "CONFIG.USR_ACCESS" in o:
         result.append(["AXSS", h(number(o["CONFIG.USR_ACCESS"]))])
         extra += 2
-    result += [["RBCRC_SW", h(0)], ["COR0", h(cor0(o))], ["COR1", h(cor1(o))], ["IDCODE", h(idcode)]]
+    result += [["RBCRC_SW", h(0)], ["COR0", h(cor0(o, design))], ["COR1", h(cor1(o))], ["IDCODE", h(idcode)]]
     if o.get("CONFIG.SPI_FALL_EDGE") == "YES":
         result.append(["CMD", h(0x13)])
         extra += 2
-    ctl = control(o, icap)
+    ctl = control(o, icap, design)
     result += [["CMD", h(9)], ["NOOP", 1], ["MASK", h(ctl & ~0x100)], ["CTL0", h(ctl)], ["MASK", h(0)], ["CTL1", h(0)], ["NOOP", 8], ["FAR", h(0)], ["CMD", h(1)],
                ["NOOP", 1], ["FDRI"], ["FDRI", f"{words} words"], ["CMD", h(7)], ["NOOP", 2], ["CMD", h(10)], ["NOOP", 1], ["CMD", h(3)], ["NOOP", 100], ["CMD", h(5)], ["NOOP", 1],
-               ["FAR", "03be0000"], ["MASK", h(ctl)], ["CTL0", h(ctl)], ["CMD", h(7)], ["NOOP", 2], ["CMD", h(13)], ["NOOP", 400 - long - extra]]
+               ["FAR", "03be0000"], ["MASK", h(ctl | 0x100)], ["CTL0", h(ctl)], ["CMD", h(7)], ["NOOP", 2], ["CMD", h(13)], ["NOOP", 400 - long - extra]]
     return result
 
 

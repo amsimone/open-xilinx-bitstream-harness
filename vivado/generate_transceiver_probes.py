@@ -14,6 +14,10 @@ import re
 from generate_hard_block_probes import Design
 
 PART = "xc7a35tcpg236-1"
+# Vivado accepts fewer values than its simulation models list.
+DIVIDERS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20]
+ACCEPTED = {"PLL0_FBDIV": DIVIDERS, "PLL0_REFCLK_DIV": DIVIDERS, "PLL1_FBDIV": DIVIDERS, "PLL1_REFCLK_DIV": DIVIDERS, "RXOUT_DIV": [1, 2, 4, 8, 16], "TXOUT_DIV": [1, 2, 4, 8, 16],
+            "RX_DATA_WIDTH": [16, 20, 32, 40], "TX_DATA_WIDTH": [16, 20, 32, 40]}
 FIXED = {"PLL0OUTCLK", "PLL0OUTREFCLK", "PLL1OUTCLK", "PLL1OUTREFCLK", "GTPTXN", "GTPTXP", "GTPRXN", "GTPRXP", "TXOUTCLK", "RXOUTCLK", "REFCLKOUTMONITOR0", "REFCLKOUTMONITOR1"}
 CLOCK = re.compile(r"(DRPCLK|USRCLK2?|LOCKDETCLK|MONITORCLK|VALIDCLK|TSTCLK|CLKRSVD\d|PIPECLK|USERCLK2?|USERCLKPREBUF)$")
 CHANNELS = [("B4", "A4", "D2", "D1"), ("B6", "A6", "B2", "A2")]
@@ -32,7 +36,7 @@ def interface(unisims, primitive):
     for name, values in re.findall(r"The Attribute (\w+) on .*?Legal values for this attribute are (.*?)\.\"", text):
         low = re.fullmatch(r"\s*(-?\d+)\s*to\s*(-?\d+)\s*", values)
         legal[name] = list(range(int(low[1]), int(low[2]) + 1)) if low else [int(v) if re.fullmatch(r"-?\d+", v) else v for v in re.split(r",\s*(?:or\s+)?|\s+or\s+", values.strip())]
-    return ports, defaults, legal
+    return ports, defaults, legal | {name: values for name, values in ACCEPTED.items() if name in legal}
 
 
 def settings(d, unisims, primitive, rate=1.0):
@@ -63,6 +67,13 @@ def pins(d, unisims, primitive, prefix, clocks, fixed):
             how = d.random.random()
             result[name] = d.state(width) if how < 0.65 else d.value(width) if how < 0.9 else ""
     return result
+
+
+def place(d, unisims, primitive, name, values, pins, site):
+    """Add a block. choices.json also records whether the fabric drives the reconfiguration write enable, and the clock pins without a net."""
+    write = pins.get("DRPWE", "")
+    clocks = [pin for pin in interface(unisims, primitive)[0] if CLOCK.search(pin) and not pins.get(pin)]
+    d.cell(primitive, name, values, pins, {"DRPWE": "fabric" if write and "'" not in write else "tied", "unconnected": clocks}, site)
 
 
 def transceivers(d, unisims, rate):
@@ -99,7 +110,7 @@ def transceivers(d, unisims, rate):
     if r.random() < 0.3:
         fixed |= {f"GTGREFCLK{i}": r.choice(["clock", "slow"]) for i in (0, 1) if r.random() < 0.7}
         d.pins.append("set_property SEVERITY {Warning} [get_drc_checks REQP-49]")  # these test inputs are refused otherwise
-    d.cell("GTPE2_COMMON", "common", settings(d, unisims, "GTPE2_COMMON", rate), pins(d, unisims, "GTPE2_COMMON", "common", clocks, fixed), site="GTPE2_COMMON_X0Y0")
+    place(d, unisims, "GTPE2_COMMON", "common", settings(d, unisims, "GTPE2_COMMON", rate), pins(d, unisims, "GTPE2_COMMON", "common", clocks, fixed), "GTPE2_COMMON_X0Y0")
     for channel in channels:
         rx_p, rx_n, tx_p, tx_n = CHANNELS[channel]
         for port, pin, way in (("rx", rx_p, "input"), ("rx_n", rx_n, "input"), ("tx", tx_p, "output"), ("tx_n", tx_n, "output")):
@@ -113,11 +124,11 @@ def transceivers(d, unisims, rate):
                 user |= {f"{way}USRCLK": "", f"{way}USRCLK2": ""}
         fixed = user | {"GTPRXP": f"rx{channel}", "GTPRXN": f"rx_n{channel}", "GTPTXP": f"tx{channel}", "GTPTXN": f"tx_n{channel}", "TXOUTCLK": f"outTX{channel}", "RXOUTCLK": f"outRX{channel}",
                  "PLL0CLK": "pll0", "PLL0REFCLK": "pll0ref", "PLL1CLK": "pll1", "PLL1REFCLK": "pll1ref"}
-        d.cell("GTPE2_CHANNEL", f"channel{channel}", settings(d, unisims, "GTPE2_CHANNEL", rate), pins(d, unisims, "GTPE2_CHANNEL", f"channel{channel}", clocks, fixed), site=f"GTPE2_CHANNEL_X0Y{channel}")
+        place(d, unisims, "GTPE2_CHANNEL", f"channel{channel}", settings(d, unisims, "GTPE2_CHANNEL", rate), pins(d, unisims, "GTPE2_CHANNEL", f"channel{channel}", clocks, fixed), f"GTPE2_CHANNEL_X0Y{channel}")
 
 
 def pcie(d, unisims, rate):
-    d.cell("PCIE_2_1", "pcie", settings(d, unisims, "PCIE_2_1", rate), pins(d, unisims, "PCIE_2_1", "pcie", ["clock", "slow"], {}), site="PCIE_X0Y0")
+    place(d, unisims, "PCIE_2_1", "pcie", settings(d, unisims, "PCIE_2_1", rate), pins(d, unisims, "PCIE_2_1", "pcie", ["clock", "slow"], {}), "PCIE_X0Y0")
 
 
 def ports(d, unisims, seed):
@@ -143,14 +154,14 @@ def ports(d, unisims, seed):
     nets = {"PLL0OUTCLK": "pll0", "PLL0OUTREFCLK": "pll0ref", "PLL1OUTCLK": "pll1", "PLL1OUTREFCLK": "pll1ref"}
     for net in nets.values():
         d.wire(net, observe=False)
-    d.cell("GTPE2_COMMON", "common", {}, nets | clocks | drp("GTPE2_COMMON"), site="GTPE2_COMMON_X0Y0")
+    place(d, unisims, "GTPE2_COMMON", "common", {}, nets | clocks | drp("GTPE2_COMMON"), "GTPE2_COMMON_X0Y0")
     for channel, (rx_p, rx_n, tx_p, tx_n) in enumerate(CHANNELS):
         for port, pin, way in (("rx", rx_p, "input"), ("rx_n", rx_n, "input"), ("tx", tx_p, "output"), ("tx_n", tx_n, "output")):
             d.ports.append(f"{way} wire {port}{channel}")
             d.pins.append(f"set_property PACKAGE_PIN {pin} [get_ports {port}{channel}]")
-        d.cell("GTPE2_CHANNEL", f"channel{channel}", {}, {"GTPRXP": f"rx{channel}", "GTPRXN": f"rx_n{channel}", "GTPTXP": f"tx{channel}", "GTPTXN": f"tx_n{channel}", "PLL0CLK": "pll0", "PLL0REFCLK": "pll0ref",
-               "PLL1CLK": "pll1", "PLL1REFCLK": "pll1ref"} | drp("GTPE2_CHANNEL"), site=f"GTPE2_CHANNEL_X0Y{channel}")
-    d.cell("PCIE_2_1", "pcie", {}, drp("PCIE_2_1"), site="PCIE_X0Y0")
+        place(d, unisims, "GTPE2_CHANNEL", f"channel{channel}", {}, {"GTPRXP": f"rx{channel}", "GTPRXN": f"rx_n{channel}", "GTPTXP": f"tx{channel}", "GTPTXN": f"tx_n{channel}", "PLL0CLK": "pll0", "PLL0REFCLK": "pll0ref",
+               "PLL1CLK": "pll1", "PLL1REFCLK": "pll1ref"} | drp("GTPE2_CHANNEL"), f"GTPE2_CHANNEL_X0Y{channel}")
+    place(d, unisims, "PCIE_2_1", "pcie", {}, drp("PCIE_2_1"), "PCIE_X0Y0")
     d.body = [line.replace("#() ", "") for line in d.body]
 
 

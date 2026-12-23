@@ -45,11 +45,12 @@ def xadc(d, library, pins):
         pin, _, site, _, function = line.split(",")
         match = re.search(r"_AD(\d+)([PN])_", function)
         if match and site.startswith("IOB") and pin not in BOARDS[d.part]["ports"].values():
-            pads.setdefault(int(match[1]), {})[match[2]] = pin
-    nets = {"P": ["1'b0"] * 16, "N": ["1'b0"] * 16}
+            pads.setdefault(int(match[1]), {})[match[2]] = (pin, site)
+    nets, used = {"P": ["1'b0"] * 16, "N": ["1'b0"] * 16}, []
     for channel, pair in sorted(pads.items()):
         if len(pair) == 2 and d.random.random() < 0.5:
-            for side, pin in sorted(pair.items()):
+            for side, (pin, site) in sorted(pair.items()):
+                used.append(site)
                 port = f"aux{side.lower()}{channel}"
                 d.ports.append(f"input wire {port}")
                 d.pins.append(f"set_property -dict {{PACKAGE_PIN {pin} IOSTANDARD LVCMOS33}} [get_ports {port}]")
@@ -59,7 +60,7 @@ def xadc(d, library, pins):
     if d.part.startswith("xc7z"):
         settings["SIM_DEVICE"] = "ZYNQ"
     fixed = {f"VAUX{side}": "{" + ", ".join(reversed(values)) + "}" for side, values in nets.items()}
-    d.cell("XADC", "monitor", settings, connect(d, cell_ports(library, "XADC"), "monitor", ["clock", "slow"], (*fixed, "VP", "VN")) | fixed)
+    d.cell("XADC", "monitor", settings, connect(d, cell_ports(library, "XADC"), "monitor", ["clock", "slow"], (*fixed, "VP", "VN")) | fixed, {"pads": used})
 
 
 def ps(d, library, pins):
