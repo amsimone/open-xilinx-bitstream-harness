@@ -34,11 +34,12 @@ def templates(tokens):
 
 
 class Records:
-    def __init__(self, definitions, grid, run, icap):
+    def __init__(self, definitions, grid, run, icap, clock_io):
         self.root, self.grid, self.used = definitions / "devices" / PART, grid, set()
         self.run = json.loads(run.read_text())
         self.cases = [case for design in self.run["designs"].values() for case in design.values()]
         self.sources = {}
+        self.clock_io = json.loads(clock_io.read_text())
         for path in sorted(self.root.glob("basys3-phaser-perfclk-*.json")):
             for feature, tokens in json.loads(path.read_text()).get("source_features", {}).items():
                 self.sources.setdefault(feature, []).append((path.name, sorted(tokens)))
@@ -86,6 +87,11 @@ class Records:
             base, index = register[:-1].split("[")
             field = self.load(f"basys3-xadc-init-{word}-words.json")["field_positions"][f"{base}[{int(index)}]"]
             return ("matches-record" if [[field]] == list(self.positions(kind, tokens)) else "differs"), None
+        if feature in self.clock_io["rows_incomplete"]:
+            row = self.clock_io["rows_incomplete"][feature]
+            return "incomplete", f"Vivado also sets {' '.join(sorted(set(row['complete']) - set(tokens)))}. See basys3-bufmr-inputs.json."
+        if feature in self.clock_io["rows_confirmed"] and feature not in self.sources:
+            return "matches-new-vivado-run", "basys3-database-clock-io-8d6875c.json"
         if kind in ("CMT_TOP_L_LOWER_B", "HCLK_CMT_L"):
             if feature in self.sources:
                 self.used.update(name for name, _ in self.sources[feature])
@@ -146,11 +152,14 @@ def main():
     parser.add_argument("new")
     parser.add_argument("--run", type=Path, required=True, help="verify_upstream_update.py verification.json")
     parser.add_argument("--icap", type=Path, required=True, help="verify_icap_sites.py record")
+    parser.add_argument("--clock-io", type=Path, required=True, help="verify_upstream_clock_io.py record")
     parser.add_argument("--definitions", type=Path, default=Path(__file__).resolve().parents[2] / "open-xilinx-bitstream-definitions")
     args = parser.parse_args()
     before, after = tables(args.repository, args.old), tables(args.repository, args.new)
     grid = json.loads(git(args.repository, "show", f"{args.new}:artix7/xc7a50t/tilegrid.json"))
-    records = Records(args.definitions, grid, args.run, args.icap)
+    records = Records(args.definitions, grid, args.run, args.icap, args.clock_io)
+    if records.clock_io["database_revision"] != args.new or records.clock_io["rows_failed"]:
+        raise ValueError("The clock and I/O run does not fit this comparison")
     tested = tables(args.repository, records.run["database_revision"])
     for feature in {feature for case in records.cases for feature in case["features"]}:
         tile, name = feature.split(".", 1)
@@ -174,7 +183,8 @@ def main():
         "counts": dict(sorted(Counter(row["status"] for row in result.values()).items())), "rows": result,
         "records_sha256": {name: sha256((args.icap if name == args.icap.name else records.root / name).read_bytes()).hexdigest()
                            for name in sorted(records.used)},
-        "vivado_run_database": records.run["database_revision"], "vivado_run_sha256": sha256(args.run.read_bytes()).hexdigest()}, indent=2, sort_keys=True))
+        "vivado_run_database": records.run["database_revision"], "vivado_run_sha256": sha256(args.run.read_bytes()).hexdigest(),
+        "clock_io_run_sha256": sha256(args.clock_io.read_bytes()).hexdigest()}, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":
