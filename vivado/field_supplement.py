@@ -254,6 +254,12 @@ def dsp_positions(settings, half):
         owned.add(token)
         if not (settings[name] == 2 and settings[name[0] + "CASCREG"] == 1):
             wanted.add(token)
+    # Pins without a tie-off to 0 get a constant 0 as a 1 with the inverter flipped, and an INMODE bit tied to 0 changes the code
+    # of a single A or B register. "tied" lists the constant of each pin bit, or None for a net.
+    for pin, table in DSP_FIELDS["tied_low"].items():
+        for bit, effect in table.items():
+            if settings.get("tied", {}).get(pin, [None] * 7)[int(bit)] == 0 and all(settings[name] == value for name, value in effect.get("when", {}).items()):
+                wanted = wanted | {effect["set"]} if "set" in effect else wanted ^ {effect["flip"]}
     move = lambda tokens: {f"{t.split('_')[0]}_{int(t.split('_')[1]) + 160 * half}" for t in tokens}
     return move(owned), move(wanted)
 

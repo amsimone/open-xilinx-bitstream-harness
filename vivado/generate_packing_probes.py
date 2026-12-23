@@ -65,6 +65,8 @@ def generate(folder, seed, package_pins):
                 bits[:2] = ["1'b0", "1'b0"]  # Vivado refuses illegal constant modes
             if pin == "OPMODE":
                 bits = [d.state() for _ in range(width)]
+            if pin in ("INMODE", "ALUMODE"):
+                d.choices[f"dsp{i}"].setdefault("tied", {})[pin] = [{"1'b0": 0, "1'b1": 1}.get(bit) for bit in reversed(bits)]
             head, rest = d.body[-1 - _find(d.body, f" dsp{i} (")].split(f".{pin}(", 1)
             position = len(d.body) - 1 - _find(d.body, f" dsp{i} (")
             depth, end = 1, 0

@@ -3,7 +3,7 @@
 
 Global buffers get random sites and sources: clock manager outputs of their half of the device, clock pads, a neighbouring
 buffer or the fabric. Row buffers get random sites and are fed by a global buffer or by a clock manager of their own row.
-Every row buffer clocks registers, also in I/O pins. Some row buffers also feed a clock manager of their row or a global
+Every row buffer clocks registers, also in I/O pins. Clock managers use internal feedback or a global or row buffer. Some row buffers also feed a clock manager of their row or a global
 buffer. Regional and I/O clock buffers get random dividers, sources and loads. check_routes.py compares the resulting pips with the database.
 """
 
@@ -45,12 +45,21 @@ def generate(folder, seed, grid, package_pins):
                        f"set_property CLOCK_DEDICATED_ROUTE ANY_CMT_COLUMN [get_nets -quiet {name}_in]"]
             d.body.append(f"    wire {name}_in; IBUF {name}_ibuf (.I({name}), .O({name}_in));")
             sources[half[y]].append(f"{name}_in")
+    external = 0
     for x, y in managers:
         for kind, count in (("MMCME2_ADV", 7), ("PLLE2_ADV", 6)):
             name, big = f"{kind[:4].lower()}_{x}_{y}", kind.startswith("MMCM")
             d.wire(f"{name}_fb", observe=False)
             loop = d.wire(f"row_source_{kind[0]}_{x}_{y}", observe=False)
-            pins = {"CLKIN1": loop if r.random() < 0.7 else "clock", "CLKIN2": "1'b0", "CLKINSEL": "1'b1", "RST": "1'b0", "PWRDWN": "1'b0", "CLKFBOUT": f"{name}_fb", "CLKFBIN": f"{name}_fb"}
+            feedback = r.choice(["internal", "BUFG", "BUFH"])
+            if feedback == "BUFG" and external == 3:
+                feedback = "BUFH"
+            back = f"{name}_fb"
+            if feedback != "internal":
+                back = d.wire(f"{name}_back", observe=False)
+                external += feedback == "BUFG"
+                d.body.append(f"    (* DONT_TOUCH = \"TRUE\" *) {feedback} {name}_feedback (.I({name}_fb), .O({back}));")
+            pins = {"CLKIN1": loop if r.random() < 0.7 else "clock", "CLKIN2": "1'b0", "CLKINSEL": "1'b1", "RST": "1'b0", "PWRDWN": "1'b0", "CLKFBOUT": f"{name}_fb", "CLKFBIN": back}
             for n in range(count):
                 if r.random() < 0.8:
                     pins[f"CLKOUT{n}"] = d.wire(f"{name}_{n}", observe=False)
@@ -62,7 +71,7 @@ def generate(folder, seed, grid, package_pins):
         sources[name] += [d.wire(f"row_to_global_{name}_{n}", observe=False) for n in range(3)]
     # Global buffers: 0-15 in the lower half, 16-31 in the upper half. Two are left for the clocks of the design.
     globals_, taken = [], {name: r.sample(nets, len(nets)) for name, nets in sources.items()}
-    for number in r.sample([n for n in range(32)], 26):
+    for number in r.sample([n for n in range(32)], 24):
         side = "BOT" if number < 16 else "TOP"
         nets = taken.get(side, [])
         first = nets.pop() if nets and r.random() < 0.8 else d.state()

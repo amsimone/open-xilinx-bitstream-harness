@@ -20,6 +20,8 @@ from field_supplement import (ROWS, TRANSCEIVER_FIELDS, add_columns, attribute_p
 from generate_device_block_probes import FAMILIES as DEVICE, write_design as write_device
 from generate_fabric_probes import FAMILIES as FABRIC, write_design as write_fabric
 from generate_hard_block_probes import FAMILIES, write_design
+from generate_packing_probes import generate as write_packing
+from generate_tied_dsp_probes import generate as write_tied
 from generate_transceiver_probes import FAMILIES as TRANSCEIVERS, write_design as write_transceiver
 from pad_model import check_pads
 from slicem_wide_ram import TOOL, digest, json_text, read_stream
@@ -29,7 +31,7 @@ from verify_upstream_update import database
 import xc7target
 
 HERE = Path(__file__).resolve().parent
-SOURCES = ("field_supplement.py", "pad_model.py", "pad_fields.json", "dsp_fields.json", "configuration_model.py", "generate_fabric_probes.py", "phaser_fields.json", "transceiver_fields.json", "generate_transceiver_probes.py", "generate_device_block_probes.py", "generate_hard_block_probes.py", "generate_io_logic_probes.py", "generate_unmapped_probes.py", "random_probe.tcl")
+SOURCES = ("field_supplement.py", "pad_model.py", "pad_fields.json", "dsp_fields.json", "configuration_model.py", "generate_fabric_probes.py", "generate_packing_probes.py", "generate_tied_dsp_probes.py", "phaser_fields.json", "transceiver_fields.json", "generate_transceiver_probes.py", "generate_device_block_probes.py", "generate_hard_block_probes.py", "generate_io_logic_probes.py", "generate_unmapped_probes.py", "random_probe.tcl")
 
 
 def expected_features(grid, tile_of, folder):
@@ -134,7 +136,7 @@ def main():
     saved = args.run / "predictions.json"
     zynq = xc7target.PART.startswith("xc7z")
     if args.phase == "prepare":
-        names = args.families or [name for name in FAMILIES if name != "phybase"] + ["io", "xadc", *FABRIC] + (["ps"] if zynq else list(TRANSCEIVERS))
+        names = args.families or [name for name in FAMILIES if name != "phybase"] + ["io", "xadc", "packing", "tied", *FABRIC] + (["ps"] if zynq else list(TRANSCEIVERS))
         if not args.vivado:
             raise SystemExit("prepare needs --vivado, the installation directory with data/verilog/src")
         args.run.mkdir()
@@ -146,6 +148,10 @@ def main():
                     write_transceiver(folder, name, seed, args.vivado / "data/verilog/src/unisims")
                 elif name in DEVICE:
                     write_device(folder, name, seed, args.vivado / "data/verilog/src/unisim_comp.v", pins)
+                elif name == "packing":
+                    write_packing(folder, seed, pins)
+                elif name == "tied":
+                    write_tied(folder, seed)
                 elif name in FABRIC:
                     write_fabric(folder, name, seed, pins)
                 else:

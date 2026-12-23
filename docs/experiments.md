@@ -510,7 +510,8 @@ Run `python3 vivado/verify_lut_init_matrix.py <sweep-run-directory> <accepted-ma
 
 An explained position does not show that a row has the right name, and a cleared position can go unnoticed. Four more checks take the settings or routes as the reference:
 
-- `vivado/check_routes.py` compares routed pips with the pip rows. Every routed pip must have its row, and in the interconnect tiles every matching row must be a routed pip. `vivado/generate_clock_routing_probes.py` and `vivado/generate_packing_probes.py` make designs for the clock network and the slice multiplexers.
+- `vivado/check_routes.py` compares routed pips with the pip rows. Every routed pip must have its row, and in the interconnect tiles every matching row must be a routed pip. `vivado/generate_clock_routing_probes.py` and `vivado/generate_packing_probes.py` make designs for the clock network and the slice multiplexers. `vivado/generate_tied_dsp_probes.py` ties DSP48E1 control pins to constants, which changes attribute positions.
+- `vivado/force_routes.tcl` reaches the pips that placed and routed designs rarely use. It unroutes a design and grows routes through chosen pips. `vivado/generate_clock_source_design.py` makes a design that drives every clock source as its start. Compare its bitstreams with `vivado/check_routes.py --bare`, because a route that ends at an unused block lacks the positions of that block.
 - `vivado/check_contents.py` predicts every block RAM and look-up table content position and the register fields.
 - `vivado/check_clock_counters.py` computes the integer counters of MMCME2_ADV and PLLE2_ADV. Fractional counters are not covered.
 - `vivado/measure_exercised_rows.py` lists which rows of the part's database the designs reach.
