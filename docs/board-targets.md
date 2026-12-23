@@ -81,7 +81,7 @@ Run on 18 and 19 December 2026 with Vivado 2026.2 build 6713330. Nothing here ha
 
 **Cmod S7-25 frame layout.** The pinned `part.yaml` for `xc7s25csga225-1` is a stub without the frame layout. The layout belongs to the die, so `openxc7/part-overrides/` supplies the one from the same die's `csga324` package, and `openxc7/xc7target.py` serves it through an overlay of the pinned database. Vivado's own `csga225` seed bitstream agrees: same IDCODE, and 3,068 frames, the layout's 3,060 plus 2 pad frames per frame row. The counter round closes with it. [override and provenance](../openxc7/part-overrides/README.md)
 
-**`ALWAYS_ON_PROP`.** Vivado sets `CFG_CENTER_MID` `ALWAYS_ON_PROP1`-`3` on the Pluto (`clg225`) and ZedBoard (`clg484`) builds but not on any `clg400` build of the same dies (PYNQ-Z2, Red Pitaya, EBAZ4205). The cause is open.
+**`ALWAYS_ON_PROP`.** Vivado sets `CFG_CENTER_MID` `ALWAYS_ON_PROP1`-`3` on the Pluto (`clg225`) and ZedBoard (`clg484`) builds but not on any `clg400` build of the same dies (PYNQ-Z2, Red Pitaya, EBAZ4205). The three positions are those of `ICAP.IN_USE`, the presence of `ICAP_X0Y1`. Why Vivado sets them in these builds is open.
 
 Two controls generalized during the round:
 - **PLL-load control:** the open flow can use a regional clock row in any clock region. `vivado/clock_cmt_probe.tcl` accepts an `HCLK_CMT` tile as its target, and `vivado/compare_fasm_replay.py` credits a `BUFHCLK<n>_USED` difference when that tile's PLL load sets the same bits.

@@ -84,10 +84,14 @@ def generate(folder, seed, package_pins):
                 port, kind = f"pad{i}_{n}", r.choice(["IBUF_IBUFDISABLE", "IBUF_INTERMDISABLE", "IOBUF_INTERMDISABLE"])
                 both = kind.startswith("IOBUF")
                 d.ports.append(f"{'inout' if both else 'input'} wire {port}")
-                d.pins.append(f"set_property -dict {{PACKAGE_PIN {pad['pin']} IOSTANDARD LVCMOS33}} [get_ports {port}]")
+                d.pins.append(f"set_property -dict {{PACKAGE_PIN {pad['pin']} IOSTANDARD SSTL15}} [get_ports {port}]")
                 pins = {"IO" if both else "I": port, "O": d.wire(f"{port}_i"), "IBUFDISABLE": d.state()} | ({"I": d.state(), "T": d.state()} if both else {}) | ({"INTERMDISABLE": d.state()} if "INTERM" in kind else {})
                 d.body.append(f'    (* DONT_TOUCH = "TRUE" *) {kind} #(.USE_IBUFDISABLE("TRUE")) {port}_b ({", ".join(f".{k}({v})" for k, v in pins.items())});')
+    # Only standards with a reference voltage can switch the input off, so every bank runs at 1.5 V.
     d.write(folder)
+    pins = folder / "pins.xdc"
+    banks = sorted({pad["bank"] for pair in read_pads(package_pins.splitlines(), set()) for pad in pair if pad})
+    pins.write_text(pins.read_text().replace("IOSTANDARD LVCMOS33", "IOSTANDARD LVCMOS15") + "".join(f"set_property INTERNAL_VREF 0.75 [get_iobanks {bank}]\n" for bank in banks))
 
 
 def _find(body, text):

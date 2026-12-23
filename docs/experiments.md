@@ -504,13 +504,22 @@ Run `python3 vivado/verify_lut_init_matrix.py <sweep-run-directory> <accepted-ma
 
 ### Hard blocks, clocks and memory I/O
 
-`vivado/verify_supplement.py prepare <new-run> --repository <prjxray-db checkout> --revision <commit>` saves the rules of `vivado/field_supplement.py` and random designs from `vivado/generate_hard_block_probes.py`: block RAM and FIFOs, cascaded serialisers, I/O logic on fabric clocks, buffers, and the PHASER, PHY_CONTROL and FIFO blocks of memory interfaces with their data and strobe pins. Build each design folder with `vivado/random_probe.tcl`, five at a time at most on a 64 GB machine. `verify` then requires that the database plus the rules explain every set position of every design, that each rule matches exactly where the settings and routes call for it, and nowhere else. Set `XC7_PART` for another part.
+`vivado/verify_supplement.py prepare <new-run> --repository <prjxray-db checkout> --revision <commit>` saves the rules of `vivado/field_supplement.py` and random designs from `vivado/generate_hard_block_probes.py`: block RAM and FIFOs, cascaded serialisers, I/O logic on fabric clocks, buffers, and the PHASER, PHY_CONTROL and FIFO blocks of memory interfaces with their data and strobe pins. Build each design folder with `vivado/random_probe.tcl`, five at a time at most on a 64 GB machine. `verify` then requires that the database plus the rules explain every set position of every design, that each rule matches exactly where the settings and routes call for it, and nowhere else. Set `XC7_PART` for another part. `prepare` takes `--vivado <installation directory>` for the parameter lists, and by default makes every family of the part, including the transceivers and PCI Express of the Artix part, the XADC, the Zynq processor block, and the fabric designs below.
 
-The PHASER parameters came from one bitstream per parameter bit and value: `vivado/generate_phaser_sweep.py` writes the cases for `vivado/hardblock_bit_code_sweep.tcl`, and `vivado/phaser_fields.json` holds the decoded positions. `vivado/phaser_clock_lines.tcl` forces every source onto every reference clock line.
+`vivado/generate_fabric_probes.py` makes the fabric designs: every I/O standard with random options (`pads`), two true differential output standards per bank (`differential`), slices and DSP blocks (`logic`), clock managers and regional clocks (`timing`), and the configuration blocks (`config`). `vivado/pad_model.py` and its table predict every position of a pad. `verify` also compares each DSP48E1, transceiver and PCI Express attribute position, and the configuration packets of each design.
+
+An explained position does not show that a row has the right name, and a cleared position can go unnoticed. Four more checks take the settings or routes as the reference:
+
+- `vivado/check_routes.py` compares routed pips with the pip rows. Every routed pip must have its row, and in the interconnect tiles every matching row must be a routed pip. `vivado/generate_clock_routing_probes.py` and `vivado/generate_packing_probes.py` make designs for the clock network and the slice multiplexers.
+- `vivado/check_contents.py` predicts every block RAM and look-up table content position and the register fields.
+- `vivado/check_clock_counters.py` computes the integer counters of MMCME2_ADV and PLLE2_ADV. Fractional counters are not covered.
+- `vivado/measure_exercised_rows.py` lists which rows of the part's database the designs reach.
+
+The PHASER parameters came from one bitstream per parameter bit and value: `vivado/generate_phaser_sweep.py` writes the cases for `vivado/hardblock_bit_code_sweep.tcl`, and `vivado/phaser_fields.json` holds the decoded positions. `vivado/phaser_clock_lines.tcl` forces every source onto every reference clock line. The transceiver values came from the same kind of sweep with the designs of `vivado/generate_transceiver_probes.py`, decoded by `vivado/decode_attribute_values.py`.
 
 ### Configuration registers
 
-`vivado/configuration_model.py` predicts the packets of a bitstream and the frame positions that the `BITSTREAM` options set. `vivado/verify_configuration.py prepare` draws random option combinations for a routed checkpoint, `vivado/sweep_configuration.tcl` writes them, and `verify` compares every packet, recomputes the CRC values and checks the dedicated frame positions. Encryption needs another Vivado licence and is not covered.
+`vivado/configuration_model.py` predicts the packets of a bitstream and the frame positions that the `BITSTREAM` options set. `vivado/verify_configuration.py prepare` draws random option combinations for a routed checkpoint, `vivado/sweep_configuration.tcl` writes them, and `verify` compares every packet, recomputes the CRC values and checks the dedicated frame positions. Pass `--design <folder>` to `prepare` when the design has a CAPTUREE2 or FRAME_ECCE2, because both change a register. Encryption needs another Vivado licence and is not covered.
 
 ## Generate a clocked timing reference
 
