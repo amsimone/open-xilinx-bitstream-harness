@@ -6,6 +6,7 @@ set_property -dict {PACKAGE_PIN W5 IOSTANDARD LVCMOS33} [get_ports clk]
 set_property -dict {PACKAGE_PIN V17 IOSTANDARD LVCMOS33} [get_ports data]
 set_property -dict {PACKAGE_PIN U16 IOSTANDARD LVCMOS33} [get_ports led]
 create_clock -period 10 [get_ports clk]
+if {[file exists pins.xdc]} {read_xdc pins.xdc}
 set_property CFGBVS VCCO [current_design]
 set_property CONFIG_VOLTAGE 3.3 [current_design]
 set_property BITSTREAM.GENERAL.COMPRESS FALSE [current_design]
