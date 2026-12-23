@@ -1,0 +1,94 @@
+{
+  "cases": {
+    "ICAP_X0Y0": {
+      "after": {
+        "bitstream_sha256": "df36f9be34867d44ae8248db87c6d3e3c3c15b13d227900110d2eb3369540ce6",
+        "control_register_0": "40000501",
+        "matches_vivado_fields": true,
+        "presence_positions": [
+          "0040091a_068_29",
+          "0040091b_068_30",
+          "0040091b_068_31"
+        ]
+      },
+      "before": {
+        "bitstream_sha256": "ffe290b5003fc7983753561e438d1cf2bfa32b780e197c74f1418bd86c883b6c",
+        "control_register_0": "00000501",
+        "matches_vivado_fields": false,
+        "presence_positions": [
+          "0040091a_068_30",
+          "0040091a_068_31",
+          "0040091b_068_29"
+        ]
+      }
+    },
+    "ICAP_X0Y1": {
+      "after": {
+        "bitstream_sha256": "8e6104fe6fcaeecc94beed0a20060e60a1a792123bf22a9513c9aa934ff07837",
+        "control_register_0": "00000501",
+        "matches_vivado_fields": true,
+        "presence_positions": [
+          "0040091a_068_30",
+          "0040091a_068_31",
+          "0040091b_068_29"
+        ]
+      },
+      "before": {
+        "bitstream_sha256": "502bd87bb76c0ae14bb5032e4e5d0bec369a190add63d914732d696b267ce9f7",
+        "control_register_0": "00000501",
+        "matches_vivado_fields": true,
+        "presence_positions": [
+          "0040091a_068_30",
+          "0040091a_068_31",
+          "0040091b_068_29"
+        ]
+      },
+      "differing_header_bytes": [
+        93,
+        94,
+        96
+      ]
+    },
+    "unlocked": {
+      "after": {
+        "bitstream_sha256": "8e6104fe6fcaeecc94beed0a20060e60a1a792123bf22a9513c9aa934ff07837",
+        "control_register_0": "00000501",
+        "matches_vivado_fields": true,
+        "presence_positions": [
+          "0040091a_068_30",
+          "0040091a_068_31",
+          "0040091b_068_29"
+        ]
+      },
+      "before": {
+        "bitstream_sha256": "502bd87bb76c0ae14bb5032e4e5d0bec369a190add63d914732d696b267ce9f7",
+        "control_register_0": "00000501",
+        "matches_vivado_fields": true,
+        "presence_positions": [
+          "0040091a_068_30",
+          "0040091a_068_31",
+          "0040091b_068_29"
+        ]
+      },
+      "differing_header_bytes": [
+        93,
+        94,
+        96
+      ]
+    }
+  },
+  "constraints_note": "unlocked: nextpnr chose ICAP_X0Y1. Differing header bytes are the timestamp.",
+  "part": "xc7a35tcpg236-1",
+  "patches_sha256": {
+    "fpga-as-icap-site.patch": "5774da2351b166869ad5cb8bbb6c4d2901aed87b9eee50f8fb3673eca5b7dec5",
+    "nextpnr-icap-site.patch": "0d504e7caff5b2a96bf33e53246ac9b339887edb2f4db4dbd904c556ededbb6e",
+    "prjxray-db-icap-site.patch": "8a69a46959e32935aeb6ff7a39f7a95125dd9225ac68b9f75bf0ddf5ed160c11"
+  },
+  "revisions": {
+    "fpga-assembler": "4939337a337c91e0e236aa94a66cc71ac516ff44",
+    "nextpnr": "12b4fb47e13de471fe434ef957baebbf2c090545",
+    "prjxray-db": "8d6875ce04dbc9917aae791811e2fa4a72217ab4"
+  },
+  "scope": "ICAPE2 presence positions and CTL0 of open builds before and after the three ICAP site patches. No board test.",
+  "status": "open-icap-site-patches-match-vivado-fields"
+}

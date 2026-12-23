@@ -364,6 +364,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-phaser-reference-clock-channel-roles-verified",
                 "controlled-phaser-reference-clock-absolute-profiles-verified",
                 "controlled-config-center-verified",
+                "controlled-icap-sites-verified", "controlled-database-update-measured",
                 "controlled-xadc-init-verified",
                 "controlled-xadc-clock-inversion-verified",
                 "controlled-xadc-presence-verified",

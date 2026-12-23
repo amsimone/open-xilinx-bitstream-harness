@@ -1,0 +1,154 @@
+{
+  "drivers_sha256": {
+    "icap_family_probe.tcl": "984e52a276865b6258fd874eb6679ec7281f3e19737c06dc66b5977248a3487e",
+    "icap_family_probe.v": "e47fec984bbc163cdaad3d7a9f23a4936d8950436698a6f5e62d67e87b03ac3e",
+    "verify_icap_families.py": "e7270a49b862438fa758e13fd66adb3bef1f6876f1320b29df200b3bf947a501"
+  },
+  "grid_database": "8d6875ce04dbc9917aae791811e2fa4a72217ab4",
+  "parts": {
+    "xc7k70tfbg484-1": {
+      "bitread_sha256": "dc89d80313b637581faf675fb6064cb0514e5f21769c16ac92355b89517a2fda",
+      "frame_decoder_part_yaml_sha256": "44c1530cc9a184551c98face08bd4ab0a7ec3883623175a52da5c59fba9bfa38",
+      "sites": {
+        "ICAP_X0Y0": {
+          "bitstream_sha256": "31774a3e762e94b6e72daeb9ead3211b33a9bb003bc104e85b9ee4f8b76682de",
+          "control_register_0": "40000501",
+          "route_counts": {
+            "fully routed nets": 75,
+            "nets with routing errors": 0,
+            "routable nets": 75
+          },
+          "tile_positions": [
+            "26_2205",
+            "27_2206",
+            "27_2207"
+          ]
+        },
+        "ICAP_X0Y1": {
+          "bitstream_sha256": "535828522c16569cca20b27615501d6227c413a5bd4aa2f7815280b592da1197",
+          "control_register_0": "00000501",
+          "route_counts": {
+            "fully routed nets": 75,
+            "nets with routing errors": 0,
+            "routable nets": 75
+          },
+          "tile_positions": [
+            "26_2206",
+            "26_2207",
+            "27_2205"
+          ]
+        }
+      },
+      "tile": "CFG_CENTER_MID_X61Y84"
+    },
+    "xc7s50csga324-1": {
+      "bitread_sha256": "dc89d80313b637581faf675fb6064cb0514e5f21769c16ac92355b89517a2fda",
+      "frame_decoder_part_yaml_sha256": "53f2d35b2dd5494169c9ee2f010b1369e041460c9020e9f1ccea9780561a3ede",
+      "sites": {
+        "ICAP_X0Y0": {
+          "bitstream_sha256": "7d915888c172e89d067674c18111bee00e66d9da1dbe6ca50067b532bbf4d872",
+          "control_register_0": "40000501",
+          "route_counts": {
+            "fully routed nets": 75,
+            "nets with routing errors": 0,
+            "routable nets": 75
+          },
+          "tile_positions": [
+            "26_2205",
+            "27_2206",
+            "27_2207"
+          ]
+        },
+        "ICAP_X0Y1": {
+          "bitstream_sha256": "e512d95e9a95c2fdc5a06870318b08de849ead4aaa481d14278abc9900e2ee81",
+          "control_register_0": "00000501",
+          "route_counts": {
+            "fully routed nets": 75,
+            "nets with routing errors": 0,
+            "routable nets": 75
+          },
+          "tile_positions": [
+            "26_2206",
+            "26_2207",
+            "27_2205"
+          ]
+        }
+      },
+      "tile": "CFG_CENTER_MID_X46Y32"
+    },
+    "xc7vx485tffg1761-2": {
+      "bitread_sha256": "dc89d80313b637581faf675fb6064cb0514e5f21769c16ac92355b89517a2fda",
+      "frame_decoder_part_yaml_sha256": "8e6ce76d08b3b62bdaeb876c3162f37ccaab44a761b43645d1865116bc06b95d",
+      "sites": {
+        "ICAP_X0Y0": {
+          "bitstream_sha256": "6d97ac86e50d08472f4d9dea41f8270c29dff91320a54b5f69ad06ad0b759217",
+          "control_register_0": "40000501",
+          "route_counts": {
+            "fully routed nets": 75,
+            "nets with routing errors": 0,
+            "routable nets": 75
+          },
+          "tile_positions": [
+            "26_2205",
+            "27_2206",
+            "27_2207"
+          ]
+        },
+        "ICAP_X0Y1": {
+          "bitstream_sha256": "01d24e2e24b383f90da2972eda1cb2d593ff76245cfcf14b24ca2d40ae64b815",
+          "control_register_0": "00000501",
+          "route_counts": {
+            "fully routed nets": 75,
+            "nets with routing errors": 0,
+            "routable nets": 75
+          },
+          "tile_positions": [
+            "26_2206",
+            "26_2207",
+            "27_2205"
+          ]
+        }
+      },
+      "tile": "CFG_CENTER_MID_X157Y84"
+    },
+    "xc7z020clg400-1": {
+      "bitread_sha256": "dc89d80313b637581faf675fb6064cb0514e5f21769c16ac92355b89517a2fda",
+      "frame_decoder_part_yaml_sha256": "a5e33398424d02770e3fdccc4d7fe41f0ba8b8440b79a62ad09b60cae6048174",
+      "sites": {
+        "ICAP_X0Y0": {
+          "bitstream_sha256": "ad9ed69bb7a6c63c932c0800fde0c290f33f87ca0024738948159465570892cf",
+          "control_register_0": "40000501",
+          "route_counts": {
+            "fully routed nets": 75,
+            "nets with routing errors": 0,
+            "routable nets": 75
+          },
+          "tile_positions": [
+            "26_2205",
+            "27_2206",
+            "27_2207"
+          ]
+        },
+        "ICAP_X0Y1": {
+          "bitstream_sha256": "b62674cd2ddf81c206dc8346475cf1c311c7dec488abf740e5cd417dec7a7bbc",
+          "control_register_0": "00000501",
+          "route_counts": {
+            "fully routed nets": 75,
+            "nets with routing errors": 0,
+            "routable nets": 75
+          },
+          "tile_positions": [
+            "26_2206",
+            "26_2207",
+            "27_2205"
+          ]
+        }
+      },
+      "tile": "CFG_CENTER_MID_X123Y84"
+    }
+  },
+  "record_sha256": "8c34235896ed7a4a74a74e89f06747076f23173e7495d2b8438f62b3f4155254",
+  "status": "icap-site-fields-match-across-parts",
+  "vivado": "2026.2",
+  "vivado_build": "6713330"
+}

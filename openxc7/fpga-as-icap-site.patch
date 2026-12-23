@@ -1,0 +1,141 @@
+diff --git a/fpga/assembler.cc b/fpga/assembler.cc
+index 7b5f450..63e6a08 100644
+--- a/fpga/assembler.cc
++++ b/fpga/assembler.cc
+@@ -149,7 +149,8 @@ static absl::Status AssembleFrames(FILE *input_stream,
+                                    const std::string &db_path,
+                                    const std::string &part_name,
+                                    fpga::PartDatabase &db,
+-                                   fpga::Frames &frames) {
++                                   fpga::Frames &frames,
++                                   uint32_t &extra_control0) {
+   // For now store everything in here.
+   std::vector<fpga::FasmFeature> features;
+   // TODO: add roi.
+@@ -183,6 +184,14 @@ static absl::Status AssembleFrames(FILE *input_stream,
+   // applies it.  The features the tool parses out of the input stay first.
+   InjectConfigurationFeatures(db, absl::GetFlag(FLAGS_emit_pudc_b_pullup),
+                               features);
++  // Vivado selects the bottom ICAP site with CTL0 bit 30 as well as with that
++  // site's configuration bits.
++  constexpr uint32_t kIcapSelectBottom = uint32_t{1} << 30;
++  for (const auto &feature : features) {
++    if (feature.name.ends_with(".ICAP.IN_USE_Y0") && (feature.bits & 1)) {
++      extra_control0 |= kIcapSelectBottom;
++    }
++  }
+   return ProcessFasmFeatures(features, db, frames);
+ }
+ 
+@@ -296,9 +305,10 @@ int main(int argc, char *argv[]) {
+     }
+   };
+   fpga::Frames frames;
++  uint32_t extra_control0 = 0;
+   const auto assembler_result =
+     AssembleFrames(input_stream, prjxray_db_path.string(), part,
+-                   part_database_result.value(), frames);
++                   part_database_result.value(), frames, extra_control0);
+   if (!assembler_result.ok()) {
+     std::cerr << StatusToErrorMessage("could not assemble frames",
+                                       assembler_result)
+@@ -318,7 +328,7 @@ int main(int argc, char *argv[]) {
+   }
+   const auto bitstream_status =
+     fpga::xilinx::BitStream<fpga::xilinx::Architecture::kXC7>::Encode<
+-      fpga::Frames>(part_data, part, "fpga-source", frames, std::cout);
++      fpga::Frames>(part_data, part, "fpga-source", frames, std::cout, extra_control0);
+   if (!bitstream_status.ok()) {
+     std::cerr << StatusToErrorMessage("could not generate bistream",
+                                       bitstream_status)
+diff --git a/fpga/xilinx/bitstream.h b/fpga/xilinx/bitstream.h
+index 738157d..0349c13 100644
+--- a/fpga/xilinx/bitstream.h
++++ b/fpga/xilinx/bitstream.h
+@@ -1,6 +1,7 @@
+ #ifndef FPGA_XILINX_BITSTREAM_H
+ #define FPGA_XILINX_BITSTREAM_H
+ 
++#include <cstdint>
+ #include <optional>
+ #include <ostream>
+ #include <string>
+@@ -34,7 +35,8 @@ class BitStream {
+   static absl::Status Encode(const fpga::Part &part,
+                              absl::string_view part_name,
+                              absl::string_view source_name,
+-                             const FramesData &frames_data, std::ostream &out) {
++                             const FramesData &frames_data, std::ostream &out,
++                             uint32_t extra_control0 = 0) {
+     absl::btree_map<FrameAddress, FrameWords> converted_frames;
+     for (const auto &address_words_pair : frames_data) {
+       converted_frames.emplace(address_words_pair.first,
+@@ -57,7 +59,8 @@ class BitStream {
+     // Put together a configuration package
+     ConfigurationPackage configuration_package;
+     ConfigurationType::CreateConfigurationPackage(
+-      configuration_package, configuration_packet_data, xilinx_part);
++      configuration_package, configuration_packet_data, xilinx_part,
++      extra_control0);
+ 
+     // Write bitstream
+     auto bitstream_writer = BitstreamWriterType(configuration_package);
+diff --git a/fpga/xilinx/configuration.cc b/fpga/xilinx/configuration.cc
+index 32c6a45..8ac3360 100644
+--- a/fpga/xilinx/configuration.cc
++++ b/fpga/xilinx/configuration.cc
+@@ -23,7 +23,7 @@ namespace xilinx {
+ template <>
+ void Configuration<Architecture::kXC7>::CreateConfigurationPackage(
+   ConfigurationPackage &out_packets, const PacketData &packet_data,
+-  std::optional<Part> &part) {
++  std::optional<Part> &part, uint32_t extra_control0) {
+   // Initialization sequence
+   out_packets.emplace_back(new NopPacket<ConfigurationPacket>());
+   out_packets.emplace_back(
+@@ -85,11 +85,11 @@ void Configuration<Architecture::kXC7>::CreateConfigurationPackage(
+   out_packets.emplace_back(
+     new ConfigurationPacketWithPayload<1, ConfigurationPacket>(
+       ConfigurationPacket::Opcode::kWrite, ConfigurationRegister::kMASK,
+-      {0x401}));
++      {0x401 | extra_control0}));
+   out_packets.emplace_back(
+     new ConfigurationPacketWithPayload<1, ConfigurationPacket>(
+       ConfigurationPacket::Opcode::kWrite, ConfigurationRegister::kCTL0,
+-      {0x501}));
++      {0x501 | extra_control0}));
+   out_packets.emplace_back(
+     new ConfigurationPacketWithPayload<1, ConfigurationPacket>(
+       ConfigurationPacket::Opcode::kWrite, ConfigurationRegister::kMASK,
+@@ -155,11 +155,11 @@ void Configuration<Architecture::kXC7>::CreateConfigurationPackage(
+   out_packets.emplace_back(
+     new ConfigurationPacketWithPayload<1, ConfigurationPacket>(
+       ConfigurationPacket::Opcode::kWrite, ConfigurationRegister::kMASK,
+-      {0x501}));
++      {0x501 | extra_control0}));
+   out_packets.emplace_back(
+     new ConfigurationPacketWithPayload<1, ConfigurationPacket>(
+       ConfigurationPacket::Opcode::kWrite, ConfigurationRegister::kCTL0,
+-      {0x501}));
++      {0x501 | extra_control0}));
+   out_packets.emplace_back(
+     new ConfigurationPacketWithPayload<1, ConfigurationPacket>(
+       ConfigurationPacket::Opcode::kWrite, ConfigurationRegister::kCMD,
+diff --git a/fpga/xilinx/configuration.h b/fpga/xilinx/configuration.h
+index 1d0db93..66deaf0 100644
+--- a/fpga/xilinx/configuration.h
++++ b/fpga/xilinx/configuration.h
+@@ -51,9 +51,12 @@ class Configuration {
+   // The pacakge forms a sequence suitable for Xilinx devices.
+   // The programming sequence for Series-7 is taken from
+   // https://www.kc8apf.net/2018/05/unpacking-xilinx-7-series-bitstreams-part-2/
++  // The bits of extra_control0 are set in CTL0, and in its mask, on top of the
++  // defaults.
+   static void CreateConfigurationPackage(ConfigurationPackage &out_packets,
+                                          const PacketData &packet_data,
+-                                         std::optional<Part> &part);
++                                         std::optional<Part> &part,
++                                         uint32_t extra_control0 = 0);
+ 
+   // Returns the payload for a type 2 packet
+   // which allows for bigger payload compared to type 1.
