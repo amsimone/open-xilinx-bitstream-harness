@@ -318,7 +318,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                         inventory.mark("controlled", frame, window["word_offset"] + int(word), int(mask, 16))
         elif "controlled_frame_masks" in data:
             if data["part"] != PART or data["status"] not in {
-                "controlled-ram-init-verified", "controlled-io-verified",
+                "controlled-ram-init-verified", "controlled-io-verified", "supplement-verified",
                 "controlled-ff-init-extracted", "controlled-ff-init-transferred",
                 "controlled-ff-reset-extracted", "controlled-ff-reset-transferred",
                 "controlled-dsp-bank-extracted", "controlled-dsp-bank-transferred",

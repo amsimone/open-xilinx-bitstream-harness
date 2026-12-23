@@ -16,16 +16,16 @@ from verify_upstream_update import database
 import xc7target
 
 
-def tables(repository, revision, kinds):
+def tables(repository, revision, kinds, family="artix7"):
     result = {}
-    files = set(subprocess.check_output(["git", "-C", repository, "ls-tree", "--name-only", revision, "artix7/"], text=True).split())
+    files = set(subprocess.check_output(["git", "-C", repository, "ls-tree", "--name-only", revision, f"{family}/"], text=True).split())
     for kind in kinds:
         by_block = defaultdict(list)
         for block, suffix in (("CLB_IO_CLK", ""), ("BLOCK_RAM", ".block_ram")):
             name = f"segbits_{kind.lower()}{suffix}.db"
-            if f"artix7/{name}" not in files:
+            if f"{family}/{name}" not in files:
                 continue
-            text = database(repository, revision, name)
+            text = database(repository, revision, name, family)
             for line in text.splitlines():
                 name, *tokens = line.split()
                 parsed = [(token[0] != "!", *map(int, token.lstrip("!").split("_"))) for token in tokens if "_" in token]

@@ -1,0 +1,269 @@
+"""Segment rows that the Project X-Ray database lacks, in its notation, with the rule for when Vivado sets each of them.
+
+CMT_COLUMN is not a Project X-Ray type: add_columns gives every clock region of a CMT column a window of its own, because
+the database has no window for IN_FIFO and OUT_FIFO, nor on Zynq for the middle of the column.
+
+ROWS maps a tile type to features and their tokens (minor_bit relative to the tile window). Every row was read from
+Vivado bitstreams of this harness. verify_supplement.py checks them on random designs of any 7-series part.
+"""
+
+import json
+from pathlib import Path
+import re
+
+IO_TILES = [f"{side}IOI3{end}" for side in "LR" for end in ("", "_TBYTESRC", "_TBYTETERM")]
+# IDDR and ISERDES set 27_70 together with 26_71, a latch sets it alone.
+# Tokens for the pin with an even site Y (Y0). The odd pin (Y1) uses (minor ^ 1)_(127 - bit).
+IO = {"ILOGIC_{}.IFF.ZHOLD": "28_82 28_102 28_112 29_119", "ILOGIC_{}.IFF.LATCH": "!26_71 27_70", "OLOGIC_{}.OUTFF.FLIP_FLOP": "33_113", "OLOGIC_{}.OUTFF.LATCH": "32_110",
+      "OLOGIC_{}.TFF.FLIP_FLOP": "32_68", "OLOGIC_{}.TFF.LATCH": "33_67", "IDELAY_{}.IS_C_INVERTED": "34_88"}
+# Clocks from the phasers, and the shared tristate bytes of memory interfaces.
+IO |= {"IOI_{}.OCLK.PHASER_OCLK": "29_82 30_82", "IOI_{}.OLOGIC_CLKDIV.PHASER_OCLKDIV": "29_110 30_110", "IOI_{}.ILOGIC_CLK.PHASER_ICLK": "29_66 30_66", "IOI_{}.ILOGIC_CLKDIVP.PHASER_ICLKDIV": "28_99",
+       "OLOGIC_{}.OSERDES.TBYTE_CTL": "32_80"}
+WIDE = {"OLOGIC_{}.OSERDES.DATA_WIDTH.DDR.W10": "!30_121 !30_123 !30_127 !30_95 !31_100 !31_116 !31_120 !31_124 !31_126 30_115 30_99 31_98 33_73",
+        "OLOGIC_{}.OSERDES.DATA_WIDTH.DDR.W14": "!30_121 !30_123 !30_127 !30_95 !30_99 !31_116 !31_120 !31_124 !31_126 30_101 31_100 31_98 33_73"}
+
+
+def mirror(tokens):
+    return " ".join(f"{'!' * (t[0] == '!')}{int(t.strip('!').split('_')[0]) ^ 1}_{127 - int(t.split('_')[1])}" for t in tokens.split())
+
+
+def pair(rows):
+    return {name.format(pin): tokens if pin == "Y0" else mirror(tokens) for name, tokens in rows.items() for pin in ("Y0", "Y1")}
+
+
+FIFO_CODES = {(36, 4): 0, (36, 9): 1, (36, 18): 2, (36, 36): 3, (36, 72): 4, (18, 4): 1, (18, 9): 2, (18, 18): 3, (18, 36): 4}
+FIFO = {f"FIFO_DATA_WIDTH_CODE.{code}": " ".join(f"{'' if code >> i & 1 else '!'}27_{172 + i}" for i in range(3)) for code in range(1, 5)}
+ROWS = {kind: pair(IO) for kind in IO_TILES}
+for kind in ("RIOI3_TBYTESRC", "RIOI3_TBYTETERM"):
+    ROWS[kind] |= pair(WIDE)
+for side in "LR":
+    ROWS[f"{side}IOI3_TBYTESRC"] |= {"IOI_Y0.OCLK.PHASER_OCLK1X_90": "29_84 30_84", "OLOGIC_Y1.OSERDES.TBYTE_SRC": "33_43"}
+for side in "LR":
+    ROWS[f"BRAM_{side}"] = {f"RAMBFIFO36.{name}": tokens for name, tokens in FIFO.items()}
+for kind in ("HCLK_CMT", "HCLK_CMT_L"):
+    ROWS[kind] = {"MMCME2_ADV.DWE_USED": "24_173", "PLLE2_ADV.DWE_USED": "25_173"}
+# BUFMR inputs from the fabric, one tile below on their way.
+BUFMR = {'HCLK_CMT_BUFMR_INP0.HCLK_CMT_MUX_CLKINT_0': '26_174 26_188 26_191 29_194', 'HCLK_CMT_BUFMR_INP0.HCLK_CMT_MUX_CLKINT_1': '26_188 27_174 27_191 29_194', 'HCLK_CMT_BUFMR_INP1.HCLK_CMT_MUX_CLKINT_0': '26_174 26_187 27_186 27_189', 'HCLK_CMT_BUFMR_INP1.HCLK_CMT_MUX_CLKINT_1': '26_187 26_190 27_174 27_186'}
+for kind in ("HCLK_CMT", "HCLK_CMT_L"):
+    ROWS[kind] |= BUFMR
+for kind in ("CLK_BUFG_BOT_R", "CLK_BUFG_TOP_R"):
+    ROWS[kind] = {f"CLK_BUFG_R_FBG_OUT{n}.USED": f"26_{16 * n + 14}" for n in range(16)}
+for kind in ("CLK_HROW_BOT_R", "CLK_HROW_TOP_R"):
+    ROWS[kind] = {f"CLK_HROW_CK_INT_{a}_{b}.USED": f"{26 + 2 * a + b}_287" for a in (0, 1) for b in (0, 1)}
+for kind in ("LIOI3_TBYTETERM", "RIOI3", "RIOI3_TBYTETERM"):
+    ROWS[kind] |= {"IOI_OCLKM_0.IOI_IMUX31_1": "30_94 31_83 31_93", "IOI_OCLKM_1.IOI_IMUX31_0": "30_34 30_44 31_33"}
+# First position of the FIFO with index 0 to 3 in its clock region.
+FIFO_START = (0, 768, 1568, 2336)
+PHY_FIFO = {"IN_FIFO_{}.IN_USE": "26_542 26_545 26_570 26_573", "IN_FIFO_{}.ARRAY_MODE_4_X_8": "26_516", "IN_FIFO_{}.ALMOST_FULL_VALUE_2": "27_542 27_544",
+            "IN_FIFO_{}.ALMOST_EMPTY_VALUE_2": "27_570 27_572", "OUT_FIFO_{}.IN_USE": "26_478 26_481 26_506 26_509", "OUT_FIFO_{}.ARRAY_MODE_8_X_4": "27_452",
+            "OUT_FIFO_{}.ALMOST_FULL_VALUE_2": "27_478 27_480", "OUT_FIFO_{}.ALMOST_EMPTY_VALUE_2": "27_506 27_508", "OUT_FIFO_{}.OUTPUT_DISABLE": "26_449"}
+ROWS["CMT_COLUMN"] = {name.format(f"Y{i}"): " ".join(f"{t.split('_')[0]}_{int(t.split('_')[1]) + start}" for t in tokens.split())
+                      for name, tokens in PHY_FIFO.items() for i, start in enumerate(FIFO_START)}
+# Parameters of the phasers and PHY_CONTROL. "integer" fields list one position per bit, least significant first; the others
+# give the state of all their positions for each value. Phaser positions count from the first word of a site.
+PHASER_FIELDS = json.loads((Path(__file__).resolve().parent / "phaser_fields.json").read_text())
+PHASER_START = (1088, 1312, 1760, 1984)
+
+
+def shifted(tokens, start):
+    return " ".join(f"{t.split('_')[0]}_{int(t.split('_')[1]) + start}" for t in tokens.split())
+
+
+def phaser_rows(kind):
+    result = {}
+    for name, field in PHASER_FIELDS[kind].items():
+        if field.get("integer"):
+            result |= {f"{name}[{i}]": token for i, token in enumerate(field["bits"])}
+        else:
+            for value, code in field["codes"].items():
+                if "1" in code:
+                    result[f"{name}.{value}"] = " ".join("!" * (state == "0") + token for state, token in zip(code, field["bits"]))
+    return result
+
+
+for phaser in ("PHASER_IN", "PHASER_OUT"):
+    ROWS["CMT_COLUMN"] |= {f"{phaser}_Y{i}.{name}": shifted(tokens, start) for name, tokens in phaser_rows(phaser).items() for i, start in enumerate(PHASER_START)}
+for block in ("PHASER_REF", "PHY_CONTROL"):
+    ROWS["CMT_COLUMN"] |= {f"{block}.{name}": tokens for name, tokens in phaser_rows(block).items()}
+# Set by every placed phaser, by its PHY variant, by PHASER_REF and by PHY_CONTROL. The FIFO rows route its pad side to the phaser.
+PHASER_USE = {"PHASER_OUT_{}.IN_USE": "29_22", "PHASER_OUT_{}.PHY_MODE": "29_29", "PHASER_IN_{}.IN_USE": "28_119 28_120 28_147 29_147", "PHASER_IN_{}.PHY_MODE": "28_152"}
+ROWS["CMT_COLUMN"] |= {name.format(f"Y{i}"): shifted(tokens, start) for name, tokens in PHASER_USE.items() for i, start in enumerate(PHASER_START)}
+FIFO_ROUTES = {"OUT_FIFO_{}.RDCLK.PHASER": "26_482", "OUT_FIFO_{}.RDEN.PHASER": "27_477", "IN_FIFO_{}.WRCLK.PHASER": "26_546", "IN_FIFO_{}.WREN.PHASER": "27_541"}
+ROWS["CMT_COLUMN"] |= {name.format(f"Y{i}"): shifted(tokens, start) for name, tokens in FIFO_ROUTES.items() for i, start in enumerate(FIFO_START)}
+ROWS["CMT_COLUMN"] |= {"PHY_CONTROL.IN_USE": "29_1062 28_2368 28_2376 29_2375", "PHASER_REF.IN_USE": """
+    28_1699 28_1700 29_1700 28_1703 28_1704 29_1704 28_1705 29_1706 28_1708 29_1708 28_1709 29_1709 28_1714 29_1716 28_1718 29_1718 29_1720 29_1722 29_1723 28_1724 29_1724 28_1725
+    29_1725 28_1728 29_1728 28_1729 29_1730 28_1731 28_1732 29_1735 28_1736 29_1737 29_1739 28_1740 29_1740 28_1741 29_1741 28_1742 29_1742 28_1743 29_1745 28_1746 28_1749 29_1749
+    28_1750 29_1750 28_1751 29_1751 28_1752 28_1754 28_1755 29_1756 29_1757 28_1758 29_1758 28_1759 28_1764 29_1764 29_1765 28_1766 29_1768 29_1769 28_1770 29_1770 28_1771 28_1773
+    28_1774"""}
+# Four reference clock lines per clock region. Each line is driven by one output of the MMCM or the PLL through a rebuffer,
+# and each of the three phaser reference clocks picks a line, or the PLL output with its own number without a set bit.
+# Entries are (enable, set for sources 1 and 3, set for sources 2 and 3).
+LINES = {"MMCMOUT_CLK_FREQ_BB_REBUFOUT": ("MMCMOUT_CLK_FREQ_BB_REBUFIN", ["29_1058 29_1083 28_1084", "28_1059 29_1084 28_1085", "29_1059 29_1085 28_1086", "28_1060 29_1086 28_1087"]),
+         "PLLOUT_CLK_FREQ_BB_REBUFOUT": ("PLLOUT_CLK_FREQ_BB_REBUFIN", ["29_2370 29_2395 28_2396", "28_2371 29_2396 28_2397", "29_2371 29_2397 28_2398", "28_2372 29_2398 28_2399"]),
+         "CMT_FREQ_PHASER_REFMUX_": ("CMT_FREQ_BB_PREF_IN", ["29_2372 28_2373 29_2373", "29_2376 28_2377 29_2393", "28_2394 29_2394 28_2395"])}
+for target, (origin, codes) in LINES.items():
+    for i, (enable, low, high) in enumerate(map(str.split, codes)):
+        ROWS["CMT_COLUMN"] |= {f"{target}{i}.{origin}{j}": f"{enable} {'' if j & 1 else '!'}{low} {'' if j & 2 else '!'}{high}" for j in range(4)}
+for target, origin, bits in (("MMCMOUT_CLK_FREQ_BB_", "MMCME2_CLKOUT", "29_1011 28_1011 29_1010 28_1010"), ("PLLOUT_CLK_FREQ_BB_", "PLLE2_CLKOUT", "28_2412 29_2412 28_2413 29_2413"),
+                             ("CMT_FREQ_BB_PREF_IN", "PLL_CLK_FREQBB_REBUFOUT", "29_1597 28_1597 29_1596 28_1596")):
+    ROWS["CMT_COLUMN"] |= {f"{target}{i}.{origin}{i}": token for i, token in enumerate(bits.split())}
+# Strobe clocks from the BUFMR buffers of the same clock region, the one above or the one below. The first token
+# enables the multiplexer. Upstream has 29_123 in a row for RCLK, but it follows the strobe source: it is clear when an input
+# phaser takes its strobe straight from a pad, and RCLK plays no part.
+for i, start in enumerate(PHASER_START):
+    for region, code in (("", "!28_{b} 29_{a}"), ("_ABOVE", "28_{b} !29_{a}"), ("_BELOW", "!28_{b} !29_{a}")):
+        for buffer in (0, 1):
+            tokens = f"{'' if buffer else '!'}28_{{a}} {code}"
+            ROWS["CMT_COLUMN"][f"PHASER_OUT_Y{i}.PHASEREFCLK.PHASERREF{region}{buffer}"] = shifted("29_64 " + tokens.format(a=65, b=66), start)
+            ROWS["CMT_COLUMN"][f"PHASER_IN_Y{i}.PHASEREFCLK.PHASERREF{region}{buffer}"] = shifted("29_123 " + tokens.format(a=155, b=156), start)
+ROWS["CFG_CENTER_MID"] = {"STARTUP.GSR_OR_GTS_USED": "26_2200 26_2201 27_2199"}
+
+
+def parse(tokens):
+    parsed = [(t[0] != "!", *map(int, t.strip("!").split("_"))) for t in tokens.split()]
+    return [p[1:] for p in parsed if p[0]], [p[1:] for p in parsed if not p[0]]
+
+
+def add_columns(grid):
+    """Add a CMT_COLUMN tile per CMT clock region, holding the sites whose configuration lies in that column."""
+    base = {site.split("_", 2)[2]: tile["bits"]["CLB_IO_CLK"]["baseaddr"] for tile in list(grid.values()) for site in tile["sites"] if site.startswith("MMCME2_ADV_")}
+    for place, address in base.items():
+        x, y = map(int, re.fullmatch(r"X(\d+)Y(\d+)", place).groups())
+        sites = {f"{kind}_X{x}Y{4 * y + i}": kind for kind in ("IN_FIFO", "OUT_FIFO", "PHASER_IN_PHY", "PHASER_OUT_PHY") for i in range(4)}
+        sites |= {f"{kind}_{place}": kind for kind in ("PHASER_REF", "PHY_CONTROL", "MMCME2_ADV", "PLLE2_ADV")}
+        grid[f"CMT_COLUMN_{place}"] = {"type": "CMT_COLUMN", "sites": sites, "bits": {"CLB_IO_CLK": {"baseaddr": address, "offset": 0, "words": 101, "frames": 30}}}
+
+
+def extend(rows):
+    """Add the supplementary rows to the tables of account_set_positions.tables, after add_columns."""
+    rows.setdefault("CMT_COLUMN", {})
+    for kind, features in ROWS.items():
+        if kind in rows:
+            rows[kind]["CLB_IO_CLK"] = list(rows[kind].get("CLB_IO_CLK", ())) + [(f"{kind}.{name}", *parse(tokens)) for name, tokens in features.items()]
+
+
+def set_positions(grid, tile, feature):
+    """Absolute (frame, bit) positions that a supplementary feature sets in a tile."""
+    area = grid[tile]["bits"]["CLB_IO_CLK"]
+    alias = area.get("alias")
+    kind, shift = (alias["type"], alias["start_offset"] * 32) if alias else (grid[tile]["type"], 0)
+    return {(int(area["baseaddr"], 16) + minor, area["offset"] * 32 + bit - shift) for minor, bit in parse(ROWS[kind][feature])[0]}
+
+
+def cell_features(kind, site, settings):
+    """Supplementary features that one placed cell sets in its own tile, given the tile type."""
+    primitive, number = settings["primitive"], int(site.rsplit("Y", 1)[1])
+    pin = f"Y{number % 2}"
+    if primitive in ("FIFO36E1", "FIFO18E1"):
+        code = FIFO_CODES[int(primitive[4:6]), settings["DATA_WIDTH"]]
+        return [f"RAMBFIFO36.FIFO_DATA_WIDTH_CODE.{code}"] if code else []
+    if primitive in ("PHASER_REF", "PHY_CONTROL") or primitive.startswith(("PHASER_IN", "PHASER_OUT")):
+        return phaser_features(settings, number)
+    if primitive == "OSERDESE2" and settings.get("TBYTE_CTL") == "TRUE":
+        return [f"OLOGIC_{pin}.OSERDES.TBYTE_CTL"] + ([f"OLOGIC_{pin}.OSERDES.TBYTE_SRC"] if settings["TBYTE_SRC"] == "TRUE" else [])
+    if primitive == "OSERDESE2" and settings.get("DATA_RATE_OQ", "DDR") == "DDR" and settings["DATA_WIDTH"] in (10, 14):
+        name = f"OLOGIC_{pin}.OSERDES.DATA_WIDTH.DDR.W{settings['DATA_WIDTH']}"
+        return [name] if name in ROWS[kind] else []
+    if primitive in ("IN_FIFO", "OUT_FIFO"):
+        name, default = f"{primitive}_Y{number % 4}", "ARRAY_MODE_4_X_8" if primitive == "IN_FIFO" else "ARRAY_MODE_8_X_4"
+        result = ["IN_USE"] + ([default] if settings.get("ARRAY_MODE", default) == default else [])
+        result += [f"{key}_2" for key in ("ALMOST_FULL_VALUE", "ALMOST_EMPTY_VALUE") if settings.get(key) == 2]
+        return [f"{name}.{field}" for field in result + (["OUTPUT_DISABLE"] if settings.get("OUTPUT_DISABLE") == "TRUE" else [])]
+    if primitive == "STARTUPE2":
+        return ["STARTUP.GSR_OR_GTS_USED"] if settings["driven"] != "none" else []
+    return []
+
+
+def io_features(choice, site):
+    """The same for one site of a design by generate_io_logic_probes.py."""
+    pin, result = f"Y{int(site.rsplit('Y', 1)[1]) % 2}", []
+    if choice["role"] == "clock manager":
+        return [f"{site.rsplit('_', 1)[0]}.DWE_USED"] if choice["DWE"] == "fabric" else []
+    style = lambda register: "LATCH" if register["type"].startswith("LD") else "FLIP_FLOP"
+    if choice.get("input") == "ff":
+        if style(choice["register"]) == "LATCH":
+            result.append(f"ILOGIC_{pin}.IFF.LATCH")
+        elif "IDELAYE2" not in choice:
+            result.append(f"ILOGIC_{pin}.IFF.ZHOLD")
+    if choice.get("output") == "ff":
+        result += [f"OLOGIC_{pin}.{block}.{style(choice[key])}" for key, block in (("o", "OUTFF"), ("t", "TFF")) if key in choice]
+    delay = choice.get("IDELAYE2")
+    if delay and delay["IS_C_INVERTED"] == "1'b1" and delay["CINVCTRL_SEL"] == "FALSE":
+        result.append(f"IDELAY_{pin}.IS_C_INVERTED")
+    return result
+
+
+def phaser_features(settings, number):
+    """Supplementary features of one phaser, PHASER_REF or PHY_CONTROL."""
+    kind = settings["primitive"]
+    block = kind.removesuffix("_PHY") if kind.startswith("PHASER_") else kind
+    name = f"{block}_Y{number % 4}" if block in ("PHASER_IN", "PHASER_OUT") else block
+    result = [f"{name}.IN_USE"] + ([f"{name}.PHY_MODE"] if kind.endswith("_PHY") else [])
+    defaults = PHASER_DEFAULTS[block]
+    for field, table in PHASER_FIELDS[block].items():
+        default = defaults[field]
+        value = settings.get(field, default)
+        if table.get("integer"):
+            value = int(value.split("'")[1][1:], 16 if "'h" in value else 2) if isinstance(value, str) else value
+            result += [f"{name}.{field}[{i}]" for i in range(len(table["bits"])) if value >> i & 1]
+        elif "1" in table["codes"][str(value)]:
+            result.append(f"{name}.{field}.{value}")
+    return result
+
+
+# Defaults of the fields; an absent setting has this value. Fields that only the PHY variants or only the plain ones have are the same bits off.
+PHASER_DEFAULTS = {"PHASER_IN": {"CLKOUT_DIV": 4, "DQS_AUTO_RECAL": "1'b1", "DQS_FIND_PATTERN": "3'b001", "FINE_DELAY": 0, "FREQ_REF_DIV": "NONE", "IS_RST_INVERTED": "1'b0", "OUTPUT_CLK_SRC": "PHASE_REF", "SEL_CLK_OFFSET": 5},
+                   "PHASER_OUT": {"CLKOUT_DIV": 4, "COARSE_DELAY": 0, "FINE_DELAY": 0, "IS_RST_INVERTED": "1'b0", "OCLK_DELAY": 0, "OUTPUT_CLK_SRC": "PHASE_REF", "PO": 0},
+                   "PHASER_REF": {"IS_PWRDWN_INVERTED": "1'b0", "IS_RST_INVERTED": "1'b0"},
+                   "PHY_CONTROL": {"CLK_RATIO": 1, "DISABLE_SEQ_MATCH": "TRUE", "EVENTS_DELAY": 63, "FOUR_WINDOW_CLOCKS": 63}}
+for phaser, table in PHASER_DEFAULTS.items():
+    for name, field in PHASER_FIELDS[phaser].items():
+        table.setdefault(name, 0 if field.get("integer") else "FALSE")
+
+
+def column_features(grid, pips):
+    """(tile, feature) pairs in the CMT columns and I/O tiles that phaser, FIFO and reference clock routes set."""
+    result, columns = set(), {}
+    for tile, value in grid.items():
+        if value["type"] == "CMT_COLUMN":
+            columns |= {site: tile for site in value["sites"]}
+            columns |= {site.replace("_PHY_X", "_X"): tile for site in value["sites"]}
+    letters = {f"PHASER{way}_{letter}": f"PHASER_{way}_Y{i}" for i, letter in enumerate("ABCD") for way in ("IN", "OUT")}
+    for tile, source, target in {(m[1], m[2], m[3]) for m in re.finditer(r"\t(\w+)/[^\s.]*\.(\w+?)-+>+(\w+)", pips)}:
+        kind = grid[tile]["type"] if tile in grid else ""
+        if "IOI3" in kind and source.startswith("IOI_PHASER_TO_IO_"):
+            pin = "Y0" if source.endswith("_0") else "Y1"
+            clock, load = source.removeprefix("IOI_PHASER_TO_IO_").removesuffix("_0"), re.sub(r"[01](_|$)", r"\1", target).removeprefix("IOI_").rstrip("_")
+            load = {"OCLK": "OCLK", "OLOGIC_CLKDIV": "OLOGIC_CLKDIV", "ILOGIC_CLK": "ILOGIC_CLK", "ILOGIC_CLKB": "ILOGIC_CLK", "ILOGIC_CLKDIVP": "ILOGIC_CLKDIVP"}.get(load)
+            if load:
+                result.add((tile, f"IOI_{pin}.{load}.PHASER_{clock}"))
+        if not kind.startswith("CMT_"):
+            continue
+        column = next(columns[site] for site in grid[tile]["sites"] if site in columns)
+        if kind.startswith("CMT_FIFO"):
+            index = int(next(iter(grid[tile]["sites"])).rsplit("Y", 1)[1]) % 4
+            pin = {"CMT_FIFO_L_PHASER_RDCLK": "OUT_FIFO_{}.RDCLK", "CMT_FIFO_L_PHASER_RDENABLE": "OUT_FIFO_{}.RDEN", "CMT_FIFO_L_PHASER_WRCLK": "IN_FIFO_{}.WRCLK", "CMT_FIFO_L_PHASER_WRENABLE": "IN_FIFO_{}.WREN"}.get(source)
+            if pin:
+                result.add((column, f"{pin.format(f'Y{index}')}.PHASER"))
+            continue
+        target = re.sub(r"^CMT_PHASERREF_(DOWN_)?PHASER", "PHASER", target)
+        origin = re.sub(r"^CMT_PHASER_(UP|DOWN)_|^CMT_(TOP_[LR]|LR)_(UPPER_T|LOWER_B)_|(?<=PLLE2_)ADV_", "", source).replace("MMCM_CLKOUT", "MMCME2_CLKOUT")
+        if target in letters:
+            result.add((column, f"{letters[target]}.PHASEREFCLK.{origin}"))
+        else:
+            result.add((column, f"{target}.{origin}"))
+    names = ROWS["CMT_COLUMN"]
+    return {(tile, feature) for tile, feature in result if not tile.startswith("CMT_COLUMN") or feature in names}
+
+
+def pip_features(pips):
+    """(tile, feature) pairs that routing sets, from the text of reference-pips.tsv."""
+    result = {(tile, f"{wire}.USED") for tile, wire in re.findall(r"(CLK_HROW_\w+?_X\d+Y\d+)/\S*\.(CLK_HROW_CK_INT_\d_\d)->>", pips)}
+    result |= {(tile, f"{target}.{source}") for tile, source, target in re.findall(r"(HCLK_CMT\w*?_X\d+Y\d+)/\S*\.(HCLK_CMT_MUX_CLKINT_\d)->>(HCLK_CMT_BUFMR_INP\d)", pips)}
+    return result | {(tile, f"{wire}.USED") for tile, wire in re.findall(r"(CLK_BUFG_\w+?_X\d+Y\d+)/\S*\.(CLK_BUFG_R_FBG_OUT\d+)->>", pips)}
+
+
+def mirrored_clocks(kind, tile, pips):
+    """OCLKM follows OCLK, so a fabric clock on OCLK sets both. Only some tile types have the OCLKM row."""
+    return {(tile, f"IOI_OCLKM_{a}.IOI_IMUX31_{b}") for a, b in ((0, 1), (1, 0))
+            if f"IOI_OCLKM_{a}.IOI_IMUX31_{b}" in ROWS.get(kind, {}) and re.search(rf"{tile}/\S*IOI_IMUX31_{b}->>IOI_OCLK_{a}\b", pips)}

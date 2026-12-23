@@ -169,11 +169,11 @@ def output_side(d, n, tristate, clocks):
 CMT_SITES = ("X0Y0", "X0Y1", "X0Y2", "X1Y0", "X1Y1")
 
 
-def clock_managers(d):
+def clock_managers(d, sites=CMT_SITES):
     """MMCMs and PLLs at random sites. The fabric drives the write enable of the reconfiguration port on some of them."""
     choices = {}
     for kind, multiplier in (("MMCME2_ADV", "CLKFBOUT_MULT_F"), ("PLLE2_ADV", "CLKFBOUT_MULT")):
-        for site in d.random.sample(CMT_SITES, 2):
+        for site in d.random.sample(list(sites), 2):
             name, driven = f"{kind}_{site}", d.random.random() < 0.5
             d.body.append(f"    wire feedback_{name};")
             zero = "1'b0"
@@ -184,7 +184,7 @@ def clock_managers(d):
     return choices
 
 
-def generate(seed, pads, differential, managers=False):
+def generate(seed, pads, differential, managers=False, clock_bank="34", sites=CMT_SITES):
     d, choices, delays = Design(seed), {}, False
     units = [(a, b) for a, b in pads if b] if differential else [(p, None) for pair in pads for p in pair if p]
     for n, (first, second) in enumerate(units):
@@ -194,7 +194,7 @@ def generate(seed, pads, differential, managers=False):
                 delays = True
             continue
         # The ILOGIC takes OCLK from the OLOGIC clock, so a pin uses one clock pair. The BUFIO and BUFR of the clock pin reach only its own bank.
-        clocks = [("clock", "slow")] + ([("io_clock", "region_clock")] if first["bank"] == "34" else [])
+        clocks = [("clock", "slow")] + ([("io_clock", "region_clock")] if first["bank"] == clock_bank else [])
         clocks = [d.random.choice(clocks)]
         role = d.random.choice(["in", "in", "out", "out"] + ([] if second else ["inout"]))
         choice = {"role": role, "bank": first["bank"], "tile": first["tile"]}
@@ -225,7 +225,7 @@ def generate(seed, pads, differential, managers=False):
             d.body.insert(at, f'    {f"""(* IOBDELAY = "{delay}" *) """ if delay else ""}wire i_pad_{n};')
         choices[first["site"]] = choice
     if managers:
-        choices |= clock_managers(d)
+        choices |= clock_managers(d, sites)
     sinks = "{" + ", ".join(d.outputs) + "}"
     ports = "".join(f",\n    {port}" for port in d.ports)
     control = f"    wire ready; {KEEP} IDELAYCTRL control (.REFCLK(clock), .RST(state[0]), .RDY(ready));\n" if delays else "    wire ready = 0;\n"
@@ -249,12 +249,12 @@ endmodule
     return source, "\n".join(d.pins) + "\n", choices
 
 
-def read_pads(package_pins):
+def read_pads(package_pins, reserved=RESERVED):
     """Usable pin pairs from a Project X-Ray package_pins.csv, with None for a missing partner."""
     pads = {}
     for row in csv.DictReader(package_pins):
         found = re.fullmatch(r"IO_L(\d+)([PN])_.*|IO_(\d+)_(\d+)", row["pin_function"])
-        if found and row["pin"] not in RESERVED and row["site"].startswith("IOB"):
+        if found and row["pin"] not in reserved and row["site"].startswith("IOB"):
             pads.setdefault((row["bank"], found[1] or f"single-{found[3]}"), {})[found[2] or "P"] = row
     return [(pair.get("P") or pair["N"], pair.get("N") if "P" in pair else None) for pair in pads.values()]
 

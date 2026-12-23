@@ -502,6 +502,16 @@ For a transfer run, use `vivado/predict_lut_transfer.py` to write the expected f
 
 Run `python3 vivado/verify_lut_init_matrix.py <sweep-run-directory> <accepted-mapping.json> <path-to-xc7-bitstream>` to check the rest of the LUT2 truth tables at a transfer-verified site. The script binds the checkpoint and baseline mutations to the accepted mapping by hash, records predictions for the remaining `INIT` values, and compares whole raw bitstreams after Vivado independently generates them from the same routed checkpoint. The run directory holds the predictions and the verification report.
 
+### Hard blocks, clocks and memory I/O
+
+`vivado/verify_supplement.py prepare <new-run> --repository <prjxray-db checkout> --revision <commit>` saves the rules of `vivado/field_supplement.py` and random designs from `vivado/generate_hard_block_probes.py`: block RAM and FIFOs, cascaded serialisers, I/O logic on fabric clocks, buffers, and the PHASER, PHY_CONTROL and FIFO blocks of memory interfaces with their data and strobe pins. Build each design folder with `vivado/random_probe.tcl`, five at a time at most on a 64 GB machine. `verify` then requires that the database plus the rules explain every set position of every design, that each rule matches exactly where the settings and routes call for it, and nowhere else. Set `XC7_PART` for another part.
+
+The PHASER parameters came from one bitstream per parameter bit and value: `vivado/generate_phaser_sweep.py` writes the cases for `vivado/hardblock_bit_code_sweep.tcl`, and `vivado/phaser_fields.json` holds the decoded positions. `vivado/phaser_clock_lines.tcl` forces every source onto every reference clock line.
+
+### Configuration registers
+
+`vivado/configuration_model.py` predicts the packets of a bitstream and the frame positions that the `BITSTREAM` options set. `vivado/verify_configuration.py prepare` draws random option combinations for a routed checkpoint, `vivado/sweep_configuration.tcl` writes them, and `verify` compares every packet, recomputes the CRC values and checks the dedicated frame positions. Encryption needs another Vivado licence and is not covered.
+
 ## Generate a clocked timing reference
 
 For the hard-block timing audit, repeat the DSP pipeline seed 11 and RAM36 output seed 23 builds in `dsp` and `ram` subdirectories with nextpnr's `--sdf open.sdf` option. Check the routed JSON, timing report and FASM against their original builds. Source `vivado/hardblock_timing_arcs.tcl` from the parent directory with the matching routed DSP and RAM checkpoints, then run `python3 openxc7/audit-hardblock-timing.py <run-directory> --with-native`. The audit checks placements and effective resource parameters across both tools. Vivado exported 26 propagation arcs and 144 setup/hold records per corner across the five primitives. The open exports had no timing records for those primitives. The pinned importer also skipped the standalone setup and hold constraints in the sampled Project X-Ray SDFs. [Hard-block timing evidence](../builds/basys3-hardblock-timing-arcs.json)

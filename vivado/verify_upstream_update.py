@@ -22,8 +22,8 @@ SOURCES = ("upstream_update_probe.v", "upstream_update_probe.tcl", "basys3.xdc")
 XADC_CASES = {"idle": 0, "live": 1, "clock": 2}
 
 
-def database(repository, revision, name):
-    text = subprocess.check_output(["git", "-C", repository, "show", f"{revision}:artix7/{name}"], text=True)
+def database(repository, revision, name, family="artix7"):
+    text = subprocess.check_output(["git", "-C", repository, "show", f"{revision}:{family}/{name}"], text=True)
     return text
 
 
