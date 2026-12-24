@@ -5,6 +5,7 @@ Families: serial (every pad has an ISERDESE2 or OSERDESE2 with any width, an OFB
 slice (one structure per slice and tile type: carries, registered and wide multiplexers, dual tables, shift register chains),
 leaf (ten clocks per region, one of them the IDELAYCTRL reference), control (only IDELAYCTRL, for sweep_leaves.tcl), memory (block RAM full of random contents), chain (DSP48E1
 cascades and constant CARRYINSEL), spread (MMCME2_ADV with spread spectrum), buffer (BUFGCTRL and BUFMRCE start states),
+region (every BUFHCE and BUFR of the part, with random settings and no loads),
 monitor (XADC with random registers), compensation (clock managers fed from clock pads of their own or a neighbouring region, with
 every COMPENSATION and feedback path) and drive (pads with every LVCMOS18 or SSTL135 strength).
 """
@@ -269,6 +270,16 @@ def buffer(d, grid, pads):
         d.body.append(f'    (* DONT_TOUCH = "TRUE" *) reg mload_{i} = 0; always @(posedge io_{i}) mload_{i} <= {d.state()};')
 
 
+def region(d, grid, pads):
+    for site in sorted(site for tile in grid.values() for site in tile["sites"]):
+        name = site.lower()
+        if site.startswith("BUFHCE_"):
+            d.cell("BUFHCE", name, d.pick(CE_TYPE=["SYNC", "ASYNC"], INIT_OUT=[0, 1], IS_CE_INVERTED=[ZERO, ONE]), {"I": d.state(), "CE": d.state(), "O": d.wire(f"out_{name}", observe=False)}, site=site)
+        elif site.startswith("BUFR_"):
+            divide = d.random.choice(["BYPASS", *"12345678"])
+            d.cell("BUFR", name, {"BUFR_DIVIDE": divide}, {"I": d.state(), "O": d.wire(f"out_{name}", observe=False)} | ({"CE": ONE, "CLR": ZERO} if divide == "BYPASS" else {"CE": d.state(), "CLR": d.state()}), site=site)
+
+
 def monitor(d, grid, pads):
     s = {f"INIT_{number:02X}": f"16'h{d.random.getrandbits(16):04x}" for number in (0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x5C)}
     d.cell("XADC", "monitor", s, {"DCLK": "slow", "DEN": d.state(), "DWE": d.state(), "DADDR": d.state(7), "DI": d.state(16), "RESET": d.state(), "CONVST": d.state(), "CONVSTCLK": ZERO, "VP": ZERO, "VN": ZERO, "VAUXP": "16'h0", "VAUXN": "16'h0", "DO": d.wire("answer", 16)}, {"pads": []})
@@ -344,7 +355,7 @@ def compensation(d, grid, pads):
         d.choices[site] = {"role": "clock manager", "DWE": "fabric", "COMPENSATION": mode, "input": path, "feedback": feedback, "clkin2": second}
 
 
-FAMILIES = {"serial": serial, "slice": slices, "leaf": leaf, "control": control, "memory": memory, "chain": chain, "spread": spread, "buffer": buffer, "monitor": monitor, "drive": drive, "compensation": compensation}
+FAMILIES = {"serial": serial, "slice": slices, "leaf": leaf, "control": control, "memory": memory, "chain": chain, "spread": spread, "buffer": buffer, "region": region, "monitor": monitor, "drive": drive, "compensation": compensation}
 
 
 def write_design(folder, family, seed, grid, package_pins):
