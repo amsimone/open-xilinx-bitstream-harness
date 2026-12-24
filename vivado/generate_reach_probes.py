@@ -87,11 +87,17 @@ def serial(d, grid, pads):
         d.cell("ISERDESE2", f"iserdes_{n}", s, pins, None, place("ILOGIC"))
 
 
+def missing(site):
+    """Vivado refuses these slices of the XC7A200T: the grid lists them where the transceivers are, in the bottom and top clock regions."""
+    x, y = map(int, site[7:].split("Y"))
+    return xc7target.PART.startswith("xc7a200t") and 52 <= x <= 113 and not 50 <= y < 200
+
+
 def slices(d, grid, pads):
     r, kinds = d.random, {}
     for tile in grid.values():
         for site, kind in tile["sites"].items():
-            if kind in ("SLICEL", "SLICEM"):
+            if kind in ("SLICEL", "SLICEM") and not missing(site):
                 kinds.setdefault((tile["type"], int(site[7:].split("Y")[0]) % 2, kind), []).append(site)
     number = 0
     for (tile, half, kind), sites in sorted(kinds.items()):
@@ -279,7 +285,7 @@ def drive(d, grid, pads):
 def compensation(d, grid, pads):
     r = d.random
     region = {site: tile["clock_region"] for tile in grid.values() if tile.get("clock_region") for site in tile["sites"]}
-    clocks, others = {}, []
+    clocks, others, lines = {}, [], set()
     for first, second in pads:
         if first and second and "CC_" in first["pin_function"]:
             clocks.setdefault(region[first["site"].replace("IOB", "ILOGIC")], []).append(first)
@@ -297,6 +303,10 @@ def compensation(d, grid, pads):
         mode = r.choice(["ZHOLD", "ZHOLD", "BUF_IN", "INTERNAL", "EXTERNAL"])
         path = r.choice(["pad", "pad", "pad", "backbone", "backbone", "backbone", "BUFG", "BUFH"])
         source = [pad for where in ([home] if path in ("pad", "BUFH") else near if path == "backbone" else list(clocks)) for pad in clocks.get(where, ())]
+        # A pad always takes the same one of the four backbone lines, so in a column each of the four places serves one clock.
+        line = lambda pad: (home[:2], int(pad["site"].rsplit("Y", 1)[1]) % 50 // 2)
+        if path == "backbone":
+            source = [pad for pad in source if line(pad) not in lines]
         if not source:
             path, source = "BUFG", [pad for group in clocks.values() for pad in group]
         if not source:
@@ -307,6 +317,8 @@ def compensation(d, grid, pads):
                     group.remove(pad)
             return pad
         pad = take(r.choice(source))
+        if path == "backbone":
+            lines.add(line(pad))
         feedback = {"INTERNAL": "direct", "EXTERNAL": "pads"}.get(mode, r.choice(["BUFG", "BUFG", "BUFH"]))
         if feedback == "pads" and not clocks.get(home):
             mode, feedback = "BUF_IN", "BUFG"
