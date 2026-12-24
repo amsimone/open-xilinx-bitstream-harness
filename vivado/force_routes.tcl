@@ -1,10 +1,11 @@
-# Route chosen pips of a routed design: <checkpoint> <rows> <output folder> <cases> <seed>.
+# Route chosen pips of a routed design: <checkpoint> <rows> <output folder> <cases> <seed> [tiles].
 # Each line of <rows> is "tile_type destination source". Every case unroutes the design and grows, from the drivers of its
 # nets, trees of free nodes that end in pips not seen before. The trees need not reach a load, so the bitstreams are only
-# good for comparing pips with bits. Several runs can share the
+# good for comparing pips with bits. For each pip it tries the given number of random tiles, 3 without it. Several runs can share the
 # output folder. Vivado reports the pips of case n in case-<seed>-n/reference-pips.tsv.
 if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Expected pinned Vivado"}
-lassign $argv checkpoint rows out cases seed
+lassign $argv checkpoint rows out cases seed tries
+if {$tries eq ""} {set tries 3}
 open_checkpoint $checkpoint
 expr {srand($seed)}
 set_property SEVERITY {Warning} [get_drc_checks]
@@ -74,7 +75,7 @@ for {set case 0} {$case < $cases && [array size todo]} {incr case} {
     set planned 0
     foreach line [shuffle [array names todo]] {
         lassign $line type to from
-        foreach tile [lrange [shuffle $tiles($type)] 0 2] {
+        foreach tile [lrange [shuffle $tiles($type)] 0 [expr {$tries - 1}]] {
             if {![info exists ends($tile/$to)]} {
                 foreach wire [list $tile/$to $tile/$from] {
                     set node [get_nodes -quiet -of_objects [get_wires -quiet $wire]]
