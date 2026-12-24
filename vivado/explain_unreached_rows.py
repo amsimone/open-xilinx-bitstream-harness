@@ -29,6 +29,8 @@ from verify_upstream_update import database
 import xc7target
 
 NOT_WRITTEN = re.compile(r"_RESERVED\[|_MX\[|POWER_REG|PLLE2_ADV\.\w+_FRAC|MMCME2_ADV\.CLKOUT[1-4]_CLKOUT2_FRAC")
+# Fine phase, output cascade, spread spectrum and the interpolator do write these; see check_clock_counters.py.
+WRITTEN = re.compile(r"MMCME2_ADV\.(CLKFBOUT|CLKOUT\d)_CLKOUT2_MX\[0\]|MMCME2_ADV\.CLKOUT[24]_CLKOUT2_MX\[1\]|MMCME2_ADV\.POWER_REG\w*\[(0|3|4|7|8|11|12|15)\]")
 REPLACED = {"SLICEM_X0.DOUTMUX.MC31": "SLICEM_X0.DOUTMUX.SHIFT_OUT"}
 OUT_OF_RANGE = re.compile(r"PLLE2_ADV\.DIVCLK_DIVCLK_(HIGH|LOW)_TIME\[5\]|CLKFBOUT_CLKOUT2_NO_COUNT")
 
@@ -95,7 +97,7 @@ def main():
         found = re.fullmatch(r"(MMCME2_ADV|PLLE2_ADV)\.(LKTABLE|TABLE)\[(\d+)\]", name)
         if found and int(found[3]) not in always[found[1]][found[2]]:
             return "zero in tables"
-        if NOT_WRITTEN.search(name):
+        if NOT_WRITTEN.search(name) and not WRITTEN.search(name):
             return "not written"
         if OUT_OF_RANGE.search(name):
             return "out of range"
