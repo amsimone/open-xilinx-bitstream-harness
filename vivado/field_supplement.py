@@ -289,7 +289,7 @@ def dsp_positions(settings, half):
     owned, wanted = set(), set()
     for name, table in DSP_FIELDS["bits"].items():
         value = number(settings[name])
-        if name in ("ADREG", "DREG") and settings["USE_DPORT"] == "FALSE":
+        if name in ("ADREG", "DREG") and (settings["USE_DPORT"] == "FALSE" or settings["USE_MULT"] == "NONE"):
             value = 0  # the registers of an unused pre-adder are stored as absent
         for bit, token in table.items():
             owned.add(token.strip("!"))
