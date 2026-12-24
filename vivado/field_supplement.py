@@ -49,7 +49,7 @@ for kind in ("HCLK_CMT", "HCLK_CMT_L"):
     ROWS[kind] = {"MMCME2_ADV.DWE_USED": "24_173", "PLLE2_ADV.DWE_USED": "25_173"}
 # COMPENSATION of the clock managers. ZHOLD takes effect only when the clock comes from a pad without a buffer, and its two-bit delay is a constant
 # of the die and the clock region row, Y0 first. None: no clock pad there, not measured.
-ZHOLD_DELAY = {"xc7a35t": (1, 1, 2), "xc7z020": (1, 1, 2), "xc7z010": (2, 2), "xc7a100t": (None, 1, 1, 2), "xc7a200t": (None, 1, 3, 3, 1)}
+ZHOLD_DELAY = {"xc7a35t": (1, 1, 2), "xc7z020": (1, 1, 2), "xc7z010": (2, 2), "xc7a100t": (None, 1, 1, 2), "xc7a200t": (2, 1, 3, 3, 1)}
 FEEDBACK = {}
 for side in "LR":
     ROWS[f"CMT_TOP_{side}_LOWER_B"] = {"MMCME2_ADV.SS_MODE_NOT_DOWN": "29_990", "MMCME2_ADV.COMP.FEEDBACK_SELECTOR": "29_979",
