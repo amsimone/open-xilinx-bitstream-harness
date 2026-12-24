@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Generate one design per transceiver quad with every clock that leaves the quad on a BUFG, as the start for route_transceiver_clocks.tcl.
 
-Vivado 2026.2 writes the clock routes that leave a quad only if a clock also enters it. DRPCLK of the four channels,
-DRPCLK of the common block alone, and the user clocks of the channels each had this effect. Other clock pins were not tried. Without one, all of these bits stay 0 and no message says so. That is why every channel has a DRPCLK here, and why
-force_routes.tcl, which unroutes the design first, does not work for these routes.
+Vivado 2026.2 writes the clock routes that leave a quad only if a clock also enters it. DRPCLK of the four channels, DRPCLK of
+the common block alone, and the user clocks of the channels each had this effect. Other clock pins were not tried. Without such a
+clock all of these bits stay 0 and no message says so. That is why every channel has a DRPCLK here, and why force_routes.tcl, which
+unroutes the design first, does not work for these routes.
 """
 
 import argparse
