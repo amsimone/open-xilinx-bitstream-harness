@@ -205,6 +205,7 @@ def timing(d, package_pins):
                 s = {"CLKIN1_PERIOD": 20.0, "CLKIN2_PERIOD": 20.0, "DIVCLK_DIVIDE": divide, "BANDWIDTH": r.choice(["OPTIMIZED", "HIGH", "LOW"]), "STARTUP_WAIT": r.choice(["TRUE", "FALSE"]),
                      "CLKFBOUT_MULT_F" if big else "CLKFBOUT_MULT": turns if big else int(turns)}
                 fine = big and r.random() < 0.3
+                share = r.randrange(56)  # one static fine phase for the whole block
                 for n in range(7 if big else 6):
                     fraction = big and n == 0 and r.random() < 0.6
                     value = r.randrange(16, 200) / 8 if fraction else r.choice([1, 2, 3, 4, 5, 7, 8, 12, 16, 25, 60, 64, 65, 100, 128])
@@ -214,6 +215,9 @@ def timing(d, package_pins):
                         s[f"CLKOUT{n}_PHASE"] = round(45.0 / value * r.randrange(0, 8 * value), 3)
                     if fine and not fraction and not (big and isinstance(turns, float) and turns % 1):
                         s[f"CLKOUT{n}_USE_FINE_PS"] = r.choice(["TRUE", "FALSE"])
+                        if s[f"CLKOUT{n}_USE_FINE_PS"] == "TRUE":
+                            s[f"CLKOUT{n}_PHASE"] = round((share + 56 * r.randrange(min(value, 60))) * 360 / 56 / value, 4)
+                            s.pop(f"CLKOUT{n}_DUTY_CYCLE", None)
                 s |= {f"IS_{pin}_INVERTED": r.choice(["1'b0", "1'b1"]) for pin in ("RST", "PWRDWN", "CLKINSEL") + (("PSEN", "PSINCDEC") if big else ())}
                 d.wire(f"{name}_fb", observe=False)
                 pins = {"CLKIN1": "clock", "CLKIN2": "slow", "CLKINSEL": d.state(), "RST": d.state(), "PWRDWN": d.state(), "CLKFBOUT": f"{name}_fb", "CLKFBIN": f"{name}_fb", "LOCKED": d.wire(f"{name}_locked"),

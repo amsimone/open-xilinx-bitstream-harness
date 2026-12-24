@@ -245,15 +245,14 @@ def spread(d, grid, pads):
 def buffer(d, grid, pads):
     r = d.random
     for number in range(32):
-        if number % 16 > 13 and d.part.startswith("xc7a") and number > 28:
-            continue
         one = r.choice(["FALSE", "TRUE"])
         d.wire(f"g_{number}", observe=False)
         d.cell("BUFGCTRL", f"global_{number}", {"INIT_OUT": r.choice([0, 1]), "PRESELECT_I0": one, "PRESELECT_I1": "FALSE" if one == "TRUE" else r.choice(["TRUE", "TRUE", "FALSE"])},
                {"I0": d.state(), "I1": d.state(), "O": f"g_{number}"} | {pin: d.state() for pin in ("S0", "S1", "CE0", "CE1", "IGNORE0", "IGNORE1")}, None, f"BUFGCTRL_X0Y{number}")
-    # Two of the 32 go to the clocks of every design, which Vivado places around the others.
-    d.body[:] = [line for line in d.body if not any(f"global_{n} " in line or f" g_{n};" in line for n in (30, 31))]
-    for n in (30, 31):
+    # Two of the 32 go to the clocks of every design. They must be in the half of the device with the clock pin.
+    free = (14, 15) if d.part.startswith("xc7a") else (30, 31)
+    d.body[:] = [line for line in d.body if not any(f"global_{n} " in line or f" g_{n};" in line for n in free)]
+    for n in free:
         d.choices.pop(f"global_{n}")
     inputs = [p for pair in pads for p in pair if p and "MRCC" in p["pin_function"] and "P_" in p["pin_function"]]
     for i, pad in enumerate(inputs):

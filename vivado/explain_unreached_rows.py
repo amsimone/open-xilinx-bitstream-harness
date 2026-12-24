@@ -5,11 +5,12 @@
 no driver       no block output leads to the source wire of the row on this part
 test pins       only outputs that the library primitive does not have lead to it
 zero in tables  a lock or filter table position that is 0 for every multiplier in the functions that Vivado ships
-not written     a clock manager field without an attribute: Vivado writes the same value in every design
+not written     a clock manager register position without an attribute, which stays clear in every design
 out of range    a counter position above the largest legal divider, or the bypass of a feedback counter
 not on part     the block, pad function or licence option does not exist here
-master only     Vivado accepts only the P pin of a pair as the master of a wide serializer, so its site is never a slave
+master only     the P site of a pair is always the master of a wide serializer. Vivado moves a pair that asks for the opposite
 same elsewhere  a mirrored tile type has the same feature at the same positions, and there a design reached it
+replaced        the upstream row is wrong, and a row of field_supplement.py that a design reached takes its place
 selection only  forced routes confirm the positions that select the source, but no accepted design uses it
 """
 
@@ -28,6 +29,7 @@ from verify_upstream_update import database
 import xc7target
 
 NOT_WRITTEN = re.compile(r"_RESERVED\[|_MX\[|POWER_REG|PLLE2_ADV\.\w+_FRAC|MMCME2_ADV\.CLKOUT[1-4]_CLKOUT2_FRAC")
+REPLACED = {"SLICEM_X0.DOUTMUX.MC31": "SLICEM_X0.DOUTMUX.SHIFT_OUT"}
 OUT_OF_RANGE = re.compile(r"PLLE2_ADV\.DIVCLK_DIVCLK_(HIGH|LOW)_TIME\[5\]|CLKFBOUT_CLKOUT2_NO_COUNT")
 
 
@@ -75,7 +77,11 @@ def main():
         for tile, source, _, target in PIP.findall((folder / "reference-pips.tsv").read_text()):
             forced.add((grid[tile]["type"], f"{target}.{source}"))
     coverage = json.loads(args.coverage.read_text())
+    # The two interconnect tiles name their wires differently: LOGIC_OUTS_L15 and LOGIC_OUTS15.
+    plain = lambda name: re.sub(r"_L(?=\d)", "", name)
+    token = {(kind, plain(name)): value for (kind, name), value in token.items()} | token
     remaining = {(key.split()[0], row.split(".", 1)[1]) for key, names in coverage["remaining"].items() for row in names}
+    remaining_plain = {(kind, plain(name)) for kind, name in remaining}
     signals = {name for kind, name in drivers}
 
     def reason(kind, name):
@@ -97,7 +103,9 @@ def main():
             return "not on part"
         if re.search(r"_Y0\.(ISERDES\.MODE|OSERDES\.SERDES_MODE)\.SLAVE", name):
             return "master only"
-        if any((other, name) in token and token[other, name] == token[kind, name] and (other, name) not in remaining for other in mirrors(kind)):
+        if name in REPLACED and (kind, REPLACED[name]) in token and (kind, REPLACED[name]) not in remaining:
+            return "replaced"
+        if any((other, plain(name)) in token and token[other, plain(name)] == token[kind, name] and (other, plain(name)) not in remaining_plain for other in mirrors(kind)):
             return "same elsewhere"
         return "selection only" if (kind, name) in forced else "open"
 

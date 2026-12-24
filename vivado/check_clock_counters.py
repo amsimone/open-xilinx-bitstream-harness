@@ -72,7 +72,7 @@ def fine_phase(divide, phase):
 def expected(settings, pins, shipped=None):
     """Yields (counter name, fields) for the counters in use and the registers that all of them share."""
     big = settings["primitive"].startswith("MMCM")
-    turns = settings["CLKFBOUT_MULT_F" if big else "CLKFBOUT_MULT"]
+    turns = settings.get("CLKFBOUT_MULT_F" if big else "CLKFBOUT_MULT", 5)
     fraction = lambda value: isinstance(value, float) and value % 1
     spread = settings.get("SS_EN") == "TRUE"
     fine = lambda output: settings.get(f"{output}_USE_FINE_PS") == "TRUE"
@@ -93,7 +93,7 @@ def expected(settings, pins, shipped=None):
             counters.append((output, own))
             if second:
                 counters.append((second, other))
-    yield "DIVCLK", counter(settings["DIVCLK_DIVIDE"])
+    yield "DIVCLK", counter(settings.get("DIVCLK_DIVIDE", 1))
     yield from counters
     if big:
         yield "POWER_REG_POWER_REG_POWER_REG", {"": (0x9900 if interpolated else 0x0100) | (0x99 if spread or any(map(fine, ["CLKFBOUT"] + [f"CLKOUT{n}" for n in range(7)])) else 0)}
@@ -102,7 +102,7 @@ def expected(settings, pins, shipped=None):
         yield "LKTABLE", {"": lock[int(turns) - 1]}
         yield "TABLE", {"": (low if settings.get("BANDWIDTH") == "LOW" else high)[int(turns) - 1] | 3 * spread}
     if spread:
-        ratio = settings["SS_MOD_PERIOD"] * turns / settings["CLKIN1_PERIOD"] / settings["DIVCLK_DIVIDE"] / (8 if settings["SS_MODE"].startswith("DOWN") else 16)
+        ratio = settings["SS_MOD_PERIOD"] * turns / settings["CLKIN1_PERIOD"] / settings.get("DIVCLK_DIVIDE", 1) / (8 if settings["SS_MODE"].startswith("DOWN") else 16)
         both = int(2 * sqrt(ratio) + 0.5)
         yield "CLKOUT2", counter(both // 2) | {"MX": 2}
         yield "CLKOUT3", counter(both - both // 2)
