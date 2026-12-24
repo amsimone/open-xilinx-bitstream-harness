@@ -15,7 +15,7 @@ from account_set_positions import account, tables
 from compare_fasm_replay import route_counts
 from configuration_model import design_registers, packets as predicted_packets
 from configuration_packets import packets as read_packets
-from field_supplement import (ROWS, TRANSCEIVER_FIELDS, add_columns, attribute_positions, borrow, cell_features, backbone_features, column_features, compensation_features, dsp_positions, extend, io_features, mirrored_clocks, parse, pip_features,
+from field_supplement import (ROWS, TRANSCEIVER_FIELDS, add_columns, attribute_positions, borrow, cell_features, backbone_features, column_features, compensation_features, dsp_positions, extend, io_features, middle, mirrored_clocks, parse, pip_features,
                               set_positions, transceiver_features)
 from generate_clock_manager_probes import generate as write_manager
 from generate_device_block_probes import FAMILIES as DEVICE, write_design as write_device
@@ -79,7 +79,7 @@ def wrong_attributes(grid, tile_of, folder, bits):
         owned, wanted = dsp_positions(settings, int(placed[name].rsplit("Y", 1)[1]) % 2) if dsp else attribute_positions(settings["primitive"], settings)
         compared += len(owned)
         for position in sorted(owned):
-            minor, bit = map(int, position.split("_"))
+            minor, bit = map(int, (middle(position) if "_MID_" in grid[tile_of[placed[name]]]["type"] else position).split("_"))
             if ((int(area["baseaddr"], 16) + minor, area["offset"] * 32 + bit) in have) != (position in wanted):
                 wrong.append(f"{name} {position}")
     return wrong, compared

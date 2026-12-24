@@ -293,7 +293,7 @@ def compensation(d, grid, pads):
     for site in sites:
         kind, place = site.rsplit("_", 1)
         name, big, home = site.lower(), kind.startswith("MMCM"), region[site]
-        near = [f"{home[:3]}{int(home[3:]) + step}" for step in (-2, -1, 1, 2) if step % 2 or r.random() < 0.3]
+        near = [f"{home[:3]}{int(home[3:]) + step}" for step in (-1, 1)]  # Vivado often takes another path over two regions, and then refuses the design
         mode = r.choice(["ZHOLD", "ZHOLD", "BUF_IN", "INTERNAL", "EXTERNAL"])
         path = r.choice(["pad", "pad", "pad", "backbone", "backbone", "backbone", "BUFG", "BUFH"])
         source = [pad for where in ([home] if path in ("pad", "BUFH") else near if path == "backbone" else list(clocks)) for pad in clocks.get(where, ())]

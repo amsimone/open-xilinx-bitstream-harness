@@ -18,7 +18,7 @@ IO_TILES = [f"{side}IOI3{end}" for side in "LR" for end in ("", "_TBYTESRC", "_T
 # IDDR and ISERDES set 27_70 together with 26_71, a latch sets it alone.
 # Tokens for the pin with an even site Y (Y0). The odd pin (Y1) uses (minor ^ 1)_(127 - bit).
 # The input delay that gives a register zero hold time is a code of its own for every die.
-ZHOLD = {"xc7a35t": "28_82 28_102 28_112 29_119", "xc7a200": "28_82 28_102 28_112 29_119", "xc7z020": "28_82 28_102 29_105 29_119"}
+ZHOLD = {"xc7a35t": "28_82 28_102 28_112 29_119", "xc7a200": "28_82 28_90 28_102 29_119", "xc7z020": "28_82 28_102 29_105 29_119"}
 IO = {"ILOGIC_{}.IFF.ZHOLD": ZHOLD[xc7target.PART[:7]], "ILOGIC_{}.IFF.LATCH": "!26_71 27_70", "OLOGIC_{}.OUTFF.FLIP_FLOP": "33_113", "OLOGIC_{}.OUTFF.LATCH": "32_110",
       "OLOGIC_{}.TFF.FLIP_FLOP": "32_68", "OLOGIC_{}.TFF.LATCH": "33_67", "IDELAY_{}.IS_C_INVERTED": "34_88", "ILOGIC_{}.ISERDES.IS_CLKDIV_INVERTED": "26_119", "ILOGIC_{}.ISERDES.IS_CLKDIVP_INVERTED": "27_114"}
 # Clocks from the phasers, and the shared tristate bytes of memory interfaces.
