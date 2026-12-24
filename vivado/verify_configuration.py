@@ -31,7 +31,7 @@ SKIP = {("BITSTREAM.CONFIG.PERSIST", "YES"), ("BITSTREAM.READBACK.ICAP_SELECT", 
         ("BITSTREAM.GENERAL.DEBUGBITSTREAM", "YES")}
 
 
-COLUMNS = {"xc7a35t": 0x400900, "xc7z020": 0x401900}
+COLUMNS = {"xc7a35t": 0x400900, "xc7a200": 0x400C00, "xc7z020": 0x401900}
 TABLE = []
 for index in range(256):
     for _ in range(8):
