@@ -25,7 +25,18 @@ CLOCK = re.compile(r"(DRPCLK|USRCLK2?|LOCKDETCLK|MONITORCLK|VALIDCLK|TSTCLK|CLKR
 # Receive and transmit pins of each channel, the reference clock pins, and the numbers of the first channel, common block and clock buffer.
 QUADS = {"xc7a35tcpg236-1": ([("B4", "A4", "D2", "D1"), ("B6", "A6", "B2", "A2")], [("B8", "A8"), ("B10", "A10")], (0, 0, 0)),
          "xc7a200tfbg484-2": ([("B8", "A8", "B4", "A4"), ("D11", "C11", "D5", "C5"), ("B10", "A10", "B6", "A6"), ("D9", "C9", "D7", "C7")], [("F6", "E6"), ("F10", "E10")], (4, 1, 2))}
+# The larger package connects every quad. Quads 113, 116 and 213 are the ones that the other package leaves out, and the seed selects one.
+LARGE = [([("AJ17", "AK17", "AN17", "AP17"), ("AL16", "AM16", "AN15", "AP15"), ("AJ15", "AK15", "AL14", "AM14"), ("AJ13", "AK13", "AN13", "AP13")], [("AG14", "AH14"), ("AG16", "AH16")], (0, 0, 0), 1),
+         ([("F13", "E13", "B13", "A13"), ("F15", "E15", "D14", "C14"), ("D16", "C16", "B15", "A15"), ("F17", "E17", "B17", "A17")], [("H16", "G16"), ("H14", "G14")], (4, 1, 2), 1),
+         ([("AL18", "AM18", "AN19", "AP19"), ("AJ19", "AK19", "AN21", "AP21"), ("AL20", "AM20", "AL22", "AM22"), ("AJ21", "AK21", "AN23", "AP23")], [("AG20", "AH20"), ("AG18", "AH18")], (0, 0, 0), 0)]
+COLUMN = 0
 CHANNELS, REFERENCES, (CHANNEL, COMMON, BUFFER) = QUADS.get(PART, ([], [], (0, 0, 0)))
+
+
+def select(seed):
+    global CHANNELS, REFERENCES, CHANNEL, COMMON, BUFFER, COLUMN
+    if PART.startswith("xc7a200tffg1156"):
+        CHANNELS, REFERENCES, (CHANNEL, COMMON, BUFFER), COLUMN = LARGE[seed % 3]
 
 
 def interface(unisims, primitive):
@@ -90,7 +101,7 @@ def transceivers(d, unisims, rate):
             use = r.choice(["O", "O", "both", "ODIV2"]) if references else r.choice(["O", "both"])
             d.wire(f"ref{i}", observe=False), d.wire(f"half{i}", observe=False)
             d.cell("IBUFDS_GTE2", f"reference{i}", {"CLKCM_CFG": r.choice(["TRUE", "FALSE"]), "CLKRCV_TRST": r.choice(["TRUE", "FALSE"]), "CLKSWING_CFG": swing},
-                   {"I": f"ref{i}_p", "IB": f"ref{i}_n", "CEB": r.choice(["1'b0", d.state()])} | ({"O": f"ref{i}"} if use != "ODIV2" else {}) | ({"ODIV2": f"half{i}"} if use != "O" else {}), site=f"IBUFDS_GTE2_X0Y{BUFFER + i}")
+                   {"I": f"ref{i}_p", "IB": f"ref{i}_n", "CEB": r.choice(["1'b0", d.state()])} | ({"O": f"ref{i}"} if use != "ODIV2" else {}) | ({"ODIV2": f"half{i}"} if use != "O" else {}), site=f"IBUFDS_GTE2_X{COLUMN}Y{BUFFER + i}")
             if use != "ODIV2":
                 references.append(i)
             if use != "O":
@@ -115,7 +126,7 @@ def transceivers(d, unisims, rate):
     if r.random() < 0.3:
         fixed |= {f"GTGREFCLK{i}": r.choice(["clock", "slow"]) for i in (0, 1) if r.random() < 0.7}
         d.pins.append("set_property SEVERITY {Warning} [get_drc_checks REQP-49]")  # these test inputs are refused otherwise
-    place(d, unisims, "GTPE2_COMMON", "common", settings(d, unisims, "GTPE2_COMMON", rate), pins(d, unisims, "GTPE2_COMMON", "common", clocks, fixed), f"GTPE2_COMMON_X0Y{COMMON}")
+    place(d, unisims, "GTPE2_COMMON", "common", settings(d, unisims, "GTPE2_COMMON", rate), pins(d, unisims, "GTPE2_COMMON", "common", clocks, fixed), f"GTPE2_COMMON_X{COLUMN}Y{COMMON}")
     for channel in channels:
         rx_p, rx_n, tx_p, tx_n = CHANNELS[channel]
         for port, pin, way in (("rx", rx_p, "input"), ("rx_n", rx_n, "input"), ("tx", tx_p, "output"), ("tx_n", tx_n, "output")):
@@ -129,7 +140,7 @@ def transceivers(d, unisims, rate):
                 user |= {f"{way}USRCLK": "", f"{way}USRCLK2": ""}
         fixed = user | {"GTPRXP": f"rx{channel}", "GTPRXN": f"rx_n{channel}", "GTPTXP": f"tx{channel}", "GTPTXN": f"tx_n{channel}", "TXOUTCLK": f"outTX{channel}", "RXOUTCLK": f"outRX{channel}",
                  "PLL0CLK": "pll0", "PLL0REFCLK": "pll0ref", "PLL1CLK": "pll1", "PLL1REFCLK": "pll1ref"}
-        place(d, unisims, "GTPE2_CHANNEL", f"channel{channel}", settings(d, unisims, "GTPE2_CHANNEL", rate), pins(d, unisims, "GTPE2_CHANNEL", f"channel{channel}", clocks, fixed), f"GTPE2_CHANNEL_X0Y{CHANNEL + channel}")
+        place(d, unisims, "GTPE2_CHANNEL", f"channel{channel}", settings(d, unisims, "GTPE2_CHANNEL", rate), pins(d, unisims, "GTPE2_CHANNEL", f"channel{channel}", clocks, fixed), f"GTPE2_CHANNEL_X{COLUMN}Y{CHANNEL + channel}")
 
 
 def pcie(d, unisims, rate):
@@ -151,7 +162,7 @@ def ports(d, unisims, seed):
             d.ports += [f"input wire ref{i}_p", f"input wire ref{i}_n"]
             d.pins += [f"set_property PACKAGE_PIN {p} [get_ports ref{i}_p]", f"set_property PACKAGE_PIN {n} [get_ports ref{i}_n]", f"create_clock -period 10 [get_ports ref{i}_p]"]
             d.wire(f"ref{i}", observe=False)
-            d.cell("IBUFDS_GTE2", f"reference{i}", {}, {"I": f"ref{i}_p", "IB": f"ref{i}_n", "CEB": "1'b0", "O": f"ref{i}"}, site=f"IBUFDS_GTE2_X0Y{BUFFER + i}")
+            d.cell("IBUFDS_GTE2", f"reference{i}", {}, {"I": f"ref{i}_p", "IB": f"ref{i}_n", "CEB": "1'b0", "O": f"ref{i}"}, site=f"IBUFDS_GTE2_X{COLUMN}Y{BUFFER + i}")
             clocks[f"GTREFCLK{i}"] = f"ref{i}"
         if seed >> (i + 2) & 1:
             clocks[f"GTGREFCLK{i}"] = "slow"
@@ -159,13 +170,13 @@ def ports(d, unisims, seed):
     nets = {"PLL0OUTCLK": "pll0", "PLL0OUTREFCLK": "pll0ref", "PLL1OUTCLK": "pll1", "PLL1OUTREFCLK": "pll1ref"}
     for net in nets.values():
         d.wire(net, observe=False)
-    place(d, unisims, "GTPE2_COMMON", "common", {}, nets | clocks | drp("GTPE2_COMMON"), f"GTPE2_COMMON_X0Y{COMMON}")
+    place(d, unisims, "GTPE2_COMMON", "common", {}, nets | clocks | drp("GTPE2_COMMON"), f"GTPE2_COMMON_X{COLUMN}Y{COMMON}")
     for channel, (rx_p, rx_n, tx_p, tx_n) in enumerate(CHANNELS):
         for port, pin, way in (("rx", rx_p, "input"), ("rx_n", rx_n, "input"), ("tx", tx_p, "output"), ("tx_n", tx_n, "output")):
             d.ports.append(f"{way} wire {port}{channel}")
             d.pins.append(f"set_property PACKAGE_PIN {pin} [get_ports {port}{channel}]")
         place(d, unisims, "GTPE2_CHANNEL", f"channel{channel}", {}, {"GTPRXP": f"rx{channel}", "GTPRXN": f"rx_n{channel}", "GTPTXP": f"tx{channel}", "GTPTXN": f"tx_n{channel}", "PLL0CLK": "pll0", "PLL0REFCLK": "pll0ref",
-               "PLL1CLK": "pll1", "PLL1REFCLK": "pll1ref"} | drp("GTPE2_CHANNEL"), f"GTPE2_CHANNEL_X0Y{CHANNEL + channel}")
+               "PLL1CLK": "pll1", "PLL1REFCLK": "pll1ref"} | drp("GTPE2_CHANNEL"), f"GTPE2_CHANNEL_X{COLUMN}Y{CHANNEL + channel}")
     place(d, unisims, "PCIE_2_1", "pcie", {}, drp("PCIE_2_1"), "PCIE_X0Y0")
     d.body = [line.replace("#() ", "") for line in d.body]
 
@@ -175,7 +186,8 @@ FAMILIES = {"gtp": transceivers, "pcie": pcie, "ports": ports}
 
 def write_design(folder, family, seed, unisims):
     d = Design(f"{family}-{seed}", PART)
-    FAMILIES[family](d, unisims, seed if family == "ports" else 1.0 if seed % 3 else 0.15)  # every third random design stays near the defaults
+    select(seed)
+    FAMILIES[family](d, unisims, seed if family == "ports" else 1.0 if (seed // 3 if PART.startswith("xc7a200tffg1156") else seed) % 3 else 0.15)  # every third random design stays near the defaults
     d.write(folder)
 
 
