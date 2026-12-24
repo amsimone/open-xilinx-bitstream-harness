@@ -1,5 +1,7 @@
 # Build a block design from Vivado's own IP with mostly default settings, as an independent test: nothing in it comes from
 # the generators of this repository. <design> is one of the names below; the part comes from XC7_PART. Ports get any free pin.
+# pcie_ddr is the PCI Express DMA and DDR3 controller of the NiteFury II on its real pins. It needs the memory pinout of the
+# board vendor's sample project as <second argument>: Top_mig_7series_0_0/mig_a.prj of RHSResearchLLC/NiteFury-and-LiteFury.
 # The bitstream lands in the current directory with the same files that random_probe.tcl writes, and is not meant for a board.
 if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Expected pinned Vivado"}
 set part $env(XC7_PART)
@@ -73,6 +75,33 @@ switch $design {
         }
         external second/locked
     }
+    pcie_ddr {
+        ip refclk util_ds_buf CONFIG.C_BUF_TYPE IBUFDSGTE
+        ip dma xdma CONFIG.mode_selection Advanced CONFIG.pl_link_cap_max_link_width X4 CONFIG.pl_link_cap_max_link_speed 5.0_GT/s CONFIG.axi_data_width 128_bit CONFIG.axisten_freq 125 CONFIG.axilite_master_en true
+        ip gpio axi_gpio CONFIG.C_GPIO_WIDTH 4 CONFIG.C_ALL_OUTPUTS 1
+        set memory [ip memory mig_7series]
+        set folder project/ip.srcs/sources_1/bd/top/ip/top_memory_0
+        file mkdir $folder
+        file copy -force [lindex $argv 1] $folder/mig_a.prj
+        set_property -dict {CONFIG.BOARD_MIG_PARAM Custom CONFIG.RESET_BOARD_INTERFACE Custom CONFIG.XML_INPUT_FILE mig_a.prj} $memory
+        ip reset proc_sys_reset
+        wire refclk/IBUF_OUT dma/sys_clk
+        wire memory/ui_clk reset/slowest_sync_clk
+        wire memory/ui_clk_sync_rst reset/ext_reset_in
+        wire memory/mmcm_locked reset/dcm_locked
+        wire reset/peripheral_aresetn memory/aresetn
+        wire dma/axi_aresetn memory/sys_rst
+        ip bridge smartconnect CONFIG.NUM_SI 1 CONFIG.NUM_CLKS 2
+        ip control smartconnect CONFIG.NUM_SI 1
+        connect_bd_intf_net [get_bd_intf_pins dma/M_AXI] [get_bd_intf_pins bridge/S00_AXI]
+        connect_bd_intf_net [get_bd_intf_pins bridge/M00_AXI] [get_bd_intf_pins memory/S_AXI]
+        connect_bd_intf_net [get_bd_intf_pins dma/M_AXI_LITE] [get_bd_intf_pins control/S00_AXI]
+        connect_bd_intf_net [get_bd_intf_pins control/M00_AXI] [get_bd_intf_pins gpio/S_AXI]
+        wire dma/axi_aclk bridge/aclk control/aclk gpio/s_axi_aclk
+        wire memory/ui_clk bridge/aclk1
+        wire dma/axi_aresetn bridge/aresetn control/aresetn gpio/s_axi_aresetn
+        external refclk/CLK_IN_D dma/pcie_mgt dma/sys_rst_n memory/DDR3 memory/SYS_CLK gpio/GPIO
+    }
 }
 regenerate_bd_layout
 assign_bd_address
@@ -84,7 +113,15 @@ add_files [make_wrapper -files [get_files top.bd] -top]
 set_property top top_wrapper [current_fileset]
 update_compile_order -fileset sources_1
 synth_design -top top_wrapper -part $part
-set_property IOSTANDARD LVCMOS33 [get_ports -filter {NAME !~ DDR* && NAME !~ FIXED_IO* && NAME !~ Vp_Vn*}]
+if {$design eq "pcie_ddr"} {
+    set lanes [get_cells -hierarchical -filter {REF_NAME == GTPE2_CHANNEL}]
+    reset_property LOC $lanes
+    foreach lane {0 1 2 3} y {6 4 5 7} {set_property LOC GTPE2_CHANNEL_X0Y$y [lsearch -inline $lanes "*pipe_lane\\\[$lane\\\]*"]}
+    foreach port [get_ports -filter {NAME =~ CLK_IN_D*}] {set_property PACKAGE_PIN [expr {[string match *_p* $port] ? "F6" : "E6"}] $port}
+    foreach port [lsort [get_ports GPIO*]] pin {G3 H3 G4 H4} {set_property PACKAGE_PIN $pin $port}
+    set_property PACKAGE_PIN J1 [get_ports sys_rst_n*]
+}
+set_property IOSTANDARD LVCMOS33 [get_ports -filter {NAME !~ CLK_IN_D* && NAME !~ pcie_mgt* && NAME !~ SYS_CLK* && NAME !~ DDR* && NAME !~ FIXED_IO* && NAME !~ Vp_Vn*}]
 set_property SEVERITY {Warning} [get_drc_checks {UCIO-1 NSTD-1}]
 if {[string match xc7a* $part]} {
     set_property CFGBVS VCCO [current_design]
