@@ -15,12 +15,14 @@ from account_set_positions import account, tables
 from compare_fasm_replay import route_counts
 from configuration_model import design_registers, packets as predicted_packets
 from configuration_packets import packets as read_packets
-from field_supplement import (ROWS, TRANSCEIVER_FIELDS, add_columns, attribute_positions, borrow, cell_features, column_features, dsp_positions, extend, io_features, mirrored_clocks, parse, pip_features,
+from field_supplement import (ROWS, TRANSCEIVER_FIELDS, add_columns, attribute_positions, borrow, cell_features, backbone_features, column_features, compensation_features, dsp_positions, extend, io_features, mirrored_clocks, parse, pip_features,
                               set_positions, transceiver_features)
+from generate_clock_manager_probes import generate as write_manager
 from generate_device_block_probes import FAMILIES as DEVICE, write_design as write_device
 from generate_fabric_probes import FAMILIES as FABRIC, write_design as write_fabric
 from generate_hard_block_probes import FAMILIES, write_design
 from generate_packing_probes import generate as write_packing
+from generate_reach_probes import FAMILIES as REACH, write_design as write_reach
 from generate_tied_dsp_probes import generate as write_tied
 from generate_transceiver_probes import FAMILIES as TRANSCEIVERS, write_design as write_transceiver
 from pad_model import check_pads
@@ -31,12 +33,12 @@ from verify_upstream_update import database
 import xc7target
 
 HERE = Path(__file__).resolve().parent
-SOURCES = ("field_supplement.py", "pad_model.py", "pad_fields.json", "dsp_fields.json", "configuration_model.py", "generate_fabric_probes.py", "generate_packing_probes.py", "generate_tied_dsp_probes.py", "phaser_fields.json", "transceiver_fields.json", "generate_transceiver_probes.py", "generate_device_block_probes.py", "generate_hard_block_probes.py", "generate_io_logic_probes.py", "generate_unmapped_probes.py", "random_probe.tcl")
+SOURCES = ("field_supplement.py", "pad_model.py", "pad_fields.json", "dsp_fields.json", "configuration_model.py", "generate_fabric_probes.py", "generate_packing_probes.py", "generate_tied_dsp_probes.py", "generate_reach_probes.py", "generate_clock_manager_probes.py", "phaser_fields.json", "transceiver_fields.json", "generate_transceiver_probes.py", "generate_device_block_probes.py", "generate_hard_block_probes.py", "generate_io_logic_probes.py", "generate_unmapped_probes.py", "random_probe.tcl")
 
 
 def expected_features(grid, tile_of, folder):
     choices, pips = json.loads((folder / "choices.json").read_text()), (folder / "reference-pips.tsv").read_text()
-    result = pip_features(pips) | column_features(grid, pips) | transceiver_features(grid, choices, pips)
+    result = pip_features(pips) | column_features(grid, pips) | backbone_features(grid, pips) | transceiver_features(grid, choices, pips)
     for tile, value in grid.items():
         if "IOI3" in value["type"]:
             alias = value["bits"].get("CLB_IO_CLK", {}).get("alias")
@@ -44,6 +46,8 @@ def expected_features(grid, tile_of, folder):
                 half = (0 if alias["start_offset"] else 1) if alias else None
                 result |= mirrored_clocks(alias["type"] if alias else value["type"], tile, pips, half)
     placed = {line.split("\t")[0]: line.split("\t")[2] for line in (folder / "reference-cells.tsv").read_text().splitlines()}
+    managers = {placed[name]: settings for name, settings in choices.items() if settings.get("primitive") in ("MMCME2_ADV", "PLLE2_ADV")}
+    result |= compensation_features(grid, {site: settings | choices.get(site, {}) for site, settings in managers.items()}, set(placed.values()), pips)
     for name, settings in choices.items():
         if "role" in settings:
             clock = settings["role"] == "clock manager"
@@ -136,11 +140,12 @@ def main():
     saved = args.run / "predictions.json"
     zynq = xc7target.PART.startswith("xc7z")
     if args.phase == "prepare":
-        names = args.families or [name for name in FAMILIES if name != "phybase"] + ["io", "xadc", "packing", "tied", *FABRIC] + (["ps"] if zynq else list(TRANSCEIVERS))
+        names = args.families or [name for name in FAMILIES if name != "phybase"] + ["io", "xadc", "packing", "tied", "manager", *(name for name in REACH if name != "control"), *FABRIC] + (["ps"] if zynq else list(TRANSCEIVERS))
         if not args.vivado:
             raise SystemExit("prepare needs --vivado, the installation directory with data/verilog/src")
         args.run.mkdir()
         pins = database(args.repository, args.revision, f"{xc7target.PART}/package_pins.csv", family)
+        grid = json.loads(database(args.repository, args.revision, f"{fabric}/tilegrid.json", family))
         for name in names:
             for seed in args.seeds:
                 folder = args.run / f"{name}-{seed}"
@@ -152,6 +157,10 @@ def main():
                     write_packing(folder, seed, pins)
                 elif name == "tied":
                     write_tied(folder, seed)
+                elif name == "manager":
+                    write_manager(folder, seed, grid)
+                elif name in REACH:
+                    write_reach(folder, name, seed, grid, pins)
                 elif name in FABRIC:
                     write_fabric(folder, name, seed, pins)
                 else:

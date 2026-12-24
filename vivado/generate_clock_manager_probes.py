@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
-from generate_hard_block_probes import Design
+from generate_hard_block_probes import BITS, Design
 from verify_upstream_update import database
 import xc7target
 
@@ -30,10 +30,17 @@ def generate(folder, seed, grid):
         name, big = site.lower(), kind.startswith("MMCM")
         turns = r.randrange(16, 513) / 8 if big and r.random() < 0.6 else float(r.randrange(2, 65))
         turns = max(turns, 2.0)
+        lone = site.rsplit("_", 1)[1].startswith("X0")  # columns with few blocks get the rare values more often
+        if r.random() < (0.3 if lone else 0.05):
+            turns = 64.0
         s = {"CLKIN1_PERIOD": 20.0, "DIVCLK_DIVIDE": r.randrange(1, 107 if big else 57), "BANDWIDTH": r.choice(["OPTIMIZED", "HIGH", "LOW"]), "STARTUP_WAIT": r.choice(["TRUE", "FALSE"]),
              "CLKFBOUT_MULT_F" if big else "CLKFBOUT_MULT": turns if big else int(turns)}
+        if r.random() < (0.8 if lone else 0.5):
+            s["CLKFBOUT_PHASE"] = round(45.0 / turns * r.randrange(1, min(int(8 * turns), 504)), 3)
         d.wire(f"{name}_fb", observe=False)
-        pins = {"CLKIN1": "clock", "CLKIN2": "1'b0", "CLKINSEL": "1'b1", "RST": d.state(), "PWRDWN": d.state(), "CLKFBOUT": f"{name}_fb", "CLKFBIN": f"{name}_fb", "LOCKED": d.wire(f"{name}_locked"),
+        inverted = r.random() < 0.3
+        s["IS_CLKINSEL_INVERTED"] = BITS[inverted]
+        pins = {"CLKIN1": "clock", "CLKIN2": "1'b0", "CLKINSEL": BITS[not inverted], "RST": d.state(), "PWRDWN": d.state(), "CLKFBOUT": f"{name}_fb", "CLKFBIN": f"{name}_fb" if r.random() < 0.8 else d.state(), "LOCKED": d.wire(f"{name}_locked"),
                 "DCLK": "slow", "DEN": d.state(), "DWE": d.state(), "DADDR": d.state(7), "DI": d.state(16), "DO": d.wire(f"{name}_do", 16)}
         for n in range(7 if big else 6):
             eighths = big and n == 0 and r.random() < 0.7
@@ -42,13 +49,14 @@ def generate(folder, seed, grid):
             if 1 < value <= 64 and not eighths:
                 s[f"CLKOUT{n}_DUTY_CYCLE"] = round(r.randrange(1, 2 * value) / (2 * value), 3)
             # The delay counter holds 63 periods, and fractional phases share a register between outputs.
-            if not (eighths and value % 1):
+            if not (eighths and value % 1) or r.random() < 0.5:
                 s[f"CLKOUT{n}_PHASE"] = round(45.0 / value * r.randrange(0, min(8 * int(value), 504)), 3)
             if (site, n) not in used:
                 continue
             pins[f"CLKOUT{n}"] = d.wire(f"{name}_{n}", observe=False)
             d.body.append(f"    (* DONT_TOUCH = \"TRUE\" *) reg {name}_{n}_r = 0; always @(posedge {name}_{n}) {name}_{n}_r <= {d.state()};")
         d.cell(kind, name, s, pins, site=site)
+        d.choices[site] = {"role": "clock manager", "DWE": "fabric"}
     for number in range(32):
         if number % 16 > 1 and r.random() < 0.9:
             one = r.choice(["FALSE", "TRUE"])

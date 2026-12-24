@@ -47,6 +47,19 @@ for side in "LR":
     ROWS[f"BRAM_{side}"] = {f"RAMBFIFO36.{name}": tokens for name, tokens in FIFO.items()}
 for kind in ("HCLK_CMT", "HCLK_CMT_L"):
     ROWS[kind] = {"MMCME2_ADV.DWE_USED": "24_173", "PLLE2_ADV.DWE_USED": "25_173"}
+# COMPENSATION of the clock managers. ZHOLD takes effect only when the clock comes from a pad without a buffer, and its code depends on the half of the device.
+FEEDBACK = {}
+for side in "LR":
+    ROWS[f"CMT_TOP_{side}_LOWER_B"] = {"MMCME2_ADV.SS_MODE_NOT_DOWN": "29_990", "MMCME2_ADV.COMP.FEEDBACK_SELECTOR": "29_979",
+                                       "MMCME2_ADV.COMP.ZHOLD_BOTTOM_HALF": "28_1017 28_1019 29_982", "MMCME2_ADV.COMP.ZHOLD_TOP_HALF": "28_1019 29_982 29_1017"}
+    ROWS[f"CMT_TOP_{side}_UPPER_T"] = {"PLLE2_ADV.COMP.FEEDBACK_SELECTOR": "28_76", "PLLE2_ADV.COMP.ZHOLD_BOTTOM_HALF": "28_73 29_36 29_38", "PLLE2_ADV.COMP.ZHOLD_TOP_HALF": "28_38 28_73 29_36"}
+    # The four lines cross into the next region through switches at the top of the PLL tile and the bottom of the MMCM tile, in either direction.
+    for i in range(4):
+        ROWS[f"CMT_TOP_{side}_LOWER_B"] |= {f"MMCM_CLK_FREQ_BB_NS{i}.MMCM_CLK_FREQ_BB_REBUF{i}_NS": f"28_{1070 + i} 29_{1065 + i} 29_{1073 + i} 29_{1077 + i}",
+                                            f"MMCM_CLK_FREQ_BB_REBUF{i}_NS.MMCM_CLK_FREQ_BB_NS{i}": f"28_{1078 + i} 29_{1065 + i} 29_{1069 + i} 29_{1073 + i}"}
+        ROWS[f"CMT_TOP_{side}_UPPER_T"] |= {f"PLL_CLK_FREQ_BB_BUFOUT_NS{i}.PLL_CLK_FREQ_BB{i}_NS": f"28_{10 + i} 28_{14 + i} 28_{18 + i} 29_{21 + i}",
+                                            f"PLL_CLK_FREQ_BB{i}_NS.PLL_CLK_FREQ_BB_BUFOUT_NS{i}": f"28_{10 + i} 28_{18 + i} 28_{22 + i} 29_{13 + i}"}
+    FEEDBACK |= {f"CMT_TOP_{side}_LOWER_B": (29, 979), f"CMT_TOP_{side}_UPPER_T": (28, 76)}
 # BUFMR inputs from the fabric, one tile below on their way.
 BUFMR = {'HCLK_CMT_BUFMR_INP0.HCLK_CMT_MUX_CLKINT_0': '26_174 26_188 26_191 29_194', 'HCLK_CMT_BUFMR_INP0.HCLK_CMT_MUX_CLKINT_1': '26_188 27_174 27_191 29_194', 'HCLK_CMT_BUFMR_INP1.HCLK_CMT_MUX_CLKINT_0': '26_174 26_187 27_186 27_189', 'HCLK_CMT_BUFMR_INP1.HCLK_CMT_MUX_CLKINT_1': '26_187 26_190 27_174 27_186'}
 for kind in ("HCLK_CMT", "HCLK_CMT_L"):
@@ -126,9 +139,9 @@ LINES = {"MMCMOUT_CLK_FREQ_BB_REBUFOUT": ("MMCMOUT_CLK_FREQ_BB_REBUFIN", ["29_10
 for target, (origin, codes) in LINES.items():
     for i, (enable, low, high) in enumerate(map(str.split, codes)):
         ROWS["CMT_COLUMN"] |= {f"{target}{i}.{origin}{j}": f"{enable} {'' if j & 1 else '!'}{low} {'' if j & 2 else '!'}{high}" for j in range(4)}
-for target, origin, bits in (("MMCMOUT_CLK_FREQ_BB_", "MMCME2_CLKOUT", "29_1011 28_1011 29_1010 28_1010"), ("PLLOUT_CLK_FREQ_BB_", "PLLE2_CLKOUT", "28_2412 29_2412 28_2413 29_2413"),
-                             ("CMT_FREQ_BB_PREF_IN", "PLL_CLK_FREQBB_REBUFOUT", "29_1597 28_1597 29_1596 28_1596")):
+for target, origin, bits in (("MMCMOUT_CLK_FREQ_BB_", "MMCME2_CLKOUT", "29_1011 28_1011 29_1010 28_1010"), ("PLLOUT_CLK_FREQ_BB_", "PLLE2_CLKOUT", "28_2412 29_2412 28_2413 29_2413")):
     ROWS["CMT_COLUMN"] |= {f"{target}{i}.{origin}{i}": token for i, token in enumerate(bits.split())}
+ROWS["CMT_COLUMN"] |= {f"FREQ_BB{i}.ACTIVE": token for i, token in enumerate("29_1597 28_1597 29_1596 28_1596".split())}
 # Strobe clocks from the BUFMR buffers of the same clock region, the one above or the one below. The first token
 # enables the multiplexer. Upstream has 29_123 in a row for RCLK, but it follows the strobe source: it is clear when an input
 # phaser takes its strobe straight from a pad, and RCLK plays no part.
@@ -164,8 +177,23 @@ def add_columns(grid):
         grid[f"CMT_COLUMN_{place}"] = {"type": "CMT_COLUMN", "sites": sites, "bits": {"CLB_IO_CLK": {"baseaddr": address, "offset": 0, "words": 101, "frames": 30}}}
 
 
+def correct(rows):
+    """Two corrections of clock manager rows.
+
+    MMCME2_ADV.IN_USE counts a position of SS_MODE: Vivado clears it for the DOWN modes, even with SS_EN off.
+    The rows that select the feedback source count a position that ZHOLD clears. It gets a row of its own in ROWS, COMP.FEEDBACK_SELECTOR.
+    """
+    for kind in FEEDBACK:
+        table = rows.get(kind, {}).get("CLB_IO_CLK", [])
+        for index, (name, wanted, clear) in enumerate(table):
+            extra = (29, 990) if name == f"{kind}.MMCME2_ADV.IN_USE" else FEEDBACK[kind] if "_CLKFBIN." in name else None
+            if extra in wanted:
+                table[index] = (name, type(wanted)(position for position in wanted if position != extra), clear)
+
+
 def extend(rows):
     """Add the supplementary rows to the tables of account_set_positions.tables, after add_columns."""
+    correct(rows)
     rows.setdefault("CMT_COLUMN", {})
     for kind, features in ROWS.items():
         if kind in rows:
@@ -398,6 +426,55 @@ def pip_features(pips):
     result = {(tile, f"{wire}.USED") for tile, wire in re.findall(r"(CLK_HROW_\w+?_X\d+Y\d+)/\S*\.(CLK_HROW_CK_INT_\d_\d)->>", pips)}
     result |= {(tile, f"{target}.{source}") for tile, source, target in re.findall(r"(HCLK_CMT\w*?_X\d+Y\d+)/\S*\.(HCLK_CMT_MUX_CLKINT_\d)->>(HCLK_CMT_BUFMR_INP\d)", pips)}
     return result | {(tile, f"{wire}.USED") for tile, wire in re.findall(r"(CLK_BUFG_\w+?_X\d+Y\d+)/\S*\.(CLK_BUFG_R_FBG_OUT\d+)->>", pips)}
+
+
+def backbone_features(grid, pips):
+    """(tile, feature) pairs of the four frequency lines that run through a column of clock managers.
+
+    A line has a position of its own in each region it reaches. Vivado prints a switch between two regions the same way for both
+    directions, so the direction comes from the region where the net enters the line.
+    """
+    result, switches, entries, columns = set(), set(), {}, {}
+    for tile, value in grid.items():
+        if value["type"] == "CMT_COLUMN":
+            columns |= {site: tile for site in value["sites"]}
+    for net, tile, source, target in re.findall(r"^(\S+)\t(\w+)/[^\s.]*\.(\w+?)<{0,2}-+>+(\w+)$", pips, re.M):
+        kind = grid[tile]["type"] if tile in grid else ""
+        entry = re.fullmatch(r"HCLK_CMT_FREQ_REF_NS(\d)|(?:MMCM|PLL)_CLK_FREQBB_REBUFOUT(\d)", target)
+        if entry:
+            entries[net, entry[1] or entry[2]] = int(tile.rsplit("Y", 1)[1])
+        if not kind.startswith("CMT_TOP"):
+            continue
+        for wire in (source, target):
+            line = re.fullmatch(r"MMCM_CLK_FREQ_BB_NS(\d)|PLL_CLK_FREQ_BB(\d)_NS|(?:MMCM|PLL)_CLK_FREQBB_REBUFOUT(\d)", wire)
+            if line:
+                result.add((next(columns[site] for site in grid[tile]["sites"] if site in columns), f"FREQ_BB{line[1] or line[2] or line[3]}.ACTIVE"))
+        if re.search(r"FREQ_BB_(REBUF\d_NS|BUFOUT_NS\d)", source + " " + target):
+            switches.add((net, tile, *sorted((source, target), key=lambda wire: "BUF" in wire)))
+    for net, tile, line, other in switches:
+        up = entries[net, other.replace("_NS", "")[-1]] < int(tile.rsplit("Y", 1)[1])
+        inward = up == (grid[tile]["type"].endswith("LOWER_B"))
+        result.add((tile, f"{line}.{other}" if inward else f"{other}.{line}"))
+    return result
+
+
+def compensation_features(grid, choices, used, pips):
+    """(tile, feature) pairs that the compensation modes of the clock managers and spread spectrum set, given the sites in use."""
+    result, routed = set(), dict(re.findall(r"(CMT_TOP_\w+?_X\d+Y\d+)/\S*?\.(\w+?)-+>+\w*_CLKFBIN\b", pips))
+    for tile, value in grid.items():
+        for site in value["sites"] if value["type"] in FEEDBACK else ():
+            if site not in used or not site.startswith(("MMCME2_ADV_", "PLLE2_ADV_")):
+                continue
+            settings = choices.get(site, {})
+            name = site.rsplit("_", 1)[0]
+            hold = settings.get("COMPENSATION") == "ZHOLD" and settings.get("input") in ("pad", "backbone")
+            if hold:
+                result.add((tile, f"{name}.COMP.ZHOLD_{'BOTTOM' if int(value['bits']['CLB_IO_CLK']['baseaddr'], 16) >> 22 & 1 else 'TOP'}_HALF"))
+            elif tile in routed and "CLKFBOUT2IN" not in routed[tile]:
+                result.add((tile, f"{name}.COMP.FEEDBACK_SELECTOR"))
+            if name.startswith("MMCM") and not settings.get("SS_MODE", "CENTER_HIGH").startswith("DOWN"):
+                result.add((tile, f"{name}.SS_MODE_NOT_DOWN"))
+    return result
 
 
 def mirrored_clocks(kind, tile, pips, half=None):

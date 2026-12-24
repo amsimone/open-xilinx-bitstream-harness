@@ -16,7 +16,7 @@ from pathlib import Path
 import re
 
 from account_set_positions import tables
-from field_supplement import borrow
+from field_supplement import borrow, correct
 from slicem_wide_ram import json_text, read_stream
 from verify_upstream_update import database
 import xc7target
@@ -97,6 +97,7 @@ def main():
     rows = tables(args.repository, args.revision, kinds, family)
     if family != "artix7":
         borrow(rows, tables(args.repository, args.revision, kinds | {"MONITOR_BOT"}, "artix7"))
+    correct(rows)
     rows, report, seen = pip_rows(rows), {}, Counter()
     whole = rows
     if args.bare:

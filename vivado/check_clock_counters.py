@@ -5,15 +5,21 @@ For every integer counter the high and low times, the edge, the delay, the phase
 divider, duty cycle and phase as in Xilinx XAPP888. A fractional CLKOUT0 or CLKFBOUT also uses the second register of
 CLKOUT5 or CLKOUT6 for its falling edge. With --vivado, the lock and filter tables are compared too: their values depend on the
 feedback multiplier and come from the clocking wizard of the installed Vivado.
+
+With spread spectrum CLKOUT2 and CLKOUT3 divide the modulation period: the two add up to 2 * sqrt(x) and differ by at most 1, where x is
+SS_MOD_PERIOD times the oscillator frequency, over 16 for the CENTER modes and over 8 for the DOWN modes. HIGH and LOW do not differ.
+The feedback counter is then in its fractional form even for a whole multiplier.
 """
 
 import argparse
 from collections import Counter
 import json
+from math import sqrt
 from pathlib import Path
 import re
 
 from account_set_positions import tables
+from field_supplement import correct
 from slicem_wide_ram import json_text, read_stream
 from verify_upstream_update import database
 import xc7target
@@ -63,19 +69,26 @@ def expected(settings, pins, shipped=None):
     big = settings["primitive"].startswith("MMCM")
     turns = settings["CLKFBOUT_MULT_F" if big else "CLKFBOUT_MULT"]
     fraction = lambda value: isinstance(value, float) and value % 1
+    spread = settings.get("SS_EN") == "TRUE"
+    shift = settings.get("CLKFBOUT_PHASE", 0.0)
     yield "DIVCLK", counter(settings["DIVCLK_DIVIDE"])
-    if fraction(turns):
-        own, other = fractional(turns)
+    if fraction(turns) or spread:
+        own, other = fractional(turns, shift)
         yield "CLKFBOUT", own
         yield "CLKOUT6_CLKOUT2_FRACTIONAL", other
     else:
-        yield "CLKFBOUT", counter(int(turns))
+        yield "CLKFBOUT", counter(int(turns), 0.5, shift)
     if shipped:
         lock, low, high = shipped[settings["primitive"]]
         yield "LKTABLE", {"": lock[int(turns) - 1]}
-        yield "TABLE", {"": (low if settings.get("BANDWIDTH") == "LOW" else high)[int(turns) - 1]}
+        yield "TABLE", {"": (low if settings.get("BANDWIDTH") == "LOW" else high)[int(turns) - 1] | 3 * spread}
+    if spread:
+        ratio = settings["SS_MOD_PERIOD"] * turns / settings["CLKIN1_PERIOD"] / settings["DIVCLK_DIVIDE"] / (8 if settings["SS_MODE"].startswith("DOWN") else 16)
+        both = int(2 * sqrt(ratio) + 0.5)
+        yield "CLKOUT2", counter(both // 2)
+        yield "CLKOUT3", counter(both - both // 2)
     for n in range(7 if big else 6):
-        divide = settings["CLKOUT0_DIVIDE_F" if big and n == 0 else f"CLKOUT{n}_DIVIDE"]
+        divide = settings.get("CLKOUT0_DIVIDE_F" if big and n == 0 else f"CLKOUT{n}_DIVIDE", 1)
         # The second register of outputs 5 and 6 also holds fields of a fractional CLKOUT0 and CLKFBOUT.
         if f"CLKOUT{n}" in pins and fraction(divide):
             own, other = fractional(divide, settings.get(f"CLKOUT{n}_PHASE", 0.0))
@@ -97,6 +110,7 @@ def main():
     family, layout = xc7target.family(), xc7target.part_yaml(args.openxc7)
     grid = json.loads(database(args.repository, args.revision, f"{xc7target.fabric(args.openxc7)}/tilegrid.json", family))
     rows = tables(args.repository, args.revision, {t["type"] for t in grid.values()}, family)
+    correct(rows)
     tile_of, report = {site: name for name, tile in grid.items() for site in tile["sites"]}, {}
     for folder in args.designs:
         have = {(int(frame, 16), word * 32 + bit) for frame, word, bit in read_stream(args.openxc7, layout, folder / "reference.bit")}
