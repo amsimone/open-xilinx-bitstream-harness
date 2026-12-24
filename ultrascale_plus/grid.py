@@ -17,11 +17,11 @@ import re
 import sys
 
 # Tile types with their own column, and its number of frames. The first match counts.
-FRAMES = [(r"INT", 76), (r"CLE[LM]_[LR]|CLEM", 16), (r"BRAM", 6), (r"DSP", 8), (r"URAM_URAM_FT", 9), (r"INT_INTF_[LR]_PCIE4", 4), (r"HDIO_(TOP|BOT)_RIGHT|CFG_CONFIG|CFGIO_IOB20|AMS", 10),
+FRAMES = [(r"INT", 76), (r"CLE[LM]_[LR]|CLEM", 16), (r"BRAM", 6), (r"DSP", 8), (r"URAM_URAM(_DELAY)?_FT", 9), (r"INT_INTF_[LR]_PCIE4", 4), (r"HDIO_(TOP|BOT)_RIGHT|CFG_CONFIG|CFGIO_IOB20|AMS", 10),
           (r"HPIO_(L|RIGHT)", 8), (r"XIPHY_BYTE_(L|RIGHT)", 4), (r"CMT_(L|RIGHT)", 12), (r"INT_INTF_(LEFT_TERM_IO_FT|RIGHT_TERM_IO|L_IO|L_CMT)", 4), (r"INT_INTF_LEFT_TERM_PSS", 16), (r"INT_INTF_R_TERM_GT", 4),
           (r"GTH_QUAD_RIGHT", 8)]
 # Tile height in CLB rows. The clock row tiles stand apart.
-HEIGHT = [(r"BRAM|DSP", 5), (r"URAM_URAM_FT|XIPHY_BYTE_(L|RIGHT)", 15), (r"HDIO_.*|HPIO_.*|CFGIO_IOB20|AMS", 30), (r"CMT_.*|GTH_QUAD_RIGHT|CFG_CONFIG|PCIE4_PCIE4_FT", 60)]
+HEIGHT = [(r"BRAM|DSP", 5), (r"URAM_URAM(_DELAY)?_FT|XIPHY_BYTE_(L|RIGHT)", 15), (r"HDIO_.*|HPIO_.*|CFGIO_IOB20|AMS", 30), (r"CMT_.*|GTH_QUAD_RIGHT|CFG_CONFIG|PCIE4_PCIE4_FT", 60)]
 CLOCK_ROW = (93, 3)
 # These tiles stand one tile column to the left of the one whose frames they use.
 SHARED = r"RCLK_DSP_INTF_.*|PCIE4_PCIE4_FT"

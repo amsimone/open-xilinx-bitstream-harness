@@ -20,6 +20,16 @@ from check_rows import Design, number
 from frames import addresses_of
 
 
+def written_cells(folder):
+    """{cell: (primitive, {setting: value}, {pin: net})} as design.v has them."""
+    result = {}
+    for module in re.split(r"(?m)^module ", (folder / "design.v").read_text())[1:]:
+        prefix = f"g{match[1]}/" if (match := re.match(r"group(\d+) ", module)) else ""
+        for kind, values, name, pins in re.findall(r"\(\* DONT_TOUCH = \"TRUE\" \*\) (\w+) #\((.*?)\) (c\d+) \((.*)\);", module):
+            result[prefix + name] = (kind, dict(re.findall(r"\.(\w+)\(([^)]*)\)", values)), dict(re.findall(r"\.(\w+)\(([^)]*)\)", pins)))
+    return result
+
+
 def settings_of(folder, primitive):
     """{cell: {setting: value}}. Wide values are split into bits."""
     result = {}
@@ -28,20 +38,17 @@ def settings_of(folder, primitive):
         cell, kind, bel, site, tile, *values = line.split("\t")
         if kind == primitive:
             exported[cell] = (site, tile, dict(value.split("=", 1) for value in values))
-    written = {}
-    for kind, values, name in re.findall(r"\(\* DONT_TOUCH = \"TRUE\" \*\) (\w+) #\((.*?)\) (c\d+) \(", (folder / "design.v").read_text()):
-        if kind == primitive:
-            written[name] = dict(re.findall(r"\.(\w+)\(([^)]*)\)", values))
+    written = {name: values for name, (kind, values, _) in written_cells(folder).items() if kind == primitive}
     for cell, (site, tile, values) in exported.items():
         settings = {}
-        for key, value in (written.get(cell.split("/")[-1], {}) | {key: value for key, value in values.items() if value != ""}).items():
+        for key, value in (written.get(cell, {}) | {key: value for key, value in values.items() if value != ""}).items():
             value = value.strip('"')
             if match := re.match(r"(\d+)'[hb]", value):
                 if re.match(r"INITP?_[0-9A-F]{2}$", key):
                     continue
                 width, code = int(match[1]), number(value)
                 settings |= {f"{key}[{i}]" if width > 1 else key: code >> i & 1 for i in range(width)}
-            elif key in written.get(cell.split("/")[-1], {}):
+            elif key in written.get(cell, {}):
                 settings[key] = value
         result[cell] = (site, tile, settings)
     return result

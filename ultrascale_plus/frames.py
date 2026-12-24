@@ -2,7 +2,7 @@
 """Frames of UltraScale+ bitstreams: read them, compute their ECC and the stream CRC, and write a stream again.
 
 list <per-frame CRC bitstream> <output.json>   save the frame layout of the part
-check <layout.json> <bitstream> ...            rebuild each stream from its frames without their ECC, byte for byte
+check <layout.json> <grid.json> <bitstream> ...   rebuild each stream from its frames without their ECC, byte for byte
 
 Vivado writes the address of every frame when BITSTREAM.GENERAL.PERFRAMECRC is YES. An address holds the block type
 (bits 26:24), the row (23:18), the column (17:8) and the frame in the column (7:0). In a normal stream all frames follow
@@ -11,6 +11,8 @@ each other, and two empty frames end each row of each block type.
 Bits 0 to 47 of words 45 and 46 are the ECC: four copies of a 12-bit code, one for each bit position modulo 4. The four
 bits of nibble n of the frame (n = 0 to 743) enter the code with 0x518 + n in bits 0 to 10 and odd parity in bit 11.
 The upper half of word 46 holds normal data. Frames with block RAM contents (block type 1) have no ECC.
+The contents of a LUT that works as a memory or a shift register count as 0 in the ECC, because the design can change them.
+The grid from grid.py tells which columns have such LUTs.
 """
 
 import json
@@ -45,6 +47,25 @@ def with_ecc(frames):
     result[:, 45] = sum(checks[:, i] << 4 * i for i in range(8))
     result[:, 46] = frames[:, 46] & 0xffff0000 | sum(checks[:, 8 + i] << 4 * i for i in range(4))
     return result
+
+
+# LUTs of a CLEM tile: the two mode positions, of which a memory sets one, and the first frame and bit of the contents (4 by 16).
+MEMORY = [((9, 19), (11, 18), 8, 0), ((8, 17), (9, 17), 4, 0), ((10, 21), (11, 21), 0, 0), ((8, 21), (9, 21), 0, 16),
+          ((9, 25), (10, 25), 4, 16), ((9, 30), (11, 29), 0, 32), ((9, 31), (10, 31), 4, 32), ((8, 30), (9, 29), 8, 32)]
+
+
+def without_memories(frames, addresses, grid):
+    """The frames with the contents of all LUT memories cleared."""
+    bits = numpy.unpackbits(frames.astype("<u4").view("u1").reshape(len(frames), -1), axis=1, bitorder="little")
+    index = {address: at for at, address in enumerate(addresses)}
+    for tile in grid.values():
+        if tile["type"] in ("CLEM", "CLEM_R"):
+            place = tile["bits"]["CLB_IO_CLK"]
+            first, bit = index[place["address"]], place["first"] * 16
+            for one, other, frame, column in MEMORY:
+                if bits[first + one[0], bit + one[1]] != bits[first + other[0], bit + other[1]]:
+                    bits[first + frame:first + frame + 4, bit + column:bit + column + 16] = 0
+    return numpy.packbits(bits, axis=1, bitorder="little").reshape(-1).view("<u4").reshape(len(frames), -1).astype("u4")
 
 
 def crc(value, register, words):
@@ -96,14 +117,16 @@ def read(path, addresses):
     return frames[~padding]
 
 
-def rebuild(path, addresses):
+def rebuild(path, addresses, grid):
     """The stream of a bitstream with frame contents, ECC and CRC values computed anew. Other packets are copied."""
     head, words = split(Path(path).read_bytes())
     frames = read(path, addresses).copy()
     logic = numpy.array(addresses) >> 24 == 0
     frames[logic, 45] = 0
     frames[logic, 46] &= 0xffff0000
-    frames[logic] = with_ecc(frames[logic])
+    checked = with_ecc(without_memories(frames, addresses, grid)[logic])
+    frames[logic, 45] = checked[:, 45]
+    frames[logic, 46] |= checked[:, 46] & 0xffff
     padding = numpy.array([address is None for address in in_stream(addresses)])
     stream = numpy.zeros((len(padding), WORDS), "u4")
     stream[~padding] = frames
@@ -139,8 +162,9 @@ def main():
         print(len(addresses), "frames")
     elif command == "check":
         addresses = addresses_of(first)
-        for path in others:
-            stream, checks = rebuild(path, addresses)
+        grid = json.loads(Path(others[0]).read_text())
+        for path in others[1:]:
+            stream, checks = rebuild(path, addresses, grid)
             print(path, "identical" if stream == Path(path).read_bytes() else "DIFFERENT", f"{checks} CRC values")
 
 

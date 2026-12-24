@@ -122,7 +122,7 @@ def main():
                                    # An active-high latch is an inverted clock.
                                    f"{half}FF.CLKINV.V{1 - number(values.get('IS_G_INVERTED') or '0') if primitive[0] == 'L' else number(values.get('IS_C_INVERTED') or '0')}"}
             elif re.match(r"SRL|RAM[SD]", primitive) and "LUT" in bel:
-                settings[tile].add(f"{bel[0]}LUT.MODE.{'SRL' if primitive.startswith('SRL') else 'RAM'}")
+                settings[tile] |= {f"{bel[0]}LUT.MODE.{'SRL' if primitive.startswith('SRL') else 'RAM'}", f"LCLKINV.V{number(values.get('IS_WCLK_INVERTED') or values.get('IS_CLK_INVERTED') or '0')}"}
             elif primitive == "CARRY8":
                 settings[tile].add(f"CARRY8.CARRY_TYPE.{values['CARRY_TYPE']}")
         for (tile, letter), parts in luts.items():
