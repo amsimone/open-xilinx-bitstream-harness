@@ -419,7 +419,7 @@ def memory_lane(d, name, pads, memory):
         elif kind == "input":
             mode = d.random.choice(["MEMORY", "MEMORY_DDR3", "MEMORY_QDR"])
             d.body.append(f"    wire mi_{tag}; IBUF pad_{tag} (.I(m_{tag}), .O(mi_{tag}));")
-            settings = {"DATA_RATE": "DDR", "DATA_WIDTH": 4, "INTERFACE_TYPE": mode, "NUM_CE": d.random.choice([1, 2]), "IOBDELAY": "NONE", "SERDES_MODE": "MASTER", "IS_CLKB_INVERTED": BITS[1], "IS_OCLKB_INVERTED": BITS[1]}
+            settings = {"DATA_RATE": "DDR", "DATA_WIDTH": 4, "INTERFACE_TYPE": mode, "NUM_CE": d.random.choice([1, 2]), "IOBDELAY": "NONE", "SERDES_MODE": "MASTER", "IS_CLKB_INVERTED": BITS[1], "IS_OCLKB_INVERTED": BITS[1], "IS_CLKDIVP_INVERTED": d.random.choice(BITS)}
             pins = {"CLK": clocks["iclk"], "CLKB": clocks["iclk"], "CLKDIV": "1'b0", "CLKDIVP": slow_in, "OCLK": clocks["oclk"], "OCLKB": clocks["oclk"], "RST": clocks["irst"], "CE1": "1'b1", "CE2": "1'b1", "BITSLIP": "1'b0",
                     "D": f"mi_{tag}"} | {f"Q{i}": d.wire(f"mq_{tag}_{i}") for i in range(1, 5)}
             # Either input clock may also come from a global buffer instead.

@@ -34,6 +34,11 @@ def differential(d, package_pins):
     return pads(d, package_pins, "2.5")
 
 
+def bias(d, package_pins):
+    """All banks at 1.5 V, mostly differential, for the receiver bias of SSTL pairs."""
+    return pads(d, package_pins, "1.5")
+
+
 def pads(d, package_pins, only=None):
     """Returns the I/O standards of the three board ports, which share the banks."""
     r = d.random
@@ -71,7 +76,9 @@ def pads(d, package_pins, only=None):
                         options["DRIVE"] = r.choice(drives)
                     if standard not in ("PCI33_3",):
                         options["SLEW"] = r.choice(["FAST", "SLOW"])
-            if ("SSTL" in standard or "HSTL" in standard) and way in ("in", "both") and r.random() < 0.5:
+            if paired and "SSTL" in standard and way in ("in", "both") and r.random() < 0.4:
+                options["DQS_BIAS"] = "TRUE"
+            elif ("SSTL" in standard or "HSTL" in standard) and way in ("in", "both") and r.random() < 0.5:
                 options["IN_TERM"] = r.choice(["UNTUNED_SPLIT_40", "UNTUNED_SPLIT_50", "UNTUNED_SPLIT_60"])
             elif way != "out" and not (paired and way == "in" and options.get("DIFF_TERM") == "TRUE"):
                 options["PULLTYPE"] = r.choice(["PULLUP", "PULLDOWN", "KEEPER", "NONE", "NONE"])
@@ -291,7 +298,7 @@ def config(d, package_pins):
         d.body[-1] = d.body[-1].replace("#() ", "")
 
 
-FAMILIES = {"pads": pads, "differential": differential, "logic": logic, "timing": timing, "config": config}
+FAMILIES = {"pads": pads, "differential": differential, "bias": bias, "logic": logic, "timing": timing, "config": config}
 
 
 def write_design(folder, family, seed, package_pins):

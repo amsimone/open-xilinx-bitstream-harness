@@ -79,7 +79,7 @@ def serial(d, grid, pads):
         if mode != "NETWORKING":
             width = 4
         s = {"SERDES_MODE": "MASTER", "DATA_RATE": rate, "DATA_WIDTH": width, "INTERFACE_TYPE": mode, "IOBDELAY": "NONE", "NUM_CE": r.choice([1, 2]), "OFB_USED": "TRUE" if kind == "loop" else "FALSE",
-             "IS_CLK_INVERTED": inverted, "IS_CLKB_INVERTED": BITS[inverted == ZERO], "IS_OCLK_INVERTED": ZERO, "IS_OCLKB_INVERTED": ONE}
+             "IS_CLK_INVERTED": inverted, "IS_CLKB_INVERTED": BITS[inverted == ZERO], "IS_OCLK_INVERTED": ZERO, "IS_OCLKB_INVERTED": ONE, "IS_CLKDIV_INVERTED": ZERO if mode == "OVERSAMPLE" else r.choice(BITS)}
         pins = {"CLK": "clock", "CLKB": "clock", "CLKDIV": ZERO if mode == "OVERSAMPLE" else "slow", "CLKDIVP": ZERO, "RST": reset, "CE1": enable, "CE2": d.state(), "BITSLIP": d.state() if mode == "NETWORKING" else ZERO,
                 "DYNCLKSEL": ZERO, "DYNCLKDIVSEL": ZERO, "OCLK": ZERO if mode == "NETWORKING" else "clock", "OCLKB": ZERO if mode == "NETWORKING" else "clock", "DDLY": ZERO, "SHIFTIN1": ZERO, "SHIFTIN2": ZERO,
                 "OFB": f"fb_{n}" if kind == "loop" else ZERO, "D": ZERO if kind == "loop" else f"i_{n}"}

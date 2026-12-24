@@ -16,7 +16,7 @@ from pathlib import Path
 import re
 
 from account_set_positions import tables
-from field_supplement import borrow, correct
+from field_supplement import borrow, extend
 from slicem_wide_ram import json_text, read_stream
 from verify_upstream_update import database
 import xc7target
@@ -97,7 +97,7 @@ def main():
     rows = tables(args.repository, args.revision, kinds, family)
     if family != "artix7":
         borrow(rows, tables(args.repository, args.revision, kinds | {"MONITOR_BOT"}, "artix7"))
-    correct(rows)
+    extend(rows)
     rows, report, seen = pip_rows(rows), {}, Counter()
     whole = rows
     if args.bare:
@@ -105,9 +105,9 @@ def main():
     for folder in args.designs:
         if not (folder / "reference.bit").exists():
             continue
-        missing, extra, checked, _ = compare(grid, rows, read_stream(args.openxc7, layout, folder / "reference.bit"), (folder / "reference-pips.tsv").read_text(), args.bare, whole)
+        missing, extra, checked, without = compare(grid, rows, read_stream(args.openxc7, layout, folder / "reference.bit"), (folder / "reference-pips.tsv").read_text(), args.bare, whole)
         seen += checked
-        report[folder.name] = {"checked": sum(checked.values()), "missing": sorted(missing), "extra": sorted(extra)}
+        report[folder.name] = {"checked": sum(checked.values()), "missing": sorted(missing), "extra": sorted(extra), "routed_without_row": sum(without.values())}
     print(json_text({"part": xc7target.PART, "checked_by_tile_type": dict(sorted(seen.items())), "designs": report}), end="")
 
 

@@ -35,7 +35,7 @@ def pad_positions(settings, side="single", generator=0):
     codes = [table["driver"][driver if drives else "input"], table["slew"][slew if drives else "input"], table["receiver"][standard if receives else "output"],
              table["pull"][settings.get("PULLTYPE", "NONE")], table["termination"][settings.get("IN_TERM", "NONE")],
              table["low_power"][settings.get("IBUF_LOW_PWR", "TRUE") if receives else "TRUE"], table["step_down"][standard],
-             table["diff_term"]["TRUE"] if settings.get("DIFF_TERM") == "TRUE" else "", BIAS if generator else ""]
+             table["diff_term"]["TRUE"] if settings.get("DIFF_TERM") == "TRUE" else "", "38_90" if settings.get("DQS_BIAS") == "TRUE" else "", BIAS if generator else ""]
     return set(" ".join(codes).split())
 
 

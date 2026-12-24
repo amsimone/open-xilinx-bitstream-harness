@@ -20,7 +20,7 @@ IO_TILES = [f"{side}IOI3{end}" for side in "LR" for end in ("", "_TBYTESRC", "_T
 # The input delay that gives a register zero hold time is a code of its own for every die.
 ZHOLD = {"xc7a35t": "28_82 28_102 28_112 29_119", "xc7z020": "28_82 28_102 29_105 29_119"}
 IO = {"ILOGIC_{}.IFF.ZHOLD": ZHOLD[xc7target.PART[:7]], "ILOGIC_{}.IFF.LATCH": "!26_71 27_70", "OLOGIC_{}.OUTFF.FLIP_FLOP": "33_113", "OLOGIC_{}.OUTFF.LATCH": "32_110",
-      "OLOGIC_{}.TFF.FLIP_FLOP": "32_68", "OLOGIC_{}.TFF.LATCH": "33_67", "IDELAY_{}.IS_C_INVERTED": "34_88"}
+      "OLOGIC_{}.TFF.FLIP_FLOP": "32_68", "OLOGIC_{}.TFF.LATCH": "33_67", "IDELAY_{}.IS_C_INVERTED": "34_88", "ILOGIC_{}.ISERDES.IS_CLKDIV_INVERTED": "26_119", "ILOGIC_{}.ISERDES.IS_CLKDIVP_INVERTED": "27_114"}
 # Clocks from the phasers, and the shared tristate bytes of memory interfaces.
 IO |= {"IOI_{}.OCLK.PHASER_OCLK": "29_82 30_82", "IOI_{}.OLOGIC_CLKDIV.PHASER_OCLKDIV": "29_110 30_110", "IOI_{}.ILOGIC_CLK.PHASER_ICLK": "29_66 30_66", "IOI_{}.ILOGIC_CLKDIVP.PHASER_ICLKDIV": "28_99",
        "OLOGIC_{}.OSERDES.TBYTE_CTL": "32_80"}
@@ -47,12 +47,16 @@ for side in "LR":
     ROWS[f"BRAM_{side}"] = {f"RAMBFIFO36.{name}": tokens for name, tokens in FIFO.items()}
 for kind in ("HCLK_CMT", "HCLK_CMT_L"):
     ROWS[kind] = {"MMCME2_ADV.DWE_USED": "24_173", "PLLE2_ADV.DWE_USED": "25_173"}
-# COMPENSATION of the clock managers. ZHOLD takes effect only when the clock comes from a pad without a buffer, and its code depends on the half of the device.
+# COMPENSATION of the clock managers. ZHOLD takes effect only when the clock comes from a pad without a buffer, and its two-bit delay is a constant
+# of the die and the clock region row, Y0 first. None: no clock pad there, not measured.
+ZHOLD_DELAY = {"xc7a35t": (1, 1, 2), "xc7z020": (1, 1, 2), "xc7z010": (2, 2), "xc7a100t": (None, 1, 1, 2), "xc7a200t": (None, 1, 3, 3, 1)}
 FEEDBACK = {}
 for side in "LR":
     ROWS[f"CMT_TOP_{side}_LOWER_B"] = {"MMCME2_ADV.SS_MODE_NOT_DOWN": "29_990", "MMCME2_ADV.COMP.FEEDBACK_SELECTOR": "29_979",
-                                       "MMCME2_ADV.COMP.ZHOLD_BOTTOM_HALF": "28_1017 28_1019 29_982", "MMCME2_ADV.COMP.ZHOLD_TOP_HALF": "28_1019 29_982 29_1017"}
-    ROWS[f"CMT_TOP_{side}_UPPER_T"] = {"PLLE2_ADV.COMP.FEEDBACK_SELECTOR": "28_76", "PLLE2_ADV.COMP.ZHOLD_BOTTOM_HALF": "28_73 29_36 29_38", "PLLE2_ADV.COMP.ZHOLD_TOP_HALF": "28_38 28_73 29_36"}
+                                       "MMCME2_ADV.COMP.ZHOLD_DELAY[0]": "28_1017", "MMCME2_ADV.COMP.ZHOLD_DELAY[1]": "29_1017"}
+    # The static part of a fine phase shift, in 1/56 of a VCO period. All outputs with USE_FINE_PS share it.
+    ROWS[f"CMT_TOP_{side}_LOWER_B"] |= {f"MMCME2_ADV.FINE_PS_FRAC[{i}]": token for i, token in enumerate("28_93 29_92 28_92 29_91 28_91 29_90".split())}
+    ROWS[f"CMT_TOP_{side}_UPPER_T"] = {"PLLE2_ADV.COMP.FEEDBACK_SELECTOR": "28_76", "PLLE2_ADV.COMP.ZHOLD_DELAY[0]": "29_38", "PLLE2_ADV.COMP.ZHOLD_DELAY[1]": "28_38"}
     # The four lines cross into the next region through switches at the top of the PLL tile and the bottom of the MMCM tile, in either direction.
     for i in range(4):
         ROWS[f"CMT_TOP_{side}_LOWER_B"] |= {f"MMCM_CLK_FREQ_BB_NS{i}.MMCM_CLK_FREQ_BB_REBUF{i}_NS": f"28_{1070 + i} 29_{1065 + i} 29_{1073 + i} 29_{1077 + i}",
@@ -65,7 +69,7 @@ BUFMR = {'HCLK_CMT_BUFMR_INP0.HCLK_CMT_MUX_CLKINT_0': '26_174 26_188 26_191 29_1
 for kind in ("HCLK_CMT", "HCLK_CMT_L"):
     ROWS[kind] |= BUFMR
 for kind in ("LIOB33", "RIOB33"):
-    ROWS[kind] = {"IOB_Y0.XADC_AUXILIARY_INPUT": "38_88", "IOB_Y1.XADC_AUXILIARY_INPUT": "39_39"}
+    ROWS[kind] = {"IOB_Y0.XADC_AUXILIARY_INPUT": "38_88", "IOB_Y1.XADC_AUXILIARY_INPUT": "39_39", "DIFF.DQS_BIAS": "38_90 39_37"}
 # Transceivers. The reference clock code of a PLL depends on which of its clocks are connected. Upstream mixes the two PLLs.
 TRANSCEIVER_FIELDS = json.loads((Path(__file__).resolve().parent / "transceiver_fields.json").read_text())
 PLL_CLOCKS = {"GTREFCLK0": "1000", "GTREFCLK1": "0100", "GTREFCLK0_AND_1": "1101", "GTGREFCLK": "1110", "GTGREFCLK_AND_OTHERS": "1111"}
@@ -234,6 +238,9 @@ def cell_features(kind, site, settings):
         return [f"RAMBFIFO36.FIFO_DATA_WIDTH_CODE.{code}"] if code else []
     if primitive in ("PHASER_REF", "PHY_CONTROL") or primitive.startswith(("PHASER_IN", "PHASER_OUT")):
         return phaser_features(settings, number)
+    if primitive == "ISERDESE2":
+        # Only the memory modes use CLKDIVP, and an inverter in front of a clock pin tied to 0 is not stored.
+        return [f"ILOGIC_{pin}.ISERDES.IS_{clock}_INVERTED" for clock in ("CLKDIV", "CLKDIVP") if settings.get(f"IS_{clock}_INVERTED") == "1'b1" and settings.get("clocks") != "divided"]
     if primitive == "OSERDESE2" and settings.get("TBYTE_CTL") == "TRUE":
         return [f"OLOGIC_{pin}.OSERDES.TBYTE_CTL"] + ([f"OLOGIC_{pin}.OSERDES.TBYTE_SRC"] if settings["TBYTE_SRC"] == "TRUE" else [])
     if primitive == "OSERDESE2" and settings.get("DATA_RATE_OQ", "DDR") == "DDR" and settings["DATA_WIDTH"] in (10, 14):
@@ -469,11 +476,18 @@ def compensation_features(grid, choices, used, pips):
             name = site.rsplit("_", 1)[0]
             hold = settings.get("COMPENSATION") == "ZHOLD" and settings.get("input") in ("pad", "backbone")
             if hold:
-                result.add((tile, f"{name}.COMP.ZHOLD_{'BOTTOM' if int(value['bits']['CLB_IO_CLK']['baseaddr'], 16) >> 22 & 1 else 'TOP'}_HALF"))
+                delay = ZHOLD_DELAY[re.match(r"xc7[a-z]\d+t?", xc7target.PART)[0]][int(site.rsplit("Y", 1)[1])]
+                result |= {(tile, f"{name}.COMP.ZHOLD_DELAY[{bit}]") for bit in (0, 1) if delay >> bit & 1}
             elif tile in routed and "CLKFBOUT2IN" not in routed[tile]:
                 result.add((tile, f"{name}.COMP.FEEDBACK_SELECTOR"))
             if name.startswith("MMCM") and not settings.get("SS_MODE", "CENTER_HIGH").startswith("DOWN"):
                 result.add((tile, f"{name}.SS_MODE_NOT_DOWN"))
+            for key, value in settings.items():
+                if key.endswith("_USE_FINE_PS") and value == "TRUE":
+                    output = key.removesuffix("_USE_FINE_PS")
+                    divide = settings.get("CLKFBOUT_MULT_F") if output == "CLKFBOUT" else settings.get("CLKOUT0_DIVIDE_F" if output == "CLKOUT0" else f"{output}_DIVIDE", 1)
+                    steps = round(settings.get(f"{output}_PHASE", 0.0) * divide / 360 * 56)
+                    result |= {(tile, f"{name}.FINE_PS_FRAC[{bit}]") for bit in range(6) if steps % 56 >> bit & 1}
     return result
 
 

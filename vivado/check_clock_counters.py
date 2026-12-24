@@ -64,20 +64,39 @@ def tables_of(vivado):
     return result
 
 
+def fine_phase(divide, phase):
+    """The counter of an output with USE_FINE_PS: whole VCO periods here, the rest in FINE_PS_FRAC, which verify_supplement.py checks."""
+    return counter(divide) | {"DELAY_TIME": round(phase * divide / 360 * 56) // 56 % 64}
+
+
 def expected(settings, pins, shipped=None):
-    """Yields (counter name, fields) for the counters in use."""
+    """Yields (counter name, fields) for the counters in use and the registers that all of them share."""
     big = settings["primitive"].startswith("MMCM")
     turns = settings["CLKFBOUT_MULT_F" if big else "CLKFBOUT_MULT"]
     fraction = lambda value: isinstance(value, float) and value % 1
     spread = settings.get("SS_EN") == "TRUE"
-    shift = settings.get("CLKFBOUT_PHASE", 0.0)
+    fine = lambda output: settings.get(f"{output}_USE_FINE_PS") == "TRUE"
+    interpolated, counters = spread, []
+    for output in ["CLKFBOUT"] + [f"CLKOUT{n}" for n in range(7 if big else 6)]:
+        divide = turns if output == "CLKFBOUT" else settings.get("CLKOUT0_DIVIDE_F" if big and output == "CLKOUT0" else f"{output}_DIVIDE", 1)
+        phase, second = settings.get(f"{output}_PHASE", 0.0), {"CLKFBOUT": "CLKOUT6_CLKOUT2_FRACTIONAL", "CLKOUT0": "CLKOUT5_CLKOUT2_FRACTIONAL"}.get(output) if big else None
+        if fraction(divide) or spread and output == "CLKFBOUT":
+            own, other = fractional(divide, phase)
+            interpolated = True
+        else:
+            own = fine_phase(int(divide), phase) if fine(output) else counter(int(divide), settings.get(f"{output}_DUTY_CYCLE", 0.5), phase)
+            interpolated |= own["PHASE_MUX"] > 0
+            other = {"FRAC_WF_F": 0, "PHASE_MUX_F": own["PHASE_MUX"]}
+        if big:
+            own["MX"] = 2 if output == "CLKOUT4" and settings.get("CLKOUT4_CASCADE") == "TRUE" else int(fine(output))
+        if output == "CLKFBOUT" or output in pins:
+            counters.append((output, own))
+            if second:
+                counters.append((second, other))
     yield "DIVCLK", counter(settings["DIVCLK_DIVIDE"])
-    if fraction(turns) or spread:
-        own, other = fractional(turns, shift)
-        yield "CLKFBOUT", own
-        yield "CLKOUT6_CLKOUT2_FRACTIONAL", other
-    else:
-        yield "CLKFBOUT", counter(int(turns), 0.5, shift)
+    yield from counters
+    if big:
+        yield "POWER_REG_POWER_REG_POWER_REG", {"": (0x9900 if interpolated else 0x0100) | (0x99 if spread or any(map(fine, ["CLKFBOUT"] + [f"CLKOUT{n}" for n in range(7)])) else 0)}
     if shipped:
         lock, low, high = shipped[settings["primitive"]]
         yield "LKTABLE", {"": lock[int(turns) - 1]}
@@ -85,17 +104,8 @@ def expected(settings, pins, shipped=None):
     if spread:
         ratio = settings["SS_MOD_PERIOD"] * turns / settings["CLKIN1_PERIOD"] / settings["DIVCLK_DIVIDE"] / (8 if settings["SS_MODE"].startswith("DOWN") else 16)
         both = int(2 * sqrt(ratio) + 0.5)
-        yield "CLKOUT2", counter(both // 2)
+        yield "CLKOUT2", counter(both // 2) | {"MX": 2}
         yield "CLKOUT3", counter(both - both // 2)
-    for n in range(7 if big else 6):
-        divide = settings.get("CLKOUT0_DIVIDE_F" if big and n == 0 else f"CLKOUT{n}_DIVIDE", 1)
-        # The second register of outputs 5 and 6 also holds fields of a fractional CLKOUT0 and CLKFBOUT.
-        if f"CLKOUT{n}" in pins and fraction(divide):
-            own, other = fractional(divide, settings.get(f"CLKOUT{n}_PHASE", 0.0))
-            yield f"CLKOUT{n}", own
-            yield "CLKOUT5_CLKOUT2_FRACTIONAL", other
-        elif f"CLKOUT{n}" in pins:
-            yield f"CLKOUT{n}", counter(int(divide), settings.get(f"CLKOUT{n}_DUTY_CYCLE", 0.5), settings.get(f"CLKOUT{n}_PHASE", 0.0))
 
 
 def main():

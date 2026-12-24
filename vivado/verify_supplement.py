@@ -48,6 +48,7 @@ def expected_features(grid, tile_of, folder):
     placed = {line.split("\t")[0]: line.split("\t")[2] for line in (folder / "reference-cells.tsv").read_text().splitlines()}
     managers = {placed[name]: settings for name, settings in choices.items() if settings.get("primitive") in ("MMCME2_ADV", "PLLE2_ADV")}
     result |= compensation_features(grid, {site: settings | choices.get(site, {}) for site, settings in managers.items()}, set(placed.values()), pips)
+    result |= {(tile_of[settings["site"]], "DIFF.DQS_BIAS") for settings in choices.values() if settings.get("DQS_BIAS") == "TRUE"}
     for name, settings in choices.items():
         if "role" in settings:
             clock = settings["role"] == "clock manager"

@@ -1,6 +1,6 @@
 # List every block output that can reach given wires through pips: <part> <output> <tile type> <wire pattern> [<tile type> <wire pattern> ...].
-# The search goes uphill over all pips without a limit, so a wire with an empty list has no driver on this part. "library" tells
-# whether the primitive of the block has that pin in the library, which decides if a design can use it.
+# The search goes uphill over all pips without a limit, so a wire with an empty list has no driver on this part.
+# explain_unreached_rows.py reads the output.
 if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Expected pinned Vivado"}
 set part [lindex $argv 0]
 create_project -in_memory -part $part

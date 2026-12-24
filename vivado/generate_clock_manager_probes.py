@@ -40,8 +40,19 @@ def generate(folder, seed, grid):
         d.wire(f"{name}_fb", observe=False)
         inverted = r.random() < 0.3
         s["IS_CLKINSEL_INVERTED"] = BITS[inverted]
+        dynamic = r.random() < 0.7
+        write = d.state() if dynamic else "1'b0"
         pins = {"CLKIN1": "clock", "CLKIN2": "1'b0", "CLKINSEL": BITS[not inverted], "RST": d.state(), "PWRDWN": d.state(), "CLKFBOUT": f"{name}_fb", "CLKFBIN": f"{name}_fb" if r.random() < 0.8 else d.state(), "LOCKED": d.wire(f"{name}_locked"),
-                "DCLK": "slow", "DEN": d.state(), "DWE": d.state(), "DADDR": d.state(7), "DI": d.state(16), "DO": d.wire(f"{name}_do", 16)}
+                "DCLK": "slow", "DEN": d.state() if dynamic else "1'b0", "DWE": write, "DADDR": d.state(7), "DI": d.state(16), "DO": d.wire(f"{name}_do", 16)}
+        shifting = big and r.random() < 0.4
+        share = r.randrange(56)  # one static fine phase for the whole block
+        cascade = big and r.random() < 0.2
+        if shifting:
+            pins |= {"PSCLK": "slow", "PSEN": d.state(), "PSINCDEC": d.state(), "PSDONE": d.wire(f"{name}_psdone")}
+            if not turns % 1 and r.random() < 0.3:
+                s |= {"CLKFBOUT_USE_FINE_PS": "TRUE", "CLKFBOUT_PHASE": round((share + 56 * r.randrange(int(min(turns, 60)))) * 360 / 56 / turns, 4)}
+        if cascade:
+            s["CLKOUT4_CASCADE"] = "TRUE"
         for n in range(7 if big else 6):
             eighths = big and n == 0 and r.random() < 0.7
             value = r.randrange(16, 1024) / 8 if eighths else r.randrange(1, 129)
@@ -51,12 +62,15 @@ def generate(folder, seed, grid):
             # The delay counter holds 63 periods, and fractional phases share a register between outputs.
             if not (eighths and value % 1) or r.random() < 0.5:
                 s[f"CLKOUT{n}_PHASE"] = round(45.0 / value * r.randrange(0, min(8 * int(value), 504)), 3)
-            if (site, n) not in used:
+            if shifting and not eighths and r.random() < 0.3:
+                s |= {f"CLKOUT{n}_USE_FINE_PS": "TRUE", f"CLKOUT{n}_PHASE": round((share + 56 * r.randrange(int(min(value, 60)))) * 360 / 56 / value, 4)}
+                s.pop(f"CLKOUT{n}_DUTY_CYCLE", None)
+            if (site, n) not in used or cascade and n == 6:
                 continue
             pins[f"CLKOUT{n}"] = d.wire(f"{name}_{n}", observe=False)
             d.body.append(f"    (* DONT_TOUCH = \"TRUE\" *) reg {name}_{n}_r = 0; always @(posedge {name}_{n}) {name}_{n}_r <= {d.state()};")
         d.cell(kind, name, s, pins, site=site)
-        d.choices[site] = {"role": "clock manager", "DWE": "fabric"}
+        d.choices[site] = {"role": "clock manager", "DWE": "fabric" if dynamic else "tied low"}
     for number in range(32):
         if number % 16 > 1 and r.random() < 0.9:
             one = r.choice(["FALSE", "TRUE"])
