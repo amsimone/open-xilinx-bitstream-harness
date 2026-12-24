@@ -2,6 +2,7 @@
 #   pips.tsv     net, pip
 #   cells.tsv    cell, primitive, BEL, site, tile, and name=value for every property of the primitive
 #   pins.tsv     cell, logical pin, physical BEL pin (LUTs only)
+#   blockpins.tsv block, input pin, constant or open
 #   sitepips.tsv site, its used site pips
 if {[version -short] ne "2026.2" || ![string match "*SW Build 6713330*" [version]]} {error "Expected pinned Vivado"}
 set part [lindex $argv 0]
@@ -21,13 +22,22 @@ close $out
 set out [open cells.tsv w]; set pins [open pins.tsv w]
 foreach cell [get_cells -hierarchical -filter {IS_PRIMITIVE && LOC != ""}] {
     set fields [list $cell [get_property REF_NAME $cell] [get_property BEL $cell] [get_property LOC $cell] [get_tiles -of_objects [get_sites [get_property LOC $cell]]]]
-    foreach name [list_property $cell -regexp {^(INIT.*|SRVAL.*|IS_.*_INVERTED|.*REG.*|.*WIDTH.*|WRITE_MODE.*|CARRY_TYPE|MASK|PATTERN|RND|SEL_.*|USE_.*|AUTORESET.*|XORSIMD|.*MULTSEL|SLEEP_ASYNC|CLOCK_DOMAINS|BWE_MODE.*|RST_MODE.*|EN_.*|CASCADE.*|SIM_.*|CE_TYPE.*)$}] {lappend fields "$name=[get_property $name $cell]"}
+    foreach name [list_property $cell -regexp {^(INIT.*|SRVAL.*|IS_.*_INVERTED|.*REG.*|.*WIDTH.*|WRITE_MODE.*|CARRY_TYPE|MASK|PATTERN|RND|SEL_.*|USE_.*|AUTORESET.*|XORSIMD|.*MULTSEL|SLEEP_ASYNC|CLOCK_DOMAINS|BWE_MODE.*|RST_MODE.*|EN_.*|CASCADE.*|SIM_.*|CE_TYPE.*|PREADDINSEL|[AB]_INPUT|ENADDREN.|RDADDRCHANGE.|SELF_.*|AUTO_SLEEP_LATENCY)$}] {lappend fields "$name=[get_property $name $cell]"}
     puts $out [join $fields "\t"]
     if {[string match LUT* [get_property REF_NAME $cell]] || [string match SRL* [get_property REF_NAME $cell]] || [string match RAM*E [get_property REF_NAME $cell]] || [string match RAM*32 [get_property REF_NAME $cell]]} {
         foreach pin [get_pins -of_objects $cell] {puts $pins "$cell\t[get_property REF_PIN_NAME $pin]\t[get_bel_pins -quiet -of_objects $pin]"}
     }
 }
 close $out; close $pins
+# blockpins.tsv: cell, input pin, 0, 1 or open, for every pin of a block that no signal drives
+set out [open blockpins.tsv w]
+foreach cell [get_cells -hierarchical -quiet -filter {REF_NAME =~ RAMB* || REF_NAME =~ FIFO* || REF_NAME =~ URAM288* || REF_NAME == DSP48E2}] {
+    foreach pin [get_pins -of_objects $cell -filter {DIRECTION == IN}] {
+        set type [get_property -quiet TYPE [get_nets -quiet -of_objects $pin]]
+        if {$type eq "GROUND"} {puts $out "$cell\t[get_property REF_PIN_NAME $pin]\t0"} elseif {$type eq "POWER"} {puts $out "$cell\t[get_property REF_PIN_NAME $pin]\t1"} elseif {$type eq ""} {puts $out "$cell\t[get_property REF_PIN_NAME $pin]\topen"}
+    }
+}
+close $out
 set out [open sitepips.tsv w]
 foreach site [get_sites -filter IS_USED] {puts $out "$site\t[get_site_pips -quiet -of_objects $site -filter IS_USED]"}
 close $out

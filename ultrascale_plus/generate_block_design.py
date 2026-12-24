@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Write a design with many DSP, UltraRAM and block RAM cells, each with its own random settings:
-<seed> <output folder> <DSP cells> <UltraRAM cells> <block RAM cells> [chains] [column]
+<seed> <output folder> <DSP cells> <UltraRAM cells> <block RAM cells> [chains] [column|ties|clocks]
 
 All inputs come from 64 shared registers and most outputs stay open, so routing is easy and hundreds of cells fit. That gives enough
 independent samples to find the positions of every setting (see solve_settings.py).
 chains adds that many cascades of four cells for each of DSP48E2, URAM288, RAMB18E2 and RAMB36E2, through port A, port B or both. Half of these cells have one
 output bit in use. column fills the UltraRAM column URAM288_X0 with cascades of one to six cells and leaves gaps, so that a cascade
 may start and end at any site of a tile. Without it Vivado starts every cascade at the lowest site.
+ties connects half of the input pins to constants, bit by bit, or leaves them open. clocks does the
+same and also ties a third of the clock pins.
 """
 
 from pathlib import Path
@@ -67,6 +69,21 @@ class Blocks(Group):
         pins |= {"DOUTADOUT": self.wire(data, False), "DOUTBDOUT": self.wire(data, False)} | ({} if half else {"ECCPIPECE": self.pick(), "INJECTSBITERR": self.pick(), "INJECTDBITERR": self.pick()})
         pins |= {name: self.pick() for name in ("ENARDEN", "ENBWREN", "REGCEAREGCE", "REGCEB", "RSTRAMARSTRAM", "RSTRAMB", "RSTREGARSTREG", "RSTREGB", "SLEEP", "ADDRENA", "ADDRENB")}
         self.cell("RAMB18E2" if half else "RAMB36E2", settings, pins)
+
+    def cell(self, kind, settings, pins):
+        if getattr(self, "ties", False):
+            pins = dict(pins)
+            for name, value in list(pins.items()):
+                if value.startswith(("state[", "{state[")) and self.random.random() < 0.5:
+                    bits = value.strip("{}").split(", ")
+                    way = self.random.choice(["open", "0", "1", "mixed"])
+                    if way == "open":
+                        del pins[name]
+                    else:
+                        pins[name] = "{" + ", ".join(self.random.choice([bit, "1'b0", "1'b1"]) if way == "mixed" else f"1'b{way}" for bit in bits) + "}"
+            for name in [name for name, value in pins.items() if value == "clock" and self.clocks and self.random.random() < 0.33]:
+                pins[name] = self.random.choice(["1'b0", "1'b1"])
+        super().cell(kind, settings, pins)
 
     def probe(self, name, width):
         """Use one bit of an output bus in half of the cases, so that a block may have a routed output on one side only."""
@@ -132,6 +149,7 @@ class Blocks(Group):
 def main():
     seed, folder, counts = sys.argv[1], Path(sys.argv[2]), [int(count) for count in sys.argv[3:6]]
     blocks = Blocks(seed)
+    blocks.ties, blocks.clocks = sys.argv[7:8] in (["ties"], ["clocks"]), sys.argv[7:8] == ["clocks"]
     for make, count in zip((blocks.dsp, blocks.ultra, blocks.block_memory), counts):
         for _ in range(count):
             blocks.pool = [f"state[{i}]" for i in range(64)]

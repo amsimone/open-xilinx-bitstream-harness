@@ -4,6 +4,7 @@
 The part comes from XC7_PART. The row list has one database row per line, and other rows in it are ignored. Each row must be
 present in every bitstream that asks for its value and absent in every other one of its kind. Prints the count, the rows that
 fail and the SHA-256 of each bitstream. The transceiver bitstreams of the left and right side are gtL-<n> and gtR-<n>.
+gtp-left has the common block of the left side with its PLL clocks from the fabric (GTGREFCLK).
 """
 
 import hashlib
@@ -33,6 +34,8 @@ def tests(row):
     if len(parts) == 3 and parts[1] in NAMES:
         side = "gtL-" if "LEFT" in kind else "gtR-"
         return [(f"{side}{at}", str(values[parts[1]]) == parts[2]) for at, values in enumerate(SETS)]
+    if parts[-1] == "GTGREFCLK":
+        return [("gtp-left", True)] + [(f"gtL-{at}", False) for at in range(len(SETS))]
     if parts[1].endswith("_FBDIV[4]"):  # bit 4 of the stored divider stands for a factor of 1
         return [(f"{'gtL-' if 'LEFT' in kind else 'gtR-'}{at}", values[parts[1][:-3]] == 1) for at, values in enumerate(SETS)]
     return None

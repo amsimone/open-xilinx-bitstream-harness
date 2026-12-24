@@ -8,4 +8,4 @@ These programs decode and check UltraScale+ bitstreams, so far for the ZCU104 pa
 4. **CLB and routing.** `generate_design.py` writes a random design, `build_design.tcl` implements it and exports what Vivado placed and routed. `check_rows.py` compares this with the rows of the database.
 5. **Blocks.** `generate_block_design.py` writes designs with many DSP, block RAM and UltraRAM cells. `solve_settings.py` finds the positions of each setting. `block_model.py fit` writes the fields and `block_model.py check` predicts whole tiles from the settings.
 
-Save the checksum of the fields before the bitstream of a test design exists. Vary the place of a cell in its tile independently of its settings. Otherwise a rule can describe the place instead of the setting, and test designs made in the same way will not show it.
+Save the checksum of the fields before the bitstream of a test design exists. Vary the place of a cell in its tile, tied pins and tied clocks independently of its settings, and test at least one design of ordinary Verilog. Otherwise a rule can describe the place instead of the setting, and test designs made in the same way will not show it.

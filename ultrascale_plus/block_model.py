@@ -4,17 +4,20 @@
 fit <grid.json> <layout.json> <database folder> <rows.json> <fields.json> <design folder> ...
 check <grid.json> <layout.json> <database folder> <rows.json> <fields.json> <design folder> ...
 
-The designs come from generate_block_design.py. fit finds which settings decide each position. check predicts every position of
+The designs come from generate_block_design.py. fit finds which settings decide each position. It lists the
+positions that several settings explain equally well: add designs until there are none. check predicts every position of
 the block tiles from the settings alone and compares whole tiles, and the block RAM contents. It needs fields.json only, so
 save its checksum before the bitstream of a test design is read.
 
 Settings that do not reach the stored bits as written:
 - The DREG and ADREG positions of a DSP show a register only if the multiplier is on and takes the pre-adder (AMULTSEL or BMULTSEL is AD).
-- An ALUMODE, OPMODE or INMODE pin tied to 0 is stored as an inverted 1. A CARRYINSEL pin tied to 0 sets a position of its own.
+- A pin with an inverter that is tied to 0 is stored as an inverted 1. The D and CARRYINSEL pins of a DSP have no inverter. They have one
+  position for a 0 and mostly one for a 1.
 - A block RAM with a port of 72 bits (36 for half a block) stores all four widths as half of that, sets SDP, takes DOB_REG and
   RSTREG_PRIORITY_B from port A, and always stores an inverted RSTREGB.
 - AUTO_SLEEP_LATENCY is a number of four bits. AVG_CONS_INACTIVE_CYCLES is not stored.
 - CASCADE_ORDER is stored as flags for a cell below, a cell above, and exactly one of them. An UltraRAM port in a cascade never sets USE_EXT_CE.
+  A block RAM stores a path from the cell below as off if CASDIMUX, CASDOMUX or CASOREGIMUX selects it with a constant 0.
 - INIT_A, INIT_B, SRVAL_A and SRVAL_B are stored in an order that depends on the read width of the port, see initial_values.
 - Three positions of a CLB row are set if an interface tile next to it routes a block output. An UltraRAM has one on each
   side, with positions of its own. One position of a 36 Kb block is set
@@ -31,7 +34,7 @@ import numpy
 
 from check_rows import Design, database, number
 from frames import addresses_of
-from solve_settings import settings_of, solve, written_cells
+from solve_settings import settings_of, solve
 
 PRIMITIVES = ("DSP48E2", "RAMB18E2", "RAMB36E2", "URAM288")  # URAM288_BASE counts as a URAM288 without a cascade
 TILES = {"DSP": "DSP", "BRAM": "BRAM", "URAM_URAM_FT": "URAM", "URAM_URAM_DELAY_FT": "URAM"}
@@ -41,18 +44,28 @@ DEFAULTS = {"URAM288": {"AUTO_SLEEP_LATENCY": "8", "EN_AUTO_SLEEP_MODE": "FALSE"
             | {f"SELF_{name}_{side}[{i}]": int(name == "MASK") for name in ("ADDR", "MASK") for side in "AB" for i in range(11)},
             "DSP48E2": {"USE_MULT": "MULTIPLY", "USE_SIMD": "ONE48", "PREADDINSEL": "A", "USE_WIDEXOR": "FALSE", "AMULTSEL": "A", "BMULTSEL": "B", "A_INPUT": "DIRECT", "B_INPUT": "DIRECT"},
             "RAM": dict.fromkeys(("EN_ECC_READ", "EN_ECC_WRITE", "EN_ECC_PIPE", "ENADDRENA", "ENADDRENB", "RDADDRCHANGEA", "RDADDRCHANGEB"), "FALSE") | {f"CASCADE_ORDER_{side}": "NONE" for side in "AB"}}
+INVERTED = {"DSP48E2": {"ALUMODE": 4, "OPMODE": 9, "INMODE": 5} | dict.fromkeys(("CLK", "CARRYIN", *(f"RST{name}" for name in ("A", "B", "C", "D", "M", "P", "INMODE", "CTRL", "ALUMODE", "ALLCARRYIN"))), 1),
+            "URAM288": dict.fromkeys(("CLK", *(f"{name}_{side}" for name in ("EN", "RDB_WR", "RST") for side in "AB")), 1),
+            "RAM": dict.fromkeys(("CLKARDCLK", "CLKBWRCLK", "ENARDEN", "ENBWREN", "RSTRAMARSTRAM", "RSTRAMB", "RSTREGARSTREG", "RSTREGB"), 1)}
+for kind, widths in INVERTED.items():
+    DEFAULTS[kind] |= {f"IS_{pin}_INVERTED" + (f"[{i}]" if width > 1 else ""): 0 for pin, width in widths.items() for i in range(width)}
 VALUES = re.compile(r"(INIT|SRVAL)_[AB]\[")
-# Set where a CARRYINSEL pin of the DSP is tied to 0. Counted from the first bit of the lower or upper DSP of a tile.
-CARRYINSEL = [["06_025", "07_024", "07_031"], ["06_145", "07_144", "07_151"]]
 OUTPUTS = (((1, 21), (2, 27), (3, 24)), ((6, 21), (7, 27), (8, 24)))  # in each CLB row, for the first and the second interface tile
 HEIGHT = {"DSP48E2": 240, "RAMB18E2": 240, "RAMB36E2": 240, "URAM288": 720}
 
 
-def derive(settings, primitive):
-    """The settings as the block stores them, without the initial values."""
+def derive(settings, primitive, pins={}):
+    """The settings as the block stores them, without the initial values. pins has the constant of every pin without a signal."""
     settings = DEFAULTS.get(primitive, DEFAULTS["RAM"]) | settings
     result = {key: value for key, value in settings.items() if not VALUES.match(key)}
+    for name in result:
+        if (match := re.fullmatch(r"IS_(\w+)_INVERTED(\[\d+\])?", name)) and pins.get(match[1] + (match[2] or "")) == "0":
+            result[name] = 1 - result[name]
+    for pin in ("CLK", "CLKARDCLK", "CLKBWRCLK"):
+        if f"IS_{pin}_INVERTED" in result:
+            result[f"pin {pin}"] = pins.get(pin, "signal")
     if primitive == "DSP48E2":
+        result |= {f"pin {pin}[{i}]": pins.get(f"{pin}[{i}]", "signal") for pin, width in (("D", 27), ("CARRYINSEL", 3)) for i in range(width)}
         adder = settings["USE_MULT"] != "NONE" and "AD" in (settings["AMULTSEL"], settings["BMULTSEL"])
         for name in ("DREG", "ADREG"):
             result[name] = str(int(adder and settings[name] == "1")) if name in settings else None
@@ -68,20 +81,17 @@ def derive(settings, primitive):
         result.pop("AVG_CONS_INACTIVE_CYCLES", None)
         return result | {f"AUTO_SLEEP_LATENCY[{i}]": latency >> i & 1 for i in range(4)}
     whole = "36" if primitive == "RAMB18E2" else "72"
+    for side in "AB":
+        # A block RAM stores which paths from the cell below it can use. A path is off if its select pin is tied to 0.
+        below = result.pop(f"BELOW_{side}") == "1"
+        for path, pin in (("INPUT", "CASDIMUX"), ("OUTPUT", "CASDOMUX"), ("REGISTER", "CASOREGIMUX")):
+            result[f"{path}_FROM_BELOW_{side}"] = str(int(below and pins.get(pin + side) != "0" and (path != "REGISTER" or str(settings[f"DO{side}_REG"]) == "1")))
     simple = whole in (settings["READ_WIDTH_A"], settings["WRITE_WIDTH_B"])
     result["SDP"] = str(int(simple))
     if simple:
         result |= {f"{port}_WIDTH_{side}": str(int(whole) // 2) for port in ("READ", "WRITE") for side in "AB"}
         result |= {"DOB_REG": result["DOA_REG"], "RSTREG_PRIORITY_B": result["RSTREG_PRIORITY_A"], "IS_RSTREGB_INVERTED": 1}
     return result
-
-
-def tied_low(pins):
-    """The inversion settings that a DSP pin tied to 0 flips. CARRYINSEL has no such setting, but it has the positions."""
-    for pin in ("ALUMODE", "OPMODE", "INMODE", "CARRYINSEL"):
-        if match := re.fullmatch(r"(\d+)'([bd])(\w+)", pins.get(pin, "")):
-            code = int(match[3], 2 if match[2] == "b" else 10)
-            yield from (f"IS_{pin}_INVERTED[{i}]" for i in range(int(match[1])) if not code >> i & 1)
 
 
 def order_of(settings, primitive, side):
@@ -93,9 +103,19 @@ def cells_of(folder, primitive):
     return settings_of(folder, primitive) | (settings_of(folder, "URAM288_BASE") if primitive == "URAM288" else {})
 
 
+def pins_of(folder):
+    """{cell: {input pin: 0 or 1}} for the pins without a signal, from build_design.tcl. Vivado ties open pins itself."""
+    result = defaultdict(dict)
+    for line in (folder / "blockpins.tsv").read_text().splitlines():
+        cell, pin, value = line.split("\t")
+        result[cell][pin] = value
+    return result
+
+
 def samples_of(design, primitive, grid):
-    for site, tile, settings in cells_of(design.folder, primitive).values():
-        yield tile, place_of(primitive, site), settings
+    pins = pins_of(design.folder)
+    for name, (site, tile, settings) in cells_of(design.folder, primitive).items():
+        yield tile, place_of(primitive, site), settings, pins[name]
 
 
 def place_of(primitive, site):
@@ -113,7 +133,7 @@ def marks_of(design, grid, at_place):
     """{tile: names of the "in use" marks that apply}: 0 and 1 for the halves, any, 36 for a whole block RAM, and quiet for one whose outputs go nowhere, neither to the routing nor to a cascade."""
     result = defaultdict(set)
     for primitive in PRIMITIVES:
-        for tile, place, settings in samples_of(design, primitive, grid):
+        for tile, place, settings, _ in samples_of(design, primitive, grid):
             if primitive != "RAMB36E2":
                 result[tile] |= {str(place), "any"}
                 continue
@@ -135,24 +155,24 @@ def fit(designs, grid, tables, at_place):
     for primitive in PRIMITIVES:
         items, orders = defaultdict(list), defaultdict(list)
         for design in designs:
-            for tile, place, settings in samples_of(design, primitive, grid):
+            for tile, place, settings, pins in samples_of(design, primitive, grid):
                 window = design.window(tile, "CLB_IO_CLK")
-                items[place].append((derive(settings, primitive), window.reshape(-1)))
+                items[place].append((derive(settings, primitive, pins), window.reshape(-1)))
                 if primitive.startswith("RAMB"):
                     for name in ("INIT_A", "INIT_B", "SRVAL_A", "SRVAL_B"):
                         given = [settings[f"{name}[{i}]"] for i in range(18 if primitive == "RAMB18E2" else 36)]
                         orders[order_of(settings, primitive, name[-1])].append((given, [int(window[spot]) for spot in value_positions(rows, primitive, place, name)]))
         entry = fields[primitive] = {"places": {}}
-        if primitive == "DSP48E2":
-            entry["tied_carryinsel"] = CARRYINSEL
         for place, cells in sorted(items.items()):
             bits = numpy.array([window for _, window in cells])
             columns, rules, unknown = solve([settings for settings, _ in cells], bits)
-            result = {}
+            result, unclear = {}, {}
             for at, choices in sorted(rules.items()):
                 spot = divmod(at, HEIGHT[primitive])
                 if primitive.startswith("RAMB") and spot in values or primitive == "URAM288" and (spot[0] != 4 or (spot[1] - 23) // 180 != place):
                     continue  # An UltraRAM site has the 180 bits from 23 of its own. Beyond them a rule only mirrors the next cell of a cascade.
+                if len(choices) > 1:
+                    unclear["%02d_%03d" % spot] = [choice if isinstance(choice, str) else " and ".join(choice) for choice in choices][:6]
                 names = min(((choice,) if isinstance(choice, str) else choice for choice in choices), key=lambda names: (sum(map(len, names)), names))
                 seen, ones = set(), set()
                 for settings, window in cells:
@@ -162,7 +182,7 @@ def fit(designs, grid, tables, at_place):
                         ones.add(code)
                 result["%02d_%03d" % spot] = {"settings": names, "set": sorted(ones, key=str), "clear": sorted(seen - ones, key=str)}
             entry["places"][str(place)] = result
-            print(primitive, place, len(cells), "cells,", len(result), "positions")
+            print(primitive, place, len(cells), "cells,", len(result), "positions,", len(unclear), "with more than one possible rule", unclear or "")
         if orders:
             entry["initial_values"] = {}
             for width, pairs in sorted(orders.items()):
@@ -198,7 +218,8 @@ def check(design, grid, fields, tables, at_place):
     """Compare whole tiles. Returns the counts and examples of differences."""
     count, examples, rows = Counter(), defaultdict(list), tables["BRAM", "CLB_IO_CLK"]
     wanted, covered = {}, {}
-    written = written_cells(design.folder)
+    pins = pins_of(design.folder)
+    contents = {cell[0]: {key: number(value) for key, value in (field.split("=", 1) for field in cell[5:]) if re.fullmatch(r"INITP?_[0-9A-F]{2}", key) and value} for cell in design.cells if cell[1].startswith("RAMB")}
     for primitive in PRIMITIVES:
         cells = cells_of(design.folder, primitive)
         for name, (site, tile, settings) in cells.items():
@@ -206,9 +227,7 @@ def check(design, grid, fields, tables, at_place):
             count[f"{primitive} cells"] += 1
             window = wanted.setdefault(tile, numpy.zeros((grid[tile]["bits"]["CLB_IO_CLK"]["frames"], HEIGHT[primitive]), bool))
             known = covered.setdefault(tile, numpy.zeros_like(window))
-            derived = derive(settings, primitive)
-            for key in tied_low(written[name][2]) if primitive == "DSP48E2" else ():
-                derived[key] = 1 - derived[key] if key in derived else 1
+            derived = derive(settings, primitive, pins[name])
             for spot, rule in fields[primitive]["places"][str(place)].items():
                 f, b = map(int, spot.split("_"))
                 code = [derived.get(key) for key in rule["settings"]]
@@ -218,11 +237,7 @@ def check(design, grid, fields, tables, at_place):
                     count["combination not seen before"] += 1
                     continue
                 known[f, b] = True
-            if primitive == "DSP48E2":
-                for spot in fields[primitive]["tied_carryinsel"][place]:
-                    f, b = map(int, spot.split("_"))
-                    window[f, b], known[f, b] = "IS_CARRYINSEL_INVERTED[0]" in derived, True
-            elif primitive.startswith("RAMB"):
+            if primitive.startswith("RAMB"):
                 for key in ("INIT_A", "INIT_B", "SRVAL_A", "SRVAL_B"):
                     order = fields[primitive]["initial_values"][order_of(settings, primitive, key[-1])]
                     for spot, source in zip(value_positions(rows, primitive, place, key), order):
@@ -230,7 +245,7 @@ def check(design, grid, fields, tables, at_place):
                         known[spot] = True
                 # Contents: a whole block puts the even bits in its lower half and the odd bits in the upper one.
                 memory, table = design.window(tile, "BLOCK_RAM"), tables["BRAM", "BLOCK_RAM"]
-                given = {key: number(value) for key, value in written[name][1].items() if re.fullmatch(r"INITP?_[0-9A-F]{2}", key)}
+                given = contents[name]
                 for half in (["LU"[place]] if primitive == "RAMB18E2" else "LU"):
                     for prefix, lines in (("INIT", 64), ("INITP", 8)):
                         for line in range(lines):

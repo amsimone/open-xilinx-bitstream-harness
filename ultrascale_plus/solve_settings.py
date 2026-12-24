@@ -48,7 +48,7 @@ def settings_of(folder, primitive):
                     continue
                 width, code = int(match[1]), number(value)
                 settings |= {f"{key}[{i}]" if width > 1 else key: code >> i & 1 for i in range(width)}
-            elif key in written.get(cell, {}):
+            elif cell not in written or key in written[cell]:
                 settings[key] = value
         result[cell] = (site, tile, settings)
     return result
