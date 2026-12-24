@@ -322,10 +322,11 @@ def phaser_settings(d, kind):
     return s | (d.pick(DATA_CTL_N=FLAG, DATA_RD_CYCLES=FLAG) if kind.endswith("PHY") else d.pick(EN_OSERDES_RST=FLAG))
 
 
-def phy_region(d, x, y, memory, settings, pads=None, buffers=()):
+def phy_region(d, x, y, memory, settings, pads=None, buffers=(), master=None):
     """PHASER_REF, phasers and FIFOs of one CMT clock region, with PHY_CONTROL and the PHY primitives when memory is set.
 
     buffers are the BUFMR outputs of this clock region and the ones above and below, for the phaser strobe inputs.
+    master is the clock region whose PHY_CONTROL leads this one, as in a memory interface over several banks.
     With pads (byte lane to pads of this clock region), blocks are left out at random and the lanes drive memory-mode I/O logic.
     """
     keep = lambda chance: pads is None or d.random.random() < chance
@@ -348,13 +349,14 @@ def phy_region(d, x, y, memory, settings, pads=None, buffers=()):
         d.outputs.append(w("ref"))
         d.cell("PHASER_REF", w("phaser_ref"), settings.get("PHASER_REF", {}), {"CLKIN": w("freq"), "PWRDWN": d.state(), "RST": d.state(), "LOCKED": w("ref")}, None, f"PHASER_REF_{place}")
     if memory:
+        d.body.insert(0, f"    wire {w('empty')};")
         for name, width in (("in_pending", 4), ("out_pending", 4), ("calibrate", 2), ("ranks", 8)):
             d.wire(w(name), width, False)
         ranks = {f"INRANK{letter}": f"{w('ranks')}[{2 * i + 1}:{2 * i}]" for i, letter in enumerate("ABCD")}
         d.cell("PHY_CONTROL", w("phy_control"), settings["PHY_CONTROL"](), {"MEMREFCLK": w("mem"), "SYNCIN": w("sync"), "PHYCLK": "clock", "PLLLOCK": w("pll"), "REFDLLLOCK": w("ref"), "RESET": d.state(),
-            "PHYCTLMSTREMPTY": w("empty"), "PHYCTLWRENABLE": d.state(), "READCALIBENABLE": d.state(), "WRITECALIBENABLE": d.state(), "PHYCTLWD": d.state(32), "INBURSTPENDING": w("in_pending"),
+            "PHYCTLMSTREMPTY": w("empty") if master is None else f"empty_{x}_{master}", "PHYCTLWRENABLE": d.state(), "READCALIBENABLE": d.state(), "WRITECALIBENABLE": d.state(), "PHYCTLWD": d.state(32), "INBURSTPENDING": w("in_pending"),
             "OUTBURSTPENDING": w("out_pending"), "PCENABLECALIB": w("calibrate"), "AUXOUTPUT": d.wire(w("aux"), 4), "PHYCTLREADY": d.wire(w("ready")), "PHYCTLFULL": d.wire(w("full")),
-            "PHYCTLALMOSTFULL": d.wire(w("almost")), "PHYCTLEMPTY": d.wire(w("empty"), 1, False)} | ranks, None, f"PHY_CONTROL_{place}")
+            "PHYCTLALMOSTFULL": d.wire(w("almost")), "PHYCTLEMPTY": w("empty")} | ranks, None, f"PHY_CONTROL_{place}")
     end = "_PHY" if memory else ""
     for lane in range(4):
         site, name = f"X{x}Y{4 * y + lane}", f"{tag}_{lane}"
@@ -452,6 +454,25 @@ def memory_lane(d, name, pads, memory):
     return used, strobe
 
 
+def leaders(d, regions):
+    """Split the rows of a column that use PHY_CONTROL into runs, which can pass over one row without, and pick the leading one of each run."""
+    result, run = {}, []
+    for y in [*sorted(regions), None]:
+        if run and (y is None or y > run[-1] + 2 or d.random.random() < 0.4):
+            master = d.random.choice(run)
+            result |= {member: master for member in run}
+            run = []
+        run.append(y)
+    return result
+
+
+def sync(d, pads):
+    """PHY_CONTROL blocks that follow one in a neighbouring clock region, over the backbone of PHYCTLMSTREMPTY."""
+    for x, count in enumerate(BOARDS[d.part]["columns"]):
+        for y, master in leaders(d, [y for y in range(count) if d.random.random() < 0.85]).items():
+            phy_region(d, x, y, True, {kind: (lambda kind=kind: phaser_settings(d, kind)) for kind in ("PHASER_IN_PHY", "PHASER_OUT_PHY", "PHY_CONTROL")}, master=master)
+
+
 def phy(d, pads, random_settings=True):
     """Memory interface blocks: every CMT clock region gets either the PHY primitives or the plain phasers."""
     lanes = {}
@@ -468,17 +489,19 @@ def phy(d, pads, random_settings=True):
                 d.body.append(f"    wire {net};")
                 cells[net] = (f'    (* DONT_TOUCH = "TRUE", LOC = "BUFMRCE_X{x}Y{index}" *) BUFMRCE {net}_cell (.I({d.state()}), .CE(1\'b1), .O({net}));')
     for x, count in enumerate(BOARDS[d.part]["columns"]):
+        memory = [y for y in range(count) if (d.random.random() < 0.6 if random_settings else (x + y) % 2 == 0)]
+        lead = leaders(d, memory) if random_settings else {}
         for y in range(count):
             near = [net for row in (y - 1, y, y + 1) for net in buffers.get((x, row), [])]
             settings = {}
             for kind in ("PHASER_IN", "PHASER_OUT", "PHASER_IN_PHY", "PHASER_OUT_PHY", "PHY_CONTROL"):
                 settings[kind] = (lambda kind=kind: phaser_settings(d, kind)) if random_settings else (lambda kind=kind: PERIODS if kind != "PHY_CONTROL" else {})
             settings["PHASER_REF"] = d.pick(IS_RST_INVERTED=BITS, IS_PWRDWN_INVERTED=BITS) if random_settings else {}
-            phy_region(d, x, y, d.random.random() < 0.6 if random_settings else (x + y) % 2 == 0, settings, lanes.get((x, y), {}) if random_settings else None, near)
+            phy_region(d, x, y, y in memory, settings, lanes.get((x, y), {}) if random_settings else None, near, lead.get(y))
     d.body += [cell for net, cell in cells.items() if any(f"PHASEREFCLK({net})" in line for line in d.body)]
 
 
-FAMILIES = {"clocks": clocks, "phy": phy, "phybase": lambda d, pads: phy(d, pads, False), "fabric": fabric_clocks, "ram": lambda d, pads: ram(d), "serdes": serdes}
+FAMILIES = {"clocks": clocks, "phy": phy, "sync": sync, "phybase": lambda d, pads: phy(d, pads, False), "fabric": fabric_clocks, "ram": lambda d, pads: ram(d), "serdes": serdes}
 
 
 def write_design(folder, family, seed, part, package_pins):

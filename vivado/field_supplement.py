@@ -138,7 +138,11 @@ PHASER_USE = {"PHASER_OUT_{}.IN_USE": "29_22", "PHASER_OUT_{}.PHY_MODE": "29_29"
 ROWS["CMT_COLUMN"] |= {name.format(f"Y{i}"): shifted(tokens, start) for name, tokens in PHASER_USE.items() for i, start in enumerate(PHASER_START)}
 FIFO_ROUTES = {"OUT_FIFO_{}.RDCLK.PHASER": "26_482", "OUT_FIFO_{}.RDEN.PHASER": "27_477", "IN_FIFO_{}.WRCLK.PHASER": "26_546", "IN_FIFO_{}.WREN.PHASER": "27_541"}
 ROWS["CMT_COLUMN"] |= {name.format(f"Y{i}"): shifted(tokens, start) for name, tokens in FIFO_ROUTES.items() for i, start in enumerate(FIFO_START)}
-ROWS["CMT_COLUMN"] |= {"PHY_CONTROL.IN_USE": "29_1062 28_2368 28_2376 29_2375", "PHASER_REF.IN_USE": """
+# The line that carries PHYCTLMSTREMPTY between the clock regions of a memory interface. Upstream lists its switches as fixed.
+for side in "LR":
+    ROWS[f"CMT_TOP_{side}_LOWER_B"] |= {"CMT_MMCM_PHYCTRL_SYNC_BB_UP.CMT_MMCM_PHYCTRL_SYNC_BB_DN": "28_1056 28_1063", "CMT_MMCM_PHYCTRL_SYNC_BB_DN.CMT_MMCM_PHYCTRL_SYNC_BB_UP": "28_1056 28_1062"}
+    ROWS[f"CMT_TOP_{side}_UPPER_T"] |= {"CMT_PLL_PHYCTRL_SYNC_BB_UP.CMT_PLL_PHYCTRL_SYNC_BB_DN": "28_7 29_6", "CMT_PLL_PHYCTRL_SYNC_BB_DN.CMT_PLL_PHYCTRL_SYNC_BB_UP": "28_6 29_6"}
+ROWS["CMT_COLUMN"] |= {"PHY_CONTROL.SYNC_LINE_ACTIVE": "29_1062 28_2368 29_2375", "CMT_PHASER_TOP_SYNC_BB.CMT_PHASERTOP_PHYCTLEMPTY": "28_2376", "PHASER_REF.IN_USE": """
     28_1699 28_1700 29_1700 28_1703 28_1704 29_1704 28_1705 29_1706 28_1708 29_1708 28_1709 29_1709 28_1714 29_1716 28_1718 29_1718 29_1720 29_1722 29_1723 28_1724 29_1724 28_1725
     29_1725 28_1728 29_1728 28_1729 29_1730 28_1731 28_1732 29_1735 28_1736 29_1737 29_1739 28_1740 29_1740 28_1741 29_1741 28_1742 29_1742 28_1743 29_1745 28_1746 28_1749 29_1749
     28_1750 29_1750 28_1751 29_1751 28_1752 28_1754 28_1755 29_1756 29_1757 28_1758 29_1758 28_1759 28_1764 29_1764 29_1765 28_1766 29_1768 29_1769 28_1770 29_1770 28_1771 28_1773
@@ -332,7 +336,7 @@ def phaser_features(settings, number):
     kind = settings["primitive"]
     block = kind.removesuffix("_PHY") if kind.startswith("PHASER_") else kind
     name = f"{block}_Y{number % 4}" if block in ("PHASER_IN", "PHASER_OUT") else block
-    result = [f"{name}.IN_USE"] + ([f"{name}.PHY_MODE"] if kind.endswith("_PHY") else []) + ([f"{name}.RCLK_ENABLE"] if block == "PHASER_IN" else [])
+    result = ([f"{name}.IN_USE"] if block != "PHY_CONTROL" else []) + ([f"{name}.PHY_MODE"] if kind.endswith("_PHY") else []) + ([f"{name}.RCLK_ENABLE"] if block == "PHASER_IN" else [])
     defaults = PHASER_DEFAULTS[block]
     for field, table in PHASER_FIELDS[block].items():
         default = defaults[field]
@@ -468,6 +472,21 @@ def backbone_features(grid, pips):
                 result.add((next(columns[site] for site in grid[tile]["sites"] if site in columns), f"FREQ_BB{line[1] or line[2] or line[3]}.ACTIVE"))
         if re.search(r"FREQ_BB_(REBUF\d_NS|BUFOUT_NS\d)", source + " " + target):
             switches.add((net, tile, *sorted((source, target), key=lambda wire: "BUF" in wire)))
+    # PHYCTLMSTREMPTY has a line of its own. It enters where the net leaves PHYCTLEMPTY.
+    starts, reached = {}, set()
+    for net, tile, source, target in re.findall(r"^(\S+)\t(\w+)/[^\s.]*\.(\w+?)<{0,2}-+>+(\w+)$", pips, re.M):
+        if target == "CMT_PHASER_TOP_SYNC_BB":
+            starts[net] = int(tile.rsplit("Y", 1)[1])
+            # The PHY_CONTROL tile has no configuration in the grid. Its column holds the site.
+            result.add((next(columns[site] for site in grid[tile]["sites"] if site.startswith("PHY_CONTROL_")), f"{target}.{source}"))
+    for net, tile, source, target in re.findall(r"^(\S+)\t(\w+)/[^\s.]*\.(\w+?)<{0,2}-+>+(\w+)$", pips, re.M):
+        if "PHYCTRL_SYNC_BB" in source:
+            wire, x, y = source.rsplit("_", 1)[0], *map(int, re.search(r"_X(\d+)Y(\d+)$", tile).groups())
+            result.add((tile, f"{wire}_UP.{wire}_DN" if starts[net] < y else f"{wire}_DN.{wire}_UP"))
+            reached.add(next(columns[site] for site in grid[tile]["sites"] if site in columns))
+        elif source == "CMT_PHASER_TOP_SYNC_BB":
+            reached.add(next(columns[site] for site in grid[tile]["sites"] if site.startswith("PHY_CONTROL_")))
+    result |= {(column, "PHY_CONTROL.SYNC_LINE_ACTIVE") for column in reached}
     for net, tile, line, other in switches:
         up = entries[net, other.replace("_NS", "")[-1]] < int(tile.rsplit("Y", 1)[1])
         inward = up == (grid[tile]["type"].endswith("LOWER_B"))
