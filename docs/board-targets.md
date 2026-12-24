@@ -28,6 +28,8 @@ The installed Project X-Ray database contains the four exact part directories, e
 
 Our existing portability screen already includes the exact PYNQ-Z2 and NiteFury parts. On each part, all 11,822 compared tile-relative CLB, INT, DSP and BRAM assignments agree with the pinned Basys 3 database. Their device frame ranges differ. These comparisons identify transfer candidates for the first held-out runs. [Recorded portability screen](../builds/basys3-7series-transfer-screen.json)
 
+The screen has been followed by complete checks. Held-out designs on the exact Basys 3, PYNQ-Z2 and NiteFury parts have no unexplained position, and the definitions repository holds a block field, fabric check and configuration register record for each. A Basys 3 has loaded bitstreams made without Vivado, see [hardware](../hardware/README.md). No other board has.
+
 Pluto and Red Pitaya share the XC7Z010 die. Reuse tile-relative fabric predictions across them, with separate package pins, external clocks, board fixtures and processing-system configuration. Confirm the exact Red Pitaya PCB revision when selecting its constraints. The initial Zynq scope is programmable logic (PL) with the board's existing processing-system (PS) setup. The AD936x and converter interfaces are later, board-specific workloads. [OpenXC7 Zynq scope](https://github.com/openXC7/distribution) · [Pluto HDL](https://analogdevicesinc.github.io/hdl/projects/pluto/index.html) · [Red Pitaya project guide](https://redpitaya.readthedocs.io/en/latest/developerGuide/fpga/projects/top.html)
 
 ## UltraScale+
