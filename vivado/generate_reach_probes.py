@@ -274,7 +274,7 @@ def region(d, grid, pads):
     for site in sorted(site for tile in grid.values() for site in tile["sites"]):
         name = site.lower()
         if site.startswith("BUFHCE_"):
-            d.cell("BUFHCE", name, d.pick(CE_TYPE=["SYNC", "ASYNC"], INIT_OUT=[0, 1], IS_CE_INVERTED=[ZERO, ONE]), {"I": d.state(), "CE": d.state(), "O": d.wire(f"out_{name}", observe=False)}, site=site)
+            d.cell("BUFHCE", name, d.pick(CE_TYPE=["SYNC", "ASYNC"], INIT_OUT=[0, 1], IS_CE_INVERTED=[ZERO, ONE]), {"I": "clock", "CE": d.state(), "O": d.wire(f"out_{name}", observe=False)}, site=site)
         elif site.startswith("BUFR_"):
             divide = d.random.choice(["BYPASS", *"12345678"])
             d.cell("BUFR", name, {"BUFR_DIVIDE": divide}, {"I": d.state(), "O": d.wire(f"out_{name}", observe=False)} | ({"CE": ONE, "CLR": ZERO} if divide == "BYPASS" else {"CE": d.state(), "CLR": d.state()}), site=site)
