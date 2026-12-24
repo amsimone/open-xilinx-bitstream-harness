@@ -5,7 +5,7 @@ set part [expr {[info exists env(XC7_PART)] ? $env(XC7_PART) : "xc7a35tcpg236-1"
 read_verilog probe.v
 synth_design -top probe -part $part
 read_xdc pins.xdc
-if {$part eq "xc7a35tcpg236-1"} {
+if {[string match xc7a* $part]} {
     set_property CFGBVS VCCO [current_design]
     set_property CONFIG_VOLTAGE 3.3 [current_design]
 }

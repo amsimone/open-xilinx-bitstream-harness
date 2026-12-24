@@ -72,7 +72,8 @@ def compare(grid, rows, bits, pips, bare=False, whole=None):
         covered = set().union(*(whole[kind][pair][0] for pair in used.get(tile, ()) if pair in table)) if bare else set()
         for pair, (wanted, clear) in table.items():
             match = matches(pair)
-            routed = pair in used.get(tile, ())
+            # NAME.USED is not a pip: it marks a wire that drives a routed pip.
+            routed = any(source == pair[0] for _, source in used.get(tile, ())) if pair[1] == "USED" else pair in used.get(tile, ())
             if routed:
                 checked[kind] += 1
             if routed and not match and not ((tile, *pair) in reversible and matches(pair[::-1])):

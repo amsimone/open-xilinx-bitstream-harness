@@ -19,7 +19,9 @@ from generate_unmapped_probes import IN_SETTINGS, OUT_SETTINGS
 BITS = ["1'b0", "1'b1"]
 # Ports, the bank of the clock pin, and the clock region rows of the CMT columns and of BUFHCE.
 BOARDS = {"xc7a35tcpg236-1": {"ports": {"clk": "W5", "data": "V17", "led": "U16"}, "bank": "34", "columns": (3, 2), "rows": 5},
-          "xc7z020clg400-1": {"ports": {"clk": "H16", "data": "M20", "led": "R14"}, "bank": "35", "columns": (1, 3), "rows": 3}}
+          "xc7z020clg400-1": {"ports": {"clk": "H16", "data": "M20", "led": "R14"}, "bank": "35", "columns": (1, 3), "rows": 3},
+          # Software-only ports: the NiteFury constraints name no pin for a fabric clock.
+          "xc7a200tfbg484-2": {"ports": {"clk": "K4", "data": "H3", "led": "G3"}, "bank": "35", "columns": (5, 5), "rows": 5}}
 
 
 class Design:

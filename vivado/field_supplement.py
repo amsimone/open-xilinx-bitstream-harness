@@ -18,7 +18,7 @@ IO_TILES = [f"{side}IOI3{end}" for side in "LR" for end in ("", "_TBYTESRC", "_T
 # IDDR and ISERDES set 27_70 together with 26_71, a latch sets it alone.
 # Tokens for the pin with an even site Y (Y0). The odd pin (Y1) uses (minor ^ 1)_(127 - bit).
 # The input delay that gives a register zero hold time is a code of its own for every die.
-ZHOLD = {"xc7a35t": "28_82 28_102 28_112 29_119", "xc7z020": "28_82 28_102 29_105 29_119"}
+ZHOLD = {"xc7a35t": "28_82 28_102 28_112 29_119", "xc7a200": "28_82 28_102 28_112 29_119", "xc7z020": "28_82 28_102 29_105 29_119"}
 IO = {"ILOGIC_{}.IFF.ZHOLD": ZHOLD[xc7target.PART[:7]], "ILOGIC_{}.IFF.LATCH": "!26_71 27_70", "OLOGIC_{}.OUTFF.FLIP_FLOP": "33_113", "OLOGIC_{}.OUTFF.LATCH": "32_110",
       "OLOGIC_{}.TFF.FLIP_FLOP": "32_68", "OLOGIC_{}.TFF.LATCH": "33_67", "IDELAY_{}.IS_C_INVERTED": "34_88", "ILOGIC_{}.ISERDES.IS_CLKDIV_INVERTED": "26_119", "ILOGIC_{}.ISERDES.IS_CLKDIVP_INVERTED": "27_114"}
 # Clocks from the phasers, and the shared tristate bytes of memory interfaces.
@@ -83,6 +83,15 @@ ROWS["GTP_COMMON"] |= {f"GTPE2_COMMON.{name}.{value}": " ".join(("" if value in 
 ROWS["GTP_COMMON"]["GTPE2_CHANNEL.DRPWE_USED"] = "24_1613 25_1613"
 for channel in range(4):
     ROWS[f"GTP_CHANNEL_{channel}"] = {"GTPE2_CHANNEL.RXOUT_DIV.16": "30_385", "GTPE2_CHANNEL.TXOUT_DIV.16": "30_387", "GTPE2_CHANNEL.TX_DRIVE_MODE.PIPEGEN3": "29_200"}
+# In the larger parts the transceivers sit beside the configuration column, and their columns lack the 28 interconnect frames.
+def middle(token):
+    clear, minor, bit = re.fullmatch(r"(!?)(\d+)_(\d+)", token).groups()
+    return f"{clear}{int(minor) - (28 if int(minor) >= 28 else 24):02d}_{bit}"
+
+
+for kind in ("GTP_COMMON", *(f"GTP_CHANNEL_{channel}" for channel in range(4))):
+    for side in ("LEFT", "RIGHT"):
+        ROWS[f"{kind}_MID_{side}"] = {name: " ".join(map(middle, tokens.split())) for name, tokens in ROWS[kind].items()}
 ROWS["PCIE_BOT"] = {"PCIE.DRPWE_USED": "24_1613"}
 for kind in ("CLK_BUFG_BOT_R", "CLK_BUFG_TOP_R"):
     ROWS[kind] = {f"CLK_BUFG_R_FBG_OUT{n}.USED": f"26_{16 * n + 14}" for n in range(16)}
@@ -374,8 +383,9 @@ def attribute_positions(primitive, settings):
 def transceiver_features(grid, choices, pips):
     """(tile, feature) pairs that depend on the clocks and ports of the transceivers."""
     result = set()
-    for tile, value in grid.items():
-        if value["type"] == "GTP_COMMON" and "GTPE2_COMMON" in {s.get("primitive") for s in choices.values()}:
+    commons = [tile for tile, value in grid.items() if value["type"].startswith("GTP_COMMON")]
+    for tile in commons:
+        if (len(commons) == 1 or f"{tile}/" in pips) and "GTPE2_COMMON" in {s.get("primitive") for s in choices.values()}:
             if any(s.get("primitive") == "GTPE2_CHANNEL" and s["DRPWE"] == "fabric" for s in choices.values()):
                 result.add((tile, "GTPE2_CHANNEL.DRPWE_USED"))
             pads = [i for i in (0, 1) if f"->>GTPE2_COMMON_GTREFCLK{i}" in pips]
