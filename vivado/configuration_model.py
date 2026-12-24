@@ -99,7 +99,10 @@ def packets(o, idcode, icap=0, mode="", words=None, design={}):
     if "CONFIG.USR_ACCESS" in o:
         result.append(["AXSS", h(number(o["CONFIG.USR_ACCESS"]))])
         extra += 2
-    result += [["RBCRC_SW", h(0)], ["COR0", h(cor0(o, design))], ["COR1", h(cor1(o))], ["IDCODE", h(idcode)]]
+    options = [["COR0", h(cor0(o, design))], ["COR1", h(cor1(o))]]
+    if o.get("CONFIG.EXTMASTERCCLK_EN", "DISABLE") != "DISABLE" and str(o.get("CONFIG.BPI_1ST_READ_CYCLE", 1)) != "1":
+        options.reverse()  # Vivado writes COR1 first for these two options together
+    result += [["RBCRC_SW", h(0)], *options, ["IDCODE", h(idcode)]]
     if o.get("CONFIG.SPI_FALL_EDGE") == "YES":
         result.append(["CMD", h(0x13)])
         extra += 2
