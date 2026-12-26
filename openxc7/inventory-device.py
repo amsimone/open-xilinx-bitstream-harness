@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Count Basys 3 frame positions and overlay build and experimental evidence."""
+"""Count the frame positions of a 7-series part (XC7_PART, default Basys 3) and overlay build and experimental evidence."""
 
 import argparse
 from array import array
@@ -433,6 +433,24 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
     return sources
 
 
+def collected_evidence(inventory, folders):
+    """Positions of collect_position_evidence.py. Confirmed clear positions are counted, but are no evidence of a role."""
+    sources = {}
+    for folder in folders:
+        record, table = json.loads((folder / "evidence.json").read_text()), folder / "positions.tsv.gz"
+        if record["part"] != PART or record["status"] != "held-out-rows-matched" or record["positions_sha256"] != digest(table):
+            raise ValueError(f"Position evidence in {folder} is for another part or has changed")
+        clear = 0
+        with gzip.open(table, "rt") as source:
+            for row in csv.DictReader(source, delimiter="\t"):
+                frame, word = int(row["frame"], 16), int(row["word"])
+                inventory.mark("vivado_corroborated", frame, word, int(row["set"], 16) & data_mask(word))
+                inventory.mark("vivado_set", frame, word, int(row["observed"], 16) & data_mask(word))
+                clear += (int(row["clear"], 16) & ~int(row["set"], 16) & ~inventory.masks["controlled"][inventory.offsets[frame] + word] & data_mask(word)).bit_count()
+        sources[digest(folder / "evidence.json")] = {"designs": len(record["designs"]), "counts": record["counts"], "confirmed_clear_only": clear}
+    return sources
+
+
 def vivado_observations(inventory, bitread, part, bitstreams):
     sources = {}
     for path in bitstreams:
@@ -617,6 +635,7 @@ def main():
     parser.add_argument("--build", type=Path, action="append", default=[])
     parser.add_argument("--replay", type=Path, nargs=2, metavar=("BUILD", "REPLAY"), action="append", default=[])
     parser.add_argument("--controlled", type=Path, action="append", default=[])
+    parser.add_argument("--position-evidence", type=Path, action="append", default=[], help="folder of collect_position_evidence.py")
     parser.add_argument("--field-comparison", type=Path, action="append", default=[])
     parser.add_argument("--essential-audit", type=Path, action="append", default=[])
     parser.add_argument("--vivado-sites", type=Path)
@@ -636,6 +655,7 @@ def main():
     controlled_sites = defaultdict(set)
     evidence = [build_evidence(inventory, run, replay, database_commit, routing_sites) for run, replay in builds.items()]
     controlled = controlled_evidence(inventory, args.controlled, database, controlled_sites)
+    collected = collected_evidence(inventory, args.position_evidence)
     essential = essential_observations(inventory, args.essential_audit, part)
     references = {path.resolve(strict=True) for path in args.vivado_reference}
     references.update(replay / "replay.bit" for replay in builds.values() if replay)
@@ -654,7 +674,8 @@ def main():
         inventory.masks["open_set"], inventory.masks["vivado_set"],
         inventory.masks["xray_candidate"], inventory.masks["controlled"],
     )):
-        inventory.masks["unexplained"][index] |= (open_set | vivado_set) & ~(candidate | verified)
+        collected_here = inventory.masks["vivado_corroborated"][index] if args.position_evidence else 0
+        inventory.masks["unexplained"][index] |= (open_set | vivado_set) & ~(candidate | verified | collected_here)
 
     args.output.mkdir()
     by_block, observed_counts = write_positions(inventory, args.output / "device-positions.tsv.gz")
@@ -664,13 +685,24 @@ def main():
     totals = Counter()
     for counts in by_block.values():
         totals.update(counts)
+    # The accepted Basys 3 snapshot is compared field by field, so its output keeps its form.
+    extra = {}
+    data, outside = totals["positions"] - totals["frame_ecc"], totals["data_without_tile_window"]
+    inside = sum((masks[0] & (masks[1] | masks[2])).bit_count() for masks in zip(*(inventory.masks[label] for label in ("tile_window", "vivado_corroborated", "controlled"))))
+    clear_only = sum(source["confirmed_clear_only"] for source in collected.values())
+    if args.position_evidence:
+        extra["headline"] = {"data_positions": data, "inside_tiles": data - outside, "with_evidence": totals["positions_corroborated_or_controlled"], "with_evidence_inside_tiles": inside,
+                             "percent_of_all": round(100 * totals["positions_corroborated_or_controlled"] / data, 2), "percent_inside_tiles": round(100 * inside / (data - outside), 2),
+                             "percent_of_all_with_confirmed_clear": round(100 * (totals["positions_corroborated_or_controlled"] + clear_only) / data, 2), "confirmed_clear_only": clear_only,
+                             "set_without_evidence": observed_counts["set_positions_without_independent_evidence"], "never_set": totals["unobserved_data_positions"]}
+        extra["position_evidence"] = collected
     result = {
-        "scope": "Addressable configuration frame positions for the Basys 3 part",
+        "scope": "Addressable configuration frame positions for the Basys 3 part" if PART == "xc7a35tcpg236-1" else f"Addressable configuration frame positions of the {PART}",
         "part": PART, "idcode": f"{idcode:08x}", "frames": len(inventory.frames),
         "tiles": tiles, "tiles_with_configuration_windows": len(windows),
         "xray_feature_instances_with_dedicated_bits": sum(features.values()),
         "xray_template_entries_outside_tile_windows": sum(excluded.values()),
-        "by_block": by_block, "positions": totals, "observations": observed_counts,
+        **extra, "by_block": by_block, "positions": totals, "observations": observed_counts,
         "int_routing_templates": {"by_tile_type": routing, "template_table_sha256": digest(routing_path)},
         "prjxray_db": database_commit,
         "part_yaml_sha256": digest(part),
@@ -683,7 +715,7 @@ def main():
     if args.vivado_sites:
         result["vivado_device_view"] = vivado_site_evidence(args.vivado_sites, database)
     (args.output / "device-coverage.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
-    print(json.dumps(totals, indent=2, sort_keys=True))
+    print(json.dumps({"headline": extra["headline"], "totals": totals} if extra else totals, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":
