@@ -20,6 +20,7 @@ if {![file exists routed.dcp]} {
     set_property SEVERITY {Warning} [get_drc_checks]
 }
 report_route_status -file route.rpt
+report_clock_utilization -file clocks.rpt
 set out [open pips.tsv w]
 foreach net [get_nets -hierarchical -top_net_of_hierarchical_group -segments] {foreach pip [get_pips -quiet -of_objects $net] {puts $out "$net\t$pip"}}
 close $out
