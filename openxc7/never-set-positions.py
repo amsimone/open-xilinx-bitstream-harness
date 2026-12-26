@@ -8,7 +8,9 @@ nor nextpnr ever takes such a choice. A position counts here only if every Proje
 it drives a dead output. The report also states how many of those positions any replay has set, which must be
 zero for the class to hold.
 
-Usage: never-set-positions.py <device-positions.tsv.gz> <dead-imux.tsv.gz> [--output never-set.json]
+Usage: never-set-positions.py <device-positions.tsv.gz> <dead-imux.tsv.gz> [--output never-set.json] [--positions never-set.tsv.gz]
+
+--positions writes every never-set position as frame (hex), word and bit, one per line.
 """
 
 import argparse
@@ -28,6 +30,7 @@ def main():
     parser.add_argument("ledger", type=Path)
     parser.add_argument("dead_imux", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--positions", type=Path, help="write the positions, one frame/word/bit line each")
     args = parser.parse_args()
 
     dead = collections.defaultdict(set)
@@ -91,6 +94,10 @@ def main():
         "by_int_column": dict(sorted(by_column.items())),
         "by_neighbour_tile_type": dict(by_neighbour.most_common()),
     }
+    if args.positions:
+        with gzip.open(args.positions, "wt") as listing:
+            for frame, word, bit in sorted(only):
+                listing.write(f"{frame:08x}\t{word}\t{bit}\n")
     text = json.dumps(report, indent=2) + "\n"
     if args.output:
         args.output.write_text(text)
