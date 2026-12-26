@@ -365,7 +365,7 @@ def controlled_evidence(inventory, paths, database, controlled_sites):
                 "controlled-phaser-reference-clock-absolute-profiles-verified",
                 "controlled-config-center-verified",
                 "controlled-icap-sites-verified", "controlled-database-update-measured",
-                "controlled-database-clock-io-measured", "controlled-bufmr-inputs-verified", "bufg-fifo-startup-fields-verified", "io-logic-fields-verified",
+                "controlled-database-clock-io-measured", "controlled-bufmr-inputs-verified", "controlled-setting-pairs-verified", "bufg-fifo-startup-fields-verified", "io-logic-fields-verified",
                 "controlled-xadc-init-verified",
                 "controlled-xadc-clock-inversion-verified",
                 "controlled-xadc-presence-verified",
