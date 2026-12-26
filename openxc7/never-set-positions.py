@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Count the device positions that no design can set, kept apart from the evidence coverage.
+"""Count the device positions that no ordinary routed design sets, kept apart from the evidence coverage.
+
+This is a statement about routers that only route to loads, not about the hardware: forced routes that end
+without a load (vivado/SaturateRouting.java, definitions record basys3-interconnect-switches.json) set
+318,854 of these 363,748 positions in Vivado bitstreams. No replay and none of 283 public xc7a35t designs set any.
 
 The class counted is INT switch choices that drive a mux output whose node reaches no site pin
 (vivado/DumpDeadImux.java for IMUX wires; vivado/DumpDeadIntMux.java also covers FAN_ALT, BYP_ALT, GFAN, CLK and
