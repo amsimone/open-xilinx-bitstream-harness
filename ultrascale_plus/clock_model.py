@@ -12,8 +12,9 @@ generate_clock_design.py:
 - The driver of a long clock wire (HROUTE, VROUTE, VDISTR, HDISTR) inverts the clock. Vivado corrects this at the next buffer: the
   I inversion of a BUFGCE, BUFGCE_DIV, BUFGCTRL or BUFCE_LEAF is stored flipped when an odd number of them lies on its way.
 - BUFCE_ROW_FSR drives HDISTR without a pip of that name, and inverts as well.
+- A control pin with an inverter that is tied to 0 is stored as an inverted 1.
 - A wire that carries a clock through a tile has a position of its own, set even if no pip of that tile uses the wire.
-- The row buffers have a programmable delay from 0 to 7. Only report_clock_utilization shows it (HORIZONTAL PROG DELAY).
+- The row buffers have a programmable delay from 0 to 7 and the leaf buffers one of 0, 1, 2, 4 and 8. The ROUTE text of a net shows them, for a leaf only if it is not 0.
 - A two-way pip stores its direction. The direction follows from the source of the clock.
 
 check compares every position of a tile with the prediction. wrong counts predicted positions that are clear, unexplained set
@@ -21,6 +22,7 @@ positions that nothing predicts.
 """
 
 from collections import Counter, defaultdict
+import csv
 import json
 from pathlib import Path
 import re
@@ -111,10 +113,11 @@ def clock_tile(pips):
         for n in range(24):
             result[f"PIP.{second_big}.CLK_HROUTE_0_{n}"] = coded(t, 1617, 8 * (n // 6) + n % 6 + 1)
         small = (((second, 1584), (second, 1593), (first, 1584), (first, 1594)), ((second, 1585), (second, 1595), (first, 1586), (first, 1595)))[k % 2]
-        small = [(second, 1563 + k)] + [(frame, bit + 3 * step) for frame, bit in small]
         source = fabric[str(buffers[t])]
-        result[f"PIP.{pin}.{source}"] = small
-        result |= {pip: small for pip in pips if pip.startswith(f"PIP.{source}.CLK_INT")}
+        result[f"PIP.{pin}.{source}"] = [(frame, bit + 3 * step) for frame, bit in small]
+        # The input before it takes a fabric signal or the feedback of one of the two PLLs
+        for start, spots in (("CLK_INT", [(second, 1563 + k)]), ("CMT_TXPLL_WITH_MEM_86_CLKFBOUT", []), ("CMT_TXPLL_WITH_MEM_87_CLKFBOUT", [(first, 1563 + k)])):
+            result |= {pip: spots for pip in pips if pip.startswith(f"PIP.{source}.{start}")}
         low = 1347 + 3 * step
         delay = ((first, low), (second, low), (first, low + 1)) if k % 2 == 0 else ((second, low + 1), (first, low + 2), (second, low + 2))
         result |= {f"BUFCE_ROW_{row_of[t]}.DELAY.{1 << i}": [spot] for i, spot in enumerate(delay)}
@@ -125,6 +128,11 @@ def clock_tile(pips):
         names = ("USED", "PRESELECT_I0.FALSE", "PRESELECT_I1.TRUE", "IS_I0_INVERTED.V1", "IS_I1_INVERTED.V1", "IS_CE0_INVERTED.V1", "IS_CE1_INVERTED.V1", "INIT_OUT.1", "IS_IGNORE0_INVERTED.V1", "IS_IGNORE1_INVERTED.V1")
         result |= {f"BUFGCTRL{n}.{name}": [(frame, 1526 + i)] for i, name in enumerate(names)}
         result |= {f"BUFGCTRL{n}.IS_S{i}_INVERTED.V1": [(partner, 1536 + n % 2 + i)] for i in (0, 1)}
+        # An input can take the output of the BUFGCTRL before or after it in the ring of eight.
+        name = f"CLK_BUFGCTRL_WITH_OPTINVS_{controls[n]}_CLK"
+        for i in (0, 1):
+            for step, frame, start in ((-1, SECOND[n // 2], 1538), (1, FIRST[n // 2], 1539)):
+                result[f"PIP.{name}_I{i}.CLK_BUFGCTRL_WITH_OPTINVS_{controls[(n + step) % 8]}_CLK_OUT"] = [(frame, start + n % 2 + 2 * i)]
     for n, (first, second) in enumerate(DIVIDER_FRAMES):
         result |= {f"BUFGCE_DIV{n}.BUFGCE_DIVIDE.{value}": [spot for i, spot in enumerate(((second, 1545), (first, 1546), (second, 1546))) if value - 1 >> i & 1] for value in range(1, 9)}
         result |= {f"BUFGCE_DIV{n}.IS_CE_INVERTED.V1": [(second, 1547)], f"BUFGCE_DIV{n}.IS_CLR_INVERTED.V1": [(first, 1536)], f"BUFGCE_DIV{n}.IS_I_INVERTED.V1": [(first, 1547)]}
@@ -195,19 +203,6 @@ class Clocks:
         return count
 
 
-def reported_delays(path):
-    """{(net, row of clock regions): delay} from report_clock_utilization, which is the only place that shows the row delays."""
-    text, nets, result = path.read_text(), {}, {}
-    for line in text.splitlines():
-        fields = [field.strip() for field in line.split("|")]
-        if len(fields) > 15 and re.fullmatch(r"g\d+", fields[1]):
-            nets.setdefault(fields[1], fields[-2])
-    for section in re.split(r"\n\d+\. Device Cell Placement Summary for Global Clock ", text)[1:]:
-        name = nets[section.split("\n", 1)[0].strip()]
-        result |= {(name, int(match[1])): int(match[2]) for match in re.finditer(r"^\| Y(\d) \|.*\| +(\d+) \|$", section, re.M)}
-    return result
-
-
 def site_index(grid, tile, site):
     kind = grid[tile]["sites"][site]
     order = lambda name: tuple(int(part) for part in re.search(r"X(\d+)Y(\d+)$", name).groups()[::-1])
@@ -226,7 +221,7 @@ def rows(pips_path, database_folder, rows_path):
     for kind in by_type:
         if re.fullmatch(r"RCLK_(CLE[LM]_[LR](_[LR])?|DSP_INTF_[LR]|BRAM_INTF_(TD_)?[LR]|RCLK_URAM_INTF_L_FT)", kind):
             made[kind] = row_delays(kind)
-    made["RCLK_RCLK_INTF_LEFT_TERM_DA6_FT"] = {f"WIRE.CLK_HROUTE{n}.USED": [(9, 46 - 2 * n)] for n in range(24) if n < 24}
+    made["RCLK_RCLK_INTF_LEFT_TERM_DA6_FT"] = {f"WIRE.CLK_HROUTE{n}.USED": [(9, 46 - 2 * n)] for n in range(24)}
     # These types hold the same circuits at the same places as a type that Project U-Ray describes.
     for kind, twin in TWINS.items():
         source = Path(database_folder) / f"zynqusp/segbits_{twin.lower()}.db"
@@ -248,16 +243,16 @@ def rows(pips_path, database_folder, rows_path):
 
 def check(folder, overlay, grid_path, layout, report, designs):
     grid, tables = json.loads(Path(grid_path).read_text()), database(folder, overlay)
-    addresses, summary = addresses_of(layout), {}
+    addresses, summary, seen = addresses_of(layout), {}, defaultdict(set)
     for path in map(Path, designs):
         design, clocks, count, examples = Design(path, grid, addresses), Clocks(path), Counter(), defaultdict(Counter)
         cells = defaultdict(list)
+        tied = {(cell, pin): value for cell, pin, value in csv.reader((path / "blockpins.tsv").open(), delimiter="\t")}
         for name, primitive, bel, site, tile, *values in design.cells:
-            cells[tile].append((site, primitive, dict(value.split("=", 1) for value in values)))
-        delays, buffers = reported_delays(path / "clocks.rpt"), defaultdict(list)
-        for line in (path / "pips.tsv").read_text().splitlines():
-            if match := re.fullmatch(r"(.+)\t(\w+)/[^.]+\.(CLK_BUFCE_ROW(?:_FSR)?_\d+)_CLK_IN->>?CLK_BUFCE_ROW\w+_CLK_OUT", line):
-                buffers[match[2]].append((match[3].removeprefix("CLK_"), match[1]))
+            cells[tile].append((name, site, primitive, dict(value.split("=", 1) for value in values)))
+        buffers = defaultdict(dict)
+        for tile, wire, delay in csv.reader((path / "clockdelays.tsv").open(), delimiter="\t"):
+            buffers[tile][wire] = int(delay)
         for tile, entry in grid.items():
             kind = entry["type"]
             if kind != "CMT_L" and not kind.startswith("RCLK") or "CLB_IO_CLK" not in entry["bits"]:
@@ -267,6 +262,7 @@ def check(folder, overlay, grid_path, layout, report, designs):
 
             def want(feature, optional=False):
                 if feature in table:
+                    seen[kind].add(feature)
                     for f, b, value in table[feature]:
                         if value:
                             wanted[f, b].append(feature)
@@ -281,19 +277,18 @@ def check(folder, overlay, grid_path, layout, report, designs):
                     want(f"{pip}.{clocks.way.get((tile, pip), 'unknown')}")
                 else:
                     want(pip)
-            for buffer, net in buffers[tile]:
-                delay = delays.get((net, int(entry["clock_region"].split("Y")[1])))
-                if delay is None:
-                    count["row buffer without a reported delay"] += 1
-                for i in range(3):
-                    if (delay or 0) >> i & 1:
-                        want(f"{buffer}.DELAY.{1 << i}")
+            for wire, delay in buffers[tile].items():
+                if match := re.fullmatch(r"CLK_(BUFCE_ROW(?:_FSR)?_\d+)_CLK_OUT", wire):
+                    for i in range(3):
+                        if delay >> i & 1:
+                            want(f"{match[1]}.DELAY.{1 << i}")
             flipped = lambda values, name, wire: (int((values.get(name) or "0")[-1]) + clocks.flips(f"{tile}/{wire}")) % 2
             targets = {pip.split(".")[1]: pip.split(".")[2] for pip in design.pips.get(tile, ())}
             if kind == "CMT_L":
                 pins = [int(match[1]) for name in table if (match := re.fullmatch(r"PIP\.CLK_BUFGCE_(\d+)_CLK_IN\.CLK_CMT_MUX_24_ENC_\d+_CLK_OUT", name))]
                 pins.sort()
-                for site, primitive, values in cells[tile]:
+                controls = numbers(table, r"PIP\.CLK_BUFGCTRL_WITH_OPTINVS_(\d+)_CLK_I0\..*")
+                for cell, site, primitive, values in cells[tile]:
                     n = site_index(grid, tile, site)
                     if primitive == "BUFGCE":
                         inputs = {"IS_I_INVERTED": f"CLK_BUFGCE_{pins[n]}_CLK_IN"}
@@ -305,7 +300,7 @@ def check(folder, overlay, grid_path, layout, report, designs):
                         names = ["IS_CE_INVERTED", "IS_CLR_INVERTED"]
                         want(f"BUFGCE_DIV{n}.BUFGCE_DIVIDE.{values['BUFGCE_DIVIDE']}")
                     elif primitive == "BUFGCTRL":
-                        inputs = {f"IS_I{i}_INVERTED": f"CLK_BUFGCE_{pins[3 * n + i]}_CLK_IN" for i in (0, 1)}
+                        inputs = {f"IS_I{i}_INVERTED": f"CLK_BUFGCTRL_WITH_OPTINVS_{controls[n]}_CLK_I{i}" for i in (0, 1)}
                         names = [f"IS_{pin}_INVERTED" for pin in ("CE0", "CE1", "S0", "S1", "IGNORE0", "IGNORE1")]
                         want(f"BUFGCTRL{n}.USED")
                         for feature, wish in (("PRESELECT_I0", "0"), ("PRESELECT_I1", "1"), ("INIT_OUT", "1")):
@@ -315,7 +310,7 @@ def check(folder, overlay, grid_path, layout, report, designs):
                         count[f"cell without rows {primitive}"] += 1
                         continue
                     for name in names:
-                        if int((values.get(name) or "0")[-1]):
+                        if int((values.get(name) or "0")[-1]) ^ (tied.get((cell, name[3:-9])) == "0"):
                             want(f"{primitive}{n}.{name}.V1")
                     for name, wire in inputs.items():
                         if f"{tile}/{wire}" not in clocks.node:
@@ -327,7 +322,7 @@ def check(folder, overlay, grid_path, layout, report, designs):
                     if match := re.fullmatch(r"CLK_LEAF_SITES_(\d+)_CLK_IN", target):
                         leaf = f"{LEAVES[int(match[1])]}.BUFCE_LEAF"
                         want(f"{leaf}.IN_USE.V1")
-                        want(f"{leaf}.DELAY_TAP.V0")
+                        want(f"{leaf}.DELAY_TAP.V{buffers[tile].get(f'CLK_LEAF_SITES_{match[1]}_CLK_LEAF', 0)}")
                         if clocks.flips(f"{tile}/{target}") % 2:
                             want(f"{leaf}.IINV.V1")
             predicted = numpy.zeros_like(window)
@@ -345,7 +340,11 @@ def check(folder, overlay, grid_path, layout, report, designs):
         if len(designs) == 1:
             for key, value in examples.items():
                 print("   ", key, value.most_common(14))
-    Path(report).write_text(json.dumps(summary, indent=1) + "\n")
+    # A row that no design used is only a guess from the pattern of the others.
+    added = json.loads(Path(overlay).read_text())["add"]
+    unused = {kind: sorted(name for name, tokens in added[kind].items() if tokens and name not in seen[kind]) for kind in added if kind == "CMT_L" or kind.startswith("RCLK")}
+    print("rows with positions:", {kind: f"{sum(1 for tokens in added[kind].values() if tokens) - len(names)} used, {len(names)} not used" for kind, names in unused.items()})
+    Path(report).write_text(json.dumps({"designs": summary, "rows_not_used": unused}, indent=1) + "\n")
 
 
 if __name__ == "__main__":
