@@ -24,7 +24,7 @@ FRAMES = [(r"INT", 76), (r"CLE[LM]_[LR]|CLEM", 16), (r"BRAM", 6), (r"DSP", 8), (
 HEIGHT = [(r"BRAM|DSP", 5), (r"URAM_URAM(_DELAY)?_FT|XIPHY_BYTE_(L|RIGHT)", 15), (r"HDIO_.*|HPIO_.*|CFGIO_IOB20|AMS", 30), (r"CMT_.*|GTH_QUAD_RIGHT|CFG_CONFIG|PCIE4_PCIE4_FT", 60)]
 CLOCK_ROW = (93, 3)
 # These tiles stand one tile column to the left of the one whose frames they use.
-SHARED = r"RCLK_DSP_INTF_.*|PCIE4_PCIE4_FT"
+SHARED = r"RCLK_DSP_INTF_.*|RCLK_RCLK_URAM_INTF_L_FT|PCIE4_PCIE4_FT"
 
 
 def lookup(table, kind, default=None):
